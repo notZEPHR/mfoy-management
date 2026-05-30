@@ -1,0 +1,151 @@
+'use client'
+
+import React from 'react'
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import {ChevronLeft, ChevronRight, Layers} from "lucide-react";
+import Image from "next/image";
+import {ORGANIZATIONS} from "@/constants/utils";
+import OrganizationSwitcher from "@/app/(root)/_components/organization-switcher";
+import {useOrgStore} from "@/lib/store/organization-store";
+import Link from "next/link";
+import {getSidebarData} from "@/lib/sidebar-data";
+import {Route} from "next";
+import {useRouter} from "next/navigation";
+
+interface SidebarProps {
+    activeView: string;
+    collapsed: boolean;
+    onToggle: () => void;
+    mobileOpen?: boolean;
+    onCloseMobile?: () => void;
+}
+const Sidebar = ({ activeView, collapsed, onToggle, mobileOpen, onCloseMobile }: SidebarProps) => {
+    const {push} = useRouter()
+    const currentOrg = useOrgStore((state) => state.activeOrganization);
+    const setActiveView = useOrgStore((state) => state.setActiveView)
+    const navItem = (item: { id: string; label: string; icon: React.ElementType; url: Route }) => {
+        const Icon = item.icon;
+        const active = activeView === item.id;
+        return (
+            <Link
+                key={item.id}
+                href={item.url}
+                onClick={() => {
+                    setActiveView(item.id)
+                    if (mobileOpen && onCloseMobile) onCloseMobile()
+                }}
+                title={collapsed ? item.label : undefined}
+                className={cn(
+                    "w-full flex items-center justify-start gap-2.5 px-2.5 py-2 rounded-lg text-left transition-all text-sm bg-sidebar cursor-pointer",
+                    active
+                        ? "bg-[#C4A84C]/12 text-[#8B7235] font-semibold hover:bg-[#C4A84C]/12"
+                        : "text-sidebar-foreground/60 hover:bg-sidebar-accent hover:text-sidebar-foreground font-medium"
+                )}
+            >
+                <Icon size={15} className={cn("shrink-0", active && "text-[#C4A84C]")} />
+                <span className={cn("truncate", collapsed && "lg:hidden")}>{item.label}</span>
+                {!collapsed && active && <div className="ml-auto w-1.5 h-1.5 rounded-full bg-[#C4A84C] shrink-0" />}
+                {collapsed && active && <div className="ml-auto w-1.5 h-1.5 rounded-full bg-[#C4A84C] shrink-0 lg:hidden" />}
+            </Link>
+        );
+    };
+
+    const data = getSidebarData(currentOrg.type)
+
+    return (
+        <>
+            {/* Mobile Overlay */}
+            <div
+                className={cn(
+                    "fixed inset-0 bg-background/80 backdrop-blur-sm z-40 lg:hidden transition-opacity duration-300",
+                    mobileOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
+                )}
+                onClick={onCloseMobile}
+            />
+
+            <aside className={cn(
+                "fixed left-0 top-0 bottom-0 bg-sidebar border-r border-sidebar-border flex flex-col transition-all duration-300 z-50",
+                "lg:translate-x-0",
+                mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
+                collapsed ? "lg:w-16" : "lg:w-60",
+                "w-64" // Fixed width on mobile
+            )}>
+                <div className={cn("flex items-center px-3 py-4 border-b border-sidebar-border", collapsed ? "lg:justify-center" : "justify-between")}>
+                    <div className={cn("flex items-center gap-2.5", collapsed && "lg:justify-center")}>
+                        <div className="w-7 h-7 rounded-lg bg-[#C4A84C] flex items-center justify-center shrink-0">
+                            <Layers size={14} className="text-[#1A1815]" />
+                        </div>
+                        <span className={cn("font-bold text-sidebar-foreground text-lg tracking-tight", collapsed && "lg:hidden")}>Nexus Suite</span>
+                    </div>
+                    <Button
+                        onClick={mobileOpen ? onCloseMobile : onToggle}
+                        className={cn(
+                            "p-1 rounded-md bg-sidebar hover:bg-sidebar-accent text-muted-foreground transition-colors cursor-pointer",
+                            collapsed && "lg:hidden"
+                        )}
+                    >
+                        <ChevronLeft size={14} />
+                    </Button>
+                </div>
+
+                <div className="px-2 py-3 border-b border-sidebar-border">
+                    <OrganizationSwitcher currentOrg={currentOrg} organizations={ORGANIZATIONS} collapsed={collapsed} />
+                </div>
+
+                <div className="flex-1 overflow-y-auto py-3 px-2">
+                    {data.map((group) => (
+                        <React.Fragment key={group.title}>
+                            <p className={cn(
+                                "text-[9px] text-muted-foreground uppercase tracking-widest px-2.5 pb-2 font-bold",
+                                collapsed && "lg:hidden"
+                            )}>
+                                {group.title}
+                            </p>
+                            <div className={cn("space-y-0.5", data.indexOf(group) !== data.length - 1 && "mb-4")}>
+                                {group.items.map(navItem)}
+                            </div>
+                            {data.indexOf(group) !== data.length - 1 && (
+                                <div className="border-t border-sidebar-border mb-4" />
+                            )}
+                        </React.Fragment>
+                    ))}
+                </div>
+
+                <div className="px-2 py-3 border-t border-sidebar-border space-y-0.5">
+                    <Button
+                        onClick={() => {
+                            push("/profile")
+                            setActiveView("profile")
+                            if (mobileOpen && onCloseMobile) onCloseMobile()
+                        }}
+                        className={cn(
+                            "w-full flex items-center gap-2.5 rounded-lg bg-background hover:bg-sidebar-accent transition-colors cursor-pointer",
+                            collapsed ? "lg:justify-center lg:p-2" : "p-6",
+                            !collapsed && "p-6",
+                            "justify-start p-6 lg:p-6" // Mobile default
+                        )}
+                    >
+                        <Image
+                            src="/images/aisha-mwenda.png"
+                            alt="User"
+                            className="w-6 h-6 rounded-full shrink-0 bg-muted object-cover"
+                            width={50}
+                            height={50}
+                        />
+                        <div className={cn("flex-1 text-left min-w-0", collapsed && "lg:hidden")}>
+                            <p className="text-xs font-semibold text-sidebar-foreground truncate">Aisha Mwenda</p>
+                            <p className="text-[10px] text-muted-foreground">Administrator</p>
+                        </div>
+                    </Button>
+                    {collapsed && (
+                        <Button onClick={onToggle} className="hidden lg:flex w-full items-center justify-center py-2 rounded-lg text-muted-foreground bg-sidebar hover:bg-sidebar-accent transition-colors">
+                            <ChevronRight size={14} />
+                        </Button>
+                    )}
+                </div>
+            </aside>
+        </>
+    );
+}
+export default Sidebar
