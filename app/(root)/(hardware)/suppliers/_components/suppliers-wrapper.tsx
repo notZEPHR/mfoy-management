@@ -1,0 +1,234 @@
+'use client'
+
+import DataTable from "@/app/(root)/_components/data-table";
+import {SUPPLIERS} from "@/constants/utils";
+import {formatCurrency, formatMonthYear} from "@/lib/utils";
+import {Edit2, Mail, MapPin, Package, Plus, Trash2, Upload} from "lucide-react";
+import {useState} from 'react'
+import {Badge} from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import InfoCard from "@/app/(root)/_components/info-card";
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger
+} from "@/components/ui/dialog";
+import ImportForm from "@/app/(root)/_components/import-form";
+import Pagination from "@/app/(root)/_components/pagination";
+import {Countries, SupplierStatus} from "@/types/utils";
+import {
+    AlertDialog, AlertDialogCancel,
+    AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+    AlertDialogTrigger
+} from "@/components/ui/alert-dialog";
+import ExportButton from "@/components/export-button";
+import SupplierForm from "@/app/(root)/(hardware)/suppliers/_components/supplier-form";
+import SearchInput from "@/components/search-input";
+
+const SuppliersWrapper = () => {
+    const [search, setSearch] = useState("");
+    const [currentPage, setCurrentPage] = useState(1);
+    const [pageSize, setPageSize] = useState(10);
+
+    const filtered = SUPPLIERS.filter(s =>
+        s.name.toLowerCase().includes(search.toLowerCase()) ||
+        s.contact.toLowerCase().includes(search.toLowerCase())
+    );
+
+    const totalPages = Math.ceil(filtered.length / pageSize);
+    const paginatedItems = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+
+    return (
+        <div>
+            <div className="flex flex-col md:flex-row gap-3 mb-5 items-stretch md:items-center">
+                <SearchInput search={search} setSearch={setSearch}/>
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 no-scrollbar">
+                    <Dialog>
+                        <DialogTrigger
+                            render={
+                                <Button className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground rounded-xl text-sm font-bold transition-colors cursor-pointer">
+                                    <Upload size={14} /> Import
+                                </Button>
+                            }
+                        />
+                        <DialogContent>
+                            <DialogHeader>
+                                <DialogTitle>Import Suppliers</DialogTitle>
+                                <DialogDescription>Add more than one suppliers at once</DialogDescription>
+                            </DialogHeader>
+                            <ImportForm
+                                headers={["Supplier Name", "Contact Person", "Phone", "Email", "Region", "Country", "Status"]}
+                                fileName="suppliers_import_template"
+                                sheetName="suppliers"
+                            />
+                        </DialogContent>
+                    </Dialog>
+                    <ExportButton
+                        headers={["Supplier Name", "Contact Person", "Phone", "Email", "Region", "Country", "Status"]}
+                        rows={SUPPLIERS.map(s => [
+                            s.name,
+                            s.contact,
+                            s.phone,
+                            s.email,
+                            s.region,
+                            s.country,
+                            s.status,
+                        ])}
+                        filename="all_suppliers"
+                        sheetName="suppliers"
+
+                    />
+                </div>
+                <Dialog>
+                    <DialogTrigger
+                        render={
+                            <Button className="flex items-center justify-center gap-2 px-4 py-2 bg-[#C4A84C] hover:bg-[#B89840] text-[#1A1815] rounded-xl text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer">
+                                <Plus size={14} /> New Sale
+                            </Button>
+                        }
+                    />
+                    <DialogContent>
+                        <DialogHeader>
+                            <DialogTitle>Add Supplier</DialogTitle>
+                            <DialogDescription>Add and manage suppliers</DialogDescription>
+                        </DialogHeader>
+                        <SupplierForm mode="add"/>
+                    </DialogContent>
+                </Dialog>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
+                <InfoCard label="Total Suppliers" value={SUPPLIERS.length} color="text-foreground" />
+                <InfoCard label="Active" value={SUPPLIERS.filter(s => s.status === "active").length} color="text-emerald-500" />
+                <InfoCard label="Total Purchased" value={formatCurrency(SUPPLIERS.reduce((sum, s) => sum + s.totalPurchased, 0))} color="text-[#C4A84C]" />
+            </div>
+
+            <DataTable
+                headers={["Supplier / Contact", "Location", "Phone Number", "Total Purchased", "Since", "Status", ""]}
+                pagination={
+                    filtered.length > 0 && (
+                        <Pagination
+                            currentPage={currentPage}
+                            totalPages={totalPages}
+                            pageSize={pageSize}
+                            totalItems={filtered.length}
+                            onPageChange={setCurrentPage}
+                            onPageSizeChange={setPageSize}
+                        />
+                    )
+                }
+            >
+                {paginatedItems.map((supplier) => (
+                    <tr key={supplier.id} className="hover:bg-muted/20 transition-colors group">
+                        <td className="px-4 py-3.5">
+                            <div>
+                                <p className="text-sm font-semibold text-foreground max-w-50 truncate">{supplier.name}</p>
+                                <p className="text-xs text-muted-foreground truncate max-w-50">{supplier.contact}</p>
+                            </div>
+                        </td>
+                        <td className="px-4 py-3.5">
+                            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                                <MapPin size={11} className="shrink-0" />
+                                <span className="truncate max-w-37.5">{supplier.region}, {supplier.country}</span>
+                            </div>
+                        </td>
+                        <td className="px-4 py-3.5 text-sm font-bold text-foreground font-mono">{supplier.phone}</td>
+                        <td className="px-4 py-3.5 text-sm font-bold text-foreground font-mono">{formatCurrency(supplier.totalPurchased)}</td>
+                        <td className="px-4 py-3.5 text-xs text-muted-foreground truncate">{formatMonthYear(supplier.since)}</td>
+                        <td className="px-4 py-3.5">
+                            {supplier.status === "active" && <Badge className="bg-emerald-500/10 text-emerald-600">Active</Badge>}
+                            {supplier.status === "inactive" && <Badge className="bg-muted text-muted-foreground">Inactive</Badge>}
+                        </td>
+                        <td className="px-4 py-3.5">
+                            <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <Dialog>
+                                    <DialogTrigger
+                                        render={
+                                            <Button variant="ghost" size="icon-sm" title="Edit" className="cursor-pointer">
+                                                <Edit2 size={12} />
+                                            </Button>
+                                        }
+                                    />
+                                    <DialogContent>
+                                        <DialogHeader>
+                                            <DialogTitle>Add Supplier</DialogTitle>
+                                            <DialogDescription>Add and manage suppliers</DialogDescription>
+                                        </DialogHeader>
+                                        <SupplierForm
+                                            mode="edit"
+                                            defaultValues={
+                                                {
+                                                    id: supplier.id,
+                                                    name: supplier.name,
+                                                    contact: supplier.contact,
+                                                    phone: supplier.phone,
+                                                    email: supplier.email,
+                                                    region: supplier.region,
+                                                    country: supplier.country as Countries,
+                                                    status: supplier.status as SupplierStatus
+                                                }
+                                            }
+                                        />
+                                    </DialogContent>
+                                </Dialog>
+
+                                <Button
+                                    variant="ghost"
+                                    size="icon-sm"
+                                    title="Mail"
+                                    className="cursor-pointer"
+                                    onClick={() => window.open(`mailto:${supplier.email}`)}
+                                >
+                                    <Mail size={12} />
+                                </Button>
+
+                                <AlertDialog>
+                                    <AlertDialogTrigger
+                                        render={
+                                            <Button variant="destructive" size="icon-sm" title="Delete" className="cursor-pointer">
+                                                <Trash2 size={12} />
+                                            </Button>
+                                        }
+                                    />
+                                    <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                            <AlertDialogTitle>Delete Supplier</AlertDialogTitle>
+                                            <AlertDialogDescription>Are you sure you want to delete this supplier? This action cannot be undone</AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <AlertDialogFooter>
+                                            <AlertDialogCancel
+                                                className="cursor-pointer"
+                                            >
+                                                Cancel
+                                            </AlertDialogCancel>
+                                            <Button
+                                                className="bg-destructive text-white hover:bg-destructive/90 cursor-pointer"
+                                            >
+                                                Delete
+                                            </Button>
+                                        </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                </AlertDialog>
+                            </div>
+                        </td>
+                    </tr>
+                ))}
+            </DataTable>
+            {filtered.length === 0 && (
+                <div className="text-center py-20">
+                    <div className="w-14 h-14 bg-muted rounded-2xl flex items-center justify-center mx-auto mb-4">
+                        <Package size={22} className="text-muted-foreground" />
+                    </div>
+                    <p className="text-sm font-semibold text-foreground mb-1">No items found</p>
+                    <p className="text-xs text-muted-foreground">Try adjusting your search</p>
+                </div>
+            )}
+        </div>
+    );
+}
+export default SuppliersWrapper

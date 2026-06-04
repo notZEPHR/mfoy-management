@@ -1,0 +1,286 @@
+'use client'
+
+import {Controller, useForm, useWatch} from "react-hook-form";
+import z from "zod";
+import {SalesSchema} from "@/lib/form-schemas";
+import {zodResolver} from "@hookform/resolvers/zod";
+import {Field, FieldError, FieldGroup, FieldLabel, FieldSet} from "@/components/ui/field";
+import {Input} from "@/components/ui/input";
+import {Select, SelectTrigger, SelectValue, SelectContent, SelectGroup, SelectItem} from "@/components/ui/select";
+import {Button} from "@/components/ui/button";
+import {Spinner} from "@/components/ui/spinner";
+import {INVENTORY_ITEMS} from "@/constants/utils";
+
+type SalesValues = z.input<typeof SalesSchema>
+
+interface SalesFormProps {
+    mode: "add" | "edit"
+    defaultValues?: SalesValues
+}
+
+const SalesForm = ({ mode, defaultValues }: SalesFormProps) => {
+    const { control, formState: {isSubmitting}, handleSubmit } = useForm<SalesValues>({
+        resolver: zodResolver(SalesSchema),
+        defaultValues: defaultValues ?? {
+            product: "",
+            quantity: 0,
+            measurement: "",
+            amount: 0,
+            date: "",
+            status: "completed",
+        }
+    })
+
+    const product = useWatch({ control, name: "product" })
+    const quantity = useWatch({ control, name: "quantity" })
+    const measurement = useWatch({ control, name: "measurement" })
+    const amount = useWatch({ control, name: "amount" })
+    const date = useWatch({ control, name: "date" })
+    const status = useWatch({ control, name: "status" })
+
+    const isValid = product && quantity && measurement && amount && date && status
+
+    const products = INVENTORY_ITEMS.map((item) => ({
+        label: item.name,
+        value: item.id,
+    }))
+
+    const measurements = [
+        { label: "Kilograms", value: "kg" },
+        { label: "Pieces", value: "pc" },
+        { label: "Bags", value: "bgs" },
+        { label: "Mitres", value: "m" },
+        { label: "Litres", value: "lt" },
+    ]
+
+    const onSubmit = (values: SalesValues) => {
+        console.log(values)
+    }
+
+    return (
+        <div className="max-h-[70vh] overflow-y-auto px-1 py-1">
+            <form onSubmit={handleSubmit(onSubmit)}>
+                <FieldGroup>
+                    <FieldSet>
+                        <Controller
+                            name="product"
+                            control={control}
+                            render={({ field, fieldState }) => (
+                                <Field data-invalid={fieldState.invalid}>
+                                    <FieldLabel
+                                        htmlFor="product"
+                                        className="text-xs font-semibold text-foreground mb-1.5 block uppercase tracking-wider"
+                                    >
+                                        Product Name
+                                    </FieldLabel>
+                                    <Select
+                                        items={products}
+                                        name="product"
+                                        value={field.value}
+                                        onValueChange={field.onChange}
+                                        disabled={isSubmitting}
+                                    >
+                                        <SelectTrigger
+                                            id="product-trigger"
+                                            aria-invalid={fieldState.invalid}
+                                            className="cursor-pointer w-full p-5 h-13 rounded-xl border border-border bg-card text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                        >
+                                            <SelectValue placeholder="Select product"/>
+                                        </SelectTrigger>
+                                        <SelectContent alignItemWithTrigger={false}>
+                                            <SelectGroup>
+                                                {products.map((item) => (
+                                                    <SelectItem key={item.value} value={item.value} className="cursor-pointer">{item.label}</SelectItem>
+                                                ))}
+                                            </SelectGroup>
+                                        </SelectContent>
+                                    </Select>
+                                    {fieldState.invalid && (
+                                        <FieldError id="product-error" errors={[fieldState.error]} />
+                                    )}
+                                </Field>
+                            )}
+                        />
+                        <div className="grid grid-cols-2 gap-4">
+                            <Controller
+                                name="quantity"
+                                control={control}
+                                render={({ field, fieldState }) => (
+                                    <Field data-invalid={fieldState.invalid}>
+                                        <FieldLabel
+                                            htmlFor="quantity"
+                                            className="text-xs font-semibold text-foreground mb-1.5 block uppercase tracking-wider"
+                                        >
+                                            Quantity sold
+                                        </FieldLabel>
+                                        <Input
+                                            noRing
+                                            {...field}
+                                            type="number"
+                                            id="quantity"
+                                            className="w-full p-5 rounded-xl border border-border bg-card text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                            placeholder="10"
+                                            disabled={isSubmitting}
+                                            aria-label="product quantity"
+                                            aria-invalid={fieldState.invalid}
+                                            aria-describedby={fieldState.invalid ? "quantity-error" : undefined}
+                                        />
+                                        {fieldState.invalid && (
+                                            <FieldError id="quantity-error" errors={[fieldState.error]} />
+                                        )}
+                                    </Field>
+                                )}
+                            />
+                            <Controller
+                                name="measurement"
+                                control={control}
+                                render={({ field, fieldState }) => (
+                                    <Field data-invalid={fieldState.invalid}>
+                                        <FieldLabel
+                                            htmlFor="measurement"
+                                            className="text-xs font-semibold text-foreground mb-1.5 block uppercase tracking-wider"
+                                        >
+                                            Measurement Type
+                                        </FieldLabel>
+                                        <Select
+                                            items={measurements}
+                                            name="measurement"
+                                            value={field.value}
+                                            onValueChange={field.onChange}
+                                            disabled={isSubmitting}
+                                        >
+                                            <SelectTrigger
+                                                id="measurement-trigger"
+                                                aria-invalid={fieldState.invalid}
+                                                className="cursor-pointer w-full p-5 h-13 rounded-xl border border-border bg-card text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                            >
+                                                <SelectValue placeholder="Select measurement"/>
+                                            </SelectTrigger>
+                                            <SelectContent alignItemWithTrigger={false}>
+                                                <SelectGroup>
+                                                    {measurements.map((m) => (
+                                                        <SelectItem key={m.value} value={m.value} className="cursor-pointer">{m.label}</SelectItem>
+                                                    ))}
+                                                </SelectGroup>
+                                            </SelectContent>
+                                        </Select>
+                                        {fieldState.invalid && (
+                                            <FieldError id="measurement-error" errors={[fieldState.error]} />
+                                        )}
+                                    </Field>
+                                )}
+                            />
+                        </div>
+                        <Controller
+                            name="amount"
+                            control={control}
+                            render={({ field, fieldState }) => (
+                                <Field data-invalid={fieldState.invalid}>
+                                    <FieldLabel
+                                        htmlFor="amount"
+                                        className="text-xs font-semibold text-foreground mb-1.5 block uppercase tracking-wider"
+                                    >
+                                        Amount
+                                    </FieldLabel>
+                                    <Input
+                                        noRing
+                                        {...field}
+                                        type="number"
+                                        id="amount"
+                                        className="w-full p-5 rounded-xl border border-border bg-card text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                        placeholder="10000"
+                                        disabled={isSubmitting}
+                                        aria-label="amount"
+                                        aria-invalid={fieldState.invalid}
+                                        aria-describedby={fieldState.invalid ? "amount-error" : undefined}
+                                    />
+                                    {fieldState.invalid && (
+                                        <FieldError id="amount-error" errors={[fieldState.error]} />
+                                    )}
+                                </Field>
+                            )}
+                        />
+                        <div className="grid grid-cols-2 gap-4">
+                            <Controller
+                                name="date"
+                                control={control}
+                                render={({ field, fieldState }) => (
+                                    <Field data-invalid={fieldState.invalid}>
+                                        <FieldLabel
+                                            htmlFor="date"
+                                            className="text-xs font-semibold text-foreground mb-1.5 block uppercase tracking-wider"
+                                        >
+                                            Date
+                                        </FieldLabel>
+                                        <Input
+                                            noRing
+                                            {...field}
+                                            type="date"
+                                            id="date"
+                                            className="w-full p-5 rounded-xl border border-border bg-card text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                            placeholder="select date"
+                                            disabled={isSubmitting}
+                                            aria-label="date"
+                                            aria-invalid={fieldState.invalid}
+                                            aria-describedby={fieldState.invalid ? "date-error" : undefined}
+                                        />
+                                        {fieldState.invalid && (
+                                            <FieldError id="date-error" errors={[fieldState.error]} />
+                                        )}
+                                    </Field>
+                                )}
+                            />
+                            <Controller
+                                name="status"
+                                control={control}
+                                render={({ field, fieldState }) => (
+                                    <Field data-invalid={fieldState.invalid}>
+                                        <FieldLabel
+                                            htmlFor="status"
+                                            className="text-xs font-semibold text-foreground mb-1.5 block uppercase tracking-wider"
+                                        >
+                                            Status
+                                        </FieldLabel>
+                                        <Select
+                                            name="status"
+                                            value={field.value}
+                                            onValueChange={field.onChange}
+                                            disabled={isSubmitting}
+                                        >
+                                            <SelectTrigger
+                                                id="status-trigger"
+                                                aria-invalid={fieldState.invalid}
+                                                className="cursor-pointer w-full p-5 h-13 rounded-xl border border-border bg-card text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                            >
+                                                <SelectValue placeholder="Select status"/>
+                                            </SelectTrigger>
+                                            <SelectContent alignItemWithTrigger={false}>
+                                                <SelectGroup>
+                                                    <SelectItem value="completed" className="cursor-pointer">Completed</SelectItem>
+                                                    <SelectItem value="pending" className="cursor-pointer">Pending</SelectItem>
+                                                </SelectGroup>
+                                            </SelectContent>
+                                        </Select>
+                                        {fieldState.invalid && (
+                                            <FieldError id="status-error" errors={[fieldState.error]} />
+                                        )}
+                                    </Field>
+                                )}
+                            />
+                        </div>
+                    </FieldSet>
+                </FieldGroup>
+                <Field>
+                    <Button
+                        type="submit"
+                        disabled={isSubmitting || !isValid}
+                        className="w-full py-3 mt-6 bg-[#C4A84C] hover:bg-[#B89840] text-[#1A1815] font-bold text-sm transition-colors shadow-md shadow-[#C4A84C]/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none"
+                    >
+                        {isSubmitting ? <Spinner className="h-5 w-5"/> : mode === "edit" ? "Save changes" : "Add sale"}
+                    </Button>
+                </Field>
+            </form>
+        </div>
+    )
+}
+export default SalesForm

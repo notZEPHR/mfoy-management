@@ -1,7 +1,10 @@
+import SalesWrapper from "./_components/sales-wrapper";
 
 const SalesPage = () => {
     return (
-        <div>SalesPage</div>
+        <div>
+            <SalesWrapper/>
+        </div>
     )
 }
 export default SalesPage

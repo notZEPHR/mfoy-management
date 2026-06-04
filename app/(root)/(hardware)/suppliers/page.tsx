@@ -1,7 +1,10 @@
+import SuppliersWrapper from "./_components/suppliers-wrapper";
 
 const SuppliersPage = () => {
     return (
-        <div>SuppliersPage</div>
+        <div>
+            <SuppliersWrapper/>
+        </div>
     )
 }
 export default SuppliersPage

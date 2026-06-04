@@ -1,7 +1,7 @@
 'use client'
 
 import SectionHeader from "@/components/section-header";
-import {ACTIVITY_FEED, activityColors, activityIcons} from "@/constants/utils";
+import {NOTIFICATIONS, activityColors, activityIcons} from "@/constants/utils";
 import {cn} from "@/lib/utils";
 import {Activity} from "lucide-react";
 
@@ -10,7 +10,7 @@ const ActivityCard = () => {
         <div className="bg-card border border-border rounded-xl p-5">
             <SectionHeader title="Activity Feed" subtitle="Live business events" />
             <div className="space-y-3.5">
-                {ACTIVITY_FEED.map((item) => {
+                {NOTIFICATIONS.map((item) => {
                     const Icon = activityIcons[item.type] || Activity;
                     return (
                         <div key={item.id} className="flex items-start gap-3">

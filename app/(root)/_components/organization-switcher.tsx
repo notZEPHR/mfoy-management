@@ -25,7 +25,7 @@ const OrganizationSwitcher = ({ currentOrg, organizations, collapsed }:Organizat
         <div className="relative">
             <Button
                 onClick={() => setOpen(!open)}
-                className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-sidebar-accent transition-colors bg-sidebar cursor-pointer"
+                className="w-full flex items-center gap-2.5 px-3 py-5 rounded-lg hover:bg-sidebar-accent transition-colors bg-sidebar cursor-pointer"
             >
                 <div className={cn(
                     "shrink-0 w-7 h-7 rounded-md flex items-center justify-center text-[11px] font-bold",

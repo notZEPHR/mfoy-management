@@ -1,14 +1,23 @@
 'use client'
 
-import {useEffect, useState} from 'react'
+import {useState} from 'react'
 import {INVENTORY_ITEMS} from "@/constants/utils";
-import {Edit2, Package, Plus, Search, Trash2} from "lucide-react";
-import {Input} from "@/components/ui/input";
+import {Edit2, Package, Plus, Trash2} from "lucide-react";
 import {Button} from "@/components/ui/button";
 import {cn} from "@/lib/utils";
 import DataTable from "@/app/(root)/_components/data-table";
 import StockBadge from "@/components/stock-badge";
 import Pagination from "@/app/(root)/_components/pagination";
+import {
+    DialogContent,
+    DialogHeader,
+    Dialog,
+    DialogTrigger,
+    DialogDescription, DialogTitle
+} from "@/components/ui/dialog";
+import AddItemForm from "@/app/(root)/(hardware)/inventory/_components/add-item-form";
+import InfoCard from "@/app/(root)/_components/info-card";
+import SearchInput from "@/components/search-input";
 
 const InventoryWrapper = () => {
     const [search, setSearch] = useState("");
@@ -25,25 +34,10 @@ const InventoryWrapper = () => {
     const totalPages = Math.ceil(filtered.length / pageSize);
     const paginatedItems = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
-    // Reset to page 1 when search or filter changes
-    useEffect(() => {
-        setCurrentPage(1);
-    }, [search, filter]);
-
     return (
         <div>
             <div className="flex flex-col md:flex-row gap-3 mb-5 items-stretch md:items-center">
-                <div className="flex items-center bg-muted/50 rounded-xl px-3.5 py-0.5 border border-border flex-1 md:max-w-sm">
-                    <Search size={14} className="text-muted-foreground shrink-0" />
-                    <Input
-                        noRing
-                        value={search}
-                        onChange={e => setSearch(e.target.value)}
-                        placeholder="Search items..."
-                        className="bg-transparent text-sm text-foreground placeholder:text-muted-foreground flex-1 outline-none"
-                        aria-label="Search inventory items"
-                    />
-                </div>
+                <SearchInput search={search} setSearch={setSearch}/>
                 <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 no-scrollbar">
                     {["all", "in-stock", "low-stock", "out-of-stock"].map((f) => (
                         <Button
@@ -58,22 +52,28 @@ const InventoryWrapper = () => {
                         </Button>
                     ))}
                 </div>
-                <Button className="flex items-center justify-center gap-2 px-4 py-2 bg-[#C4A84C] hover:bg-[#B89840] text-[#1A1815] rounded-xl text-sm font-bold transition-colors shadow-sm md:ml-auto">
-                    <Plus size={14} /> <span className="md:inline">Add Item</span>
-                </Button>
+                <Dialog>
+                    <DialogTrigger
+                        render={
+                            <Button className="flex items-center justify-center gap-2 px-4 py-2 bg-[#C4A84C] hover:bg-[#B89840] text-[#1A1815] rounded-xl text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer">
+                                <Plus size={14} /> <span className="md:inline">Add Item</span>
+                            </Button>
+                        }
+                    />
+                    <DialogContent>
+                        <DialogHeader>
+                            <DialogTitle>Add Item</DialogTitle>
+                            <DialogDescription>Add items to your inventory</DialogDescription>
+                        </DialogHeader>
+                        <AddItemForm />
+                    </DialogContent>
+                </Dialog>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
-                {[
-                    { label: "Total SKUs", value: INVENTORY_ITEMS.length, color: "text-foreground" },
-                    { label: "Low Stock", value: INVENTORY_ITEMS.filter(i => i.status === "low-stock").length, color: "text-amber-500" },
-                    { label: "Out of Stock", value: INVENTORY_ITEMS.filter(i => i.status === "out-of-stock").length, color: "text-red-500" },
-                ].map((s) => (
-                    <div key={s.label} className="bg-card border border-border rounded-xl p-4 flex sm:flex-col items-center sm:justify-center justify-between">
-                        <p className="text-xs text-muted-foreground sm:mb-0.5 order-2 sm:order-none">{s.label}</p>
-                        <p className={cn("text-xl sm:text-2xl font-bold order-1 sm:order-none", s.color)} style={{ fontFamily: "var(--font-display)" }}>{s.value}</p>
-                    </div>
-                ))}
+                <InfoCard label="Total SKUs" value={INVENTORY_ITEMS.length} color="text-foreground"/>
+                <InfoCard label="Low Stock" value={INVENTORY_ITEMS.filter(i => i.status === "low-stock").length} color="text-amber-500"/>
+                <InfoCard label="Out of Stock" value={INVENTORY_ITEMS.filter(i => i.status === "out-of-stock").length} color="text-red-500"/>
             </div>
 
             <DataTable
@@ -106,11 +106,10 @@ const InventoryWrapper = () => {
                         </td>
                         <td className="px-4 py-3.5 text-xs text-muted-foreground">{item.category}</td>
                         <td className="px-4 py-3.5">
-              <span className={cn("text-sm font-bold font-mono", item.stock === 0 ? "text-red-500" : item.stock <= item.reorder ? "text-amber-500" : "text-foreground")}>
+              <span className={cn("text-sm font-bold font-mono", item.stock === 0 ? "text-red-500" : "text-foreground")}>
                 {item.stock}
               </span>
                         </td>
-                        <td className="px-4 py-3.5 text-sm text-muted-foreground font-mono">{item.reorder}</td>
                         <td className="px-4 py-3.5 text-sm font-bold text-foreground font-mono">${item.price.toFixed(2)}</td>
                         <td className="px-4 py-3.5 text-xs text-muted-foreground max-w-37.5 truncate">{item.supplier}</td>
                         <td className="px-4 py-3.5"><StockBadge status={item.status} /></td>
