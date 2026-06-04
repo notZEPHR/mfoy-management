@@ -1,6 +1,6 @@
 'use client'
 
-import { cn } from "@/lib/utils";
+import {cn, formatCurrency} from "@/lib/utils";
 import React from "react";
 import {ArrowDownRight, ArrowUpRight} from "lucide-react";
 
@@ -10,10 +10,11 @@ interface StatCardProps {
     change: number;
     changeLabel: string;
     icon: React.ElementType;
+    type: string;
     accent?: boolean;
 }
 
-const StatCard = ({ title, value, change, changeLabel, icon: Icon, accent}: StatCardProps) => {
+const StatCard = ({ title, value, change, changeLabel, icon: Icon, type, accent}: StatCardProps) => {
     const up = change >= 0;
     return (
         <div className={cn(
@@ -29,7 +30,7 @@ const StatCard = ({ title, value, change, changeLabel, icon: Icon, accent}: Stat
                     </div>
                 </div>
                 <p className={cn("text-2xl font-bold tracking-tight mb-2", accent ? "text-[#1A1815]" : "text-foreground")} style={{ fontFamily: "var(--font-display)" }}>
-                    {value}
+                    {type === "currency" ? formatCurrency(value) : value}
                 </p>
                 <div className="flex items-center gap-1">
                     {up ? <ArrowUpRight size={13} className={accent ? "text-[#1A1815]/70" : "text-emerald-500"} /> : <ArrowDownRight size={13} className="text-red-500" />}

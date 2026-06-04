@@ -26,6 +26,7 @@ const PageHeader = ({ title, sidebarCollapsed, onMenuClick }: PageHeaderProps) =
                 size="icon"
                 onClick={onMenuClick}
                 className="lg:hidden -ml-1 h-9 w-9 text-muted-foreground"
+                aria-label="Toggle sidebar"
             >
                 <Menu size={20} />
             </Button>

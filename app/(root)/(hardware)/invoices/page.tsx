@@ -1,7 +1,10 @@
+import InvoicesWrapper from "./_components/invoices-wrapper";
 
 const InvoicesPage = () => {
     return (
-        <div>InvoicesPage</div>
+        <div>
+            <InvoicesWrapper/>
+        </div>
     )
 }
 export default InvoicesPage

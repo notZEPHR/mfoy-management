@@ -35,7 +35,7 @@ const AuthForm = ({ type }: AuthFormProps) => {
             lastName: "",
             email: "",
             organizationName: "",
-            organizationType: undefined,
+            organizationType: "",
             phone: "",
             password: "",
         },
@@ -461,7 +461,7 @@ const AuthForm = ({ type }: AuthFormProps) => {
                                                         <Select
                                                             name="organizationType"
                                                             value={field.value}
-                                                            onValueChange={(value: "shop" | "lodge") => {
+                                                            onValueChange={(value) => {
                                                                 field.onChange(value);
                                                             }}
                                                             disabled={isSigningUp}
@@ -473,7 +473,7 @@ const AuthForm = ({ type }: AuthFormProps) => {
                                                             >
                                                                 <SelectValue placeholder="Select type"/>
                                                             </SelectTrigger>
-                                                            <SelectContent className="p-2 w-full" position="popper">
+                                                            <SelectContent className="p-2 w-full" alignItemWithTrigger={false}>
                                                                 <SelectItem className="cursor-pointer" value="hardware">Hardware</SelectItem>
                                                                 <SelectItem className="cursor-pointer" value="lodge">Lodge</SelectItem>
                                                             </SelectContent>

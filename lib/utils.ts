@@ -4,7 +4,6 @@ import { twMerge } from "tailwind-merge"
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
-
 export const getPasswordStrength = (password: string = "") => {
   return {
     length: password.length >= 8,
@@ -32,4 +31,57 @@ export const formatCurrency = (value: { amount: string }[] | string | number) =>
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
   })
+}
+
+type FormatDateOptions = {
+  timeStyle?: Intl.DateTimeFormatOptions["timeStyle"];
+}
+export const formatDate = (date: Date | null, options?: FormatDateOptions) => {
+  if (!date) return "-";
+
+  const {timeStyle} = options ?? {};
+  return new Intl.DateTimeFormat("en-US", {
+    dateStyle: "medium",
+    ...(timeStyle && {timeStyle}),
+  }).format(new Date(date));
+}
+
+export const formatMonthYear = (input: string) => {
+  const date = new Date(input);
+
+  return date.toLocaleString("en-US", {
+    month: "short",
+    year: "numeric"
+  })
+}
+
+export const getMonthName = (month: number) => {
+  switch (month) {
+    case 0:
+      return "January";
+    case 1:
+      return "February";
+    case 2:
+      return "March";
+    case 3:
+      return "April";
+    case 4:
+      return "May";
+    case 5:
+      return "June";
+    case 6:
+      return "July";
+    case 7:
+      return "August";
+    case 8:
+      return "September";
+    case 9:
+      return "October";
+    case 10:
+      return "November";
+    case 11:
+      return "December";
+    default:
+      return "Unknown";
+  }
 }
