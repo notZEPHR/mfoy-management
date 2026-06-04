@@ -11,15 +11,17 @@ interface OrganizationSwitcherProps {
     currentOrg: Organization | null;
     organizations: Organization[];
     collapsed: boolean;
+    onOrganizationChange?: () => void;
 }
 
-const OrganizationSwitcher = ({ currentOrg, organizations, collapsed }:OrganizationSwitcherProps) => {
+const OrganizationSwitcher = ({ currentOrg, organizations, collapsed, onOrganizationChange }:OrganizationSwitcherProps) => {
     const [open, setOpen] = useState(false);
     const setActiveOrg = useOrgStore((state) => state.setActiveOrganization)
 
     const handleSwitch = (org: Organization) => {
         setActiveOrg(org)
         setOpen(false)
+        onOrganizationChange?.()
     }
     return (
         <div className="relative">

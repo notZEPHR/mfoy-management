@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/dialog";
 import ImportForm from "@/app/(root)/_components/import-form";
 import Pagination from "@/app/(root)/_components/pagination";
-import {Countries, SupplierStatus} from "@/types/utils";
+import {Countries, Status} from "@/types/utils";
 import {
     AlertDialog, AlertDialogCancel,
     AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
@@ -46,7 +46,7 @@ const SuppliersWrapper = () => {
     return (
         <div>
             <div className="flex flex-col md:flex-row gap-3 mb-5 items-stretch md:items-center">
-                <SearchInput search={search} setSearch={setSearch}/>
+                <SearchInput search={search} setSearch={setSearch} placeholder="Search suppliers..." />
                 <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 no-scrollbar">
                     <Dialog>
                         <DialogTrigger
@@ -170,7 +170,7 @@ const SuppliersWrapper = () => {
                                                     email: supplier.email,
                                                     region: supplier.region,
                                                     country: supplier.country as Countries,
-                                                    status: supplier.status as SupplierStatus
+                                                    status: supplier.status as Status
                                                 }
                                             }
                                         />

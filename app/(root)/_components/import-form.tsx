@@ -51,6 +51,8 @@ const ImportForm = ({ headers, fileName, sheetName }: ImportFormProps) => {
                                 <Field data-invalid={fieldState.invalid}>
                                     <Uploader
                                         value={field.value}
+                                        accept=".xls,.xlsx"
+                                        description="Excel files only"
                                         onChange={field.onChange}
                                         disabled={isSubmitting}
                                         error={fieldState.invalid}

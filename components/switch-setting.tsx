@@ -1,0 +1,26 @@
+import { Switch } from "@/components/ui/switch";
+
+interface SwitchSettingProps {
+    id: string;
+    title: string;
+    description: string;
+    isSwitched: boolean;
+    onToggle: (id: string, value: boolean) => void;
+}
+
+const SwitchSetting = ({ id, title, description, isSwitched, onToggle }: SwitchSettingProps) => {
+    return (
+        <div key={id} className="flex items-center justify-between py-3.5 first:pt-0 last:pb-0">
+            <div>
+                <p className="text-sm font-semibold text-foreground">{title}</p>
+                <p className="text-xs text-muted-foreground">{description}</p>
+            </div>
+            <Switch
+                checked={isSwitched}
+                onCheckedChange={(value) => onToggle(id, value)}
+                className="cursor-pointer"
+            />
+        </div>
+    )
+}
+export default SwitchSetting

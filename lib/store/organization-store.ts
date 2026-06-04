@@ -14,14 +14,14 @@ interface OrgStore {
     setLoading: (loading: boolean) => void;
 }
 
-// interface PersistedOrgStore {
-//     organizationsCount: number;
-//     activeOrganization: Organization;
-// }
+interface PersistedOrgStore {
+    organizationsCount: number;
+    activeOrganization: Organization;
+}
 
 export const useOrgStore = create(
-    // persist<OrgStore, [], [], PersistedOrgStore>(
-    persist<OrgStore>(
+    persist<OrgStore, [], [], PersistedOrgStore>(
+    // persist<OrgStore>(
         (set) => ({
             organizationsCount: 0,
             setOrganizationsCount: (count) => set({organizationsCount: count}),
@@ -37,10 +37,10 @@ export const useOrgStore = create(
         }),
         {
             name: "org-store",
-            // partialize: (state) => ({
-            //     organizationsCount: state.organizationsCount,
-            //     activeOrganization: state.activeOrganization,
-            // }),
+            partialize: (state) => ({
+                organizationsCount: state.organizationsCount,
+                activeOrganization: state.activeOrganization,
+            }),
         }
     )
 )

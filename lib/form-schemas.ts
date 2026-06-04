@@ -12,6 +12,14 @@ export const SignUpSchema = z.object({
     phone: z.string().regex(/^0\d{9}$/, "Phone number must start with 0 and contain 10 digits")
 });
 
+export const UpdateUserSchema = z.object({
+    firstName: z.string().min(2, "First name must be at least 2 characters"),
+    lastName: z.string().min(2, "Last name must be at least 2 characters"),
+    email: z.email("Invalid email address"),
+    phone: z.string().regex(/^0\d{9}$/, "Phone number must start with 0 and contain 10 digits"),
+    role: z.string().min(2, "Role must be at least 2 characters"),
+});
+
 export const SignInSchema = z.object({
     email: z.email("Invalid email address"),
     password: z.string().min(8, "Password must be at least 8 characters"),
@@ -83,3 +91,39 @@ export const ExpenseSchema = z.object({
     date: z.string().min(2, "Date must be at least 2 characters"),
     description: z.string().optional(),
 })
+
+export const MemberSchema = z.object({
+    id: z.string().optional(),
+    name: z.string().min(2, "Name must be at least 2 characters"),
+    email: z.email("Invalid email address"),
+    role: z.enum(["administrator", "manager", "member"]).or(z.literal("")).refine(val => val !== "", {
+        message: "Please select user role",
+    }),
+    status: z.enum(["active", "inactive"]).or(z.literal("")).refine(val => val !== "", {
+        message: "Please select user status",
+    }),
+    image: z.union([
+        z.instanceof(File)
+            .refine(
+                file => ["image/png", "image/jpeg"].includes(file.type),
+                { message: "File must be a PNG or JPEG image" }
+            ),
+        z.url({ message: "Invalid image URL" }),
+    ])
+        .nullable()
+        .optional()
+})
+
+export const GeneralSettingsSchema = z.object({
+    id: z.string().optional(),
+    name: z.string().min(2, "Name must be at least 2 characters")
+})
+
+export const UpdatePasswordSchema = z.object({
+    currentPassword: z.string().min(8, "Password must be at least 8 characters"),
+    newPassword: z.string().min(8, "Password must be at least 8 characters"),
+    confirmPassword: z.string().min(8, "Password must be at least 8 characters"),
+}).refine((data) => data.newPassword === data.confirmPassword, {
+    message: "Passwords do not match",
+    path: ["confirmPassword"],
+});

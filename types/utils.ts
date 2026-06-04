@@ -1,6 +1,6 @@
 type OrgType = 'hardware' | 'lodge'
 
-export type SupplierStatus = 'active' | 'inactive'
+export type Status = 'active' | 'inactive'
 
 export type SaleStatus = 'completed' | 'pending'
 
@@ -13,6 +13,8 @@ export type Measurements = "kg" | "pc" | "bgs" | "m" | "lt"
 export type Categories = "bulk" | "finishing" | "electrical" | "plumbing" | "tools" | "fittings" | "others"
 
 export type ExpenseType = "purchase" | "expense"
+
+export type Roles = "administrator" | "manager" | "member"
 
 export type Organization = {
     id: string;
@@ -64,7 +66,7 @@ export type Supplier = {
     region: string;
     country: Countries;
     totalPurchased: number;
-    status: SupplierStatus;
+    status: Status;
     since: string;
 }
 
@@ -119,4 +121,22 @@ export interface Invoice {
     items: InvoiceItem[];
     taxRate: number;
     notes?: string;
+}
+
+export type Member = {
+    id: string;
+    name: string;
+    email: string;
+    role: string;
+    status: string;
+    joined: string;
+    lastActive: string;
+    image?: string;
+}
+
+export type NotificationSetting = {
+    id: string;
+    title: string;
+    description: string;
+    isSwitched: boolean;
 }

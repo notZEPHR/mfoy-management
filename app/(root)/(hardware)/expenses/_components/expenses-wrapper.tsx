@@ -20,7 +20,7 @@ import {formatCurrency, getMonthName} from "@/lib/utils";
 import Pagination from "@/app/(root)/_components/pagination";
 import {useState} from "react";
 import DataTable from "@/app/(root)/_components/data-table";
-import ExpenseForm from "@/app/(root)/(hardware)/purchases/_components/expense-form";
+import ExpenseForm from "@/app/(root)/(hardware)/expenses/_components/expense-form";
 import {Textarea} from "@/components/ui/textarea";
 
 const ExpensesWrapper = () => {
@@ -47,7 +47,7 @@ const ExpensesWrapper = () => {
     return (
         <div>
             <div className="flex flex-col md:flex-row gap-3 mb-5 items-stretch md:items-center">
-                <SearchInput search={search} setSearch={setSearch}/>
+                <SearchInput search={search} setSearch={setSearch} placeholder="Search expenses..." />
                 <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 no-scrollbar">
                     <FilterButton value={months} onChange={handleMonthChange}/>
                     <Dialog>

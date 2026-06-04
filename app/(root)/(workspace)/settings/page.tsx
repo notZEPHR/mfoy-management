@@ -1,7 +1,10 @@
+import SettingsWrapper from "@/app/(root)/(workspace)/settings/_components/settings-wrapper";
 
 const SettingsPage = () => {
     return (
-        <div>SettingsPage</div>
+        <div>
+            <SettingsWrapper/>
+        </div>
     )
 }
 export default SettingsPage
