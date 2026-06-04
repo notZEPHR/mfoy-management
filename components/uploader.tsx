@@ -1,30 +1,70 @@
 'use client'
 
 import React, { useRef, useState } from "react"
-import { FileSpreadsheet, Upload, X } from "lucide-react"
-import {Button} from "@/components/ui/button";
-import {Input} from "@/components/ui/input";
+import { File as FileIcon, FileSpreadsheet, FileText, ImageIcon, Upload, X } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import Image from "next/image"
 
 interface UploaderProps {
-    value: File | null
-    onChange: (file: File | null) => void
+    value: File | string | null   // string = existing URL from server (edit mode)
+    onChange: (file: File | string | null) => void
     disabled?: boolean
     accept?: string
+    description?: string
     error?: boolean
 }
 
 type UploadState = "idle" | "uploading" | "done"
 
-const Uploader = ({ value, onChange, disabled, accept = ".xls,.xlsx", error }: UploaderProps) => {
+function FilePreviewIcon({ file, preview, className }: {
+    file?: File | null
+    preview: string | null
+    className?: string
+}) {
+    if (preview) {
+        return (
+            <Image
+                src={preview}
+                alt="preview"
+                fill
+                unoptimized
+                className="object-cover"
+            />
+        )
+    }
+    if (!file) return <FileIcon className={className} />
+    if (file.type.startsWith("image/"))                                                              return <ImageIcon className={className} />
+    if (file.type.includes("spreadsheet") || file.type.includes("excel") || file.name.match(/\.xlsx?$/i)) return <FileSpreadsheet className={className} />
+    if (file.type === "application/pdf" || file.name.endsWith(".pdf"))                               return <FileText className={className} />
+    return <FileIcon className={className} />
+}
+
+function getInitialState(value: File | string | null): { state: UploadState; preview: string | null } {
+    if (typeof value === "string" && value.length > 0) return { state: "done",  preview: value }
+    if (value instanceof File)                          return { state: "done",  preview: value.type.startsWith("image/") ? URL.createObjectURL(value) : null }
+    return                                                     { state: "idle",  preview: null }
+}
+
+const Uploader = ({
+                      value,
+                      onChange,
+                      disabled,
+                      accept,
+                      description = "Any file",
+                      error,
+                  }: UploaderProps) => {
     const inputRef = useRef<HTMLInputElement>(null)
-    const [uploadState, setUploadState] = useState<UploadState>("idle")
-    const [progress, setProgress] = useState(0)
-    const [isDragging, setIsDragging] = useState(false)
+
+    const initial = getInitialState(value)
+    const [uploadState, setUploadState] = useState<UploadState>(initial.state)
+    const [progress, setProgress]       = useState(0)
+    const [isDragging, setIsDragging]   = useState(false)
+    const [preview, setPreview]         = useState<string | null>(initial.preview)
 
     const simulateUpload = () => {
         setUploadState("uploading")
         setProgress(0)
-
         const interval = setInterval(() => {
             setProgress(prev => {
                 if (prev >= 100) {
@@ -40,6 +80,7 @@ const Uploader = ({ value, onChange, disabled, accept = ".xls,.xlsx", error }: U
     const handleFile = (file: File | null) => {
         if (!file) return
         onChange(file)
+        if (file.type.startsWith("image/")) setPreview(URL.createObjectURL(file))
         simulateUpload()
     }
 
@@ -58,6 +99,7 @@ const Uploader = ({ value, onChange, disabled, accept = ".xls,.xlsx", error }: U
         onChange(null)
         setUploadState("idle")
         setProgress(0)
+        setPreview(null)
         if (inputRef.current) inputRef.current.value = ""
     }
 
@@ -67,9 +109,13 @@ const Uploader = ({ value, onChange, disabled, accept = ".xls,.xlsx", error }: U
         return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
     }
 
-    const isIdle = uploadState === "idle"
+    // Derive display name and size from either a File or a URL string
+    const displayName = value instanceof File ? value.name : typeof value === "string" ? value.split("/").pop() ?? "Current file" : ""
+    const displaySize = value instanceof File ? formatBytes(value.size) : null
+
+    const isIdle      = uploadState === "idle"
     const isUploading = uploadState === "uploading"
-    const isDone = uploadState === "done"
+    const isDone      = uploadState === "done"
 
     return (
         <div className="w-full">
@@ -110,20 +156,20 @@ const Uploader = ({ value, onChange, disabled, accept = ".xls,.xlsx", error }: U
                         <p className="text-sm font-medium text-foreground">
                             {isDragging ? "Drop your file here" : "Click to upload or drag & drop"}
                         </p>
-                        <p className="text-xs text-muted-foreground mt-1">Excel files only (.xls, .xlsx)</p>
+                        <p className="text-xs text-muted-foreground mt-1">{description}</p>
                     </div>
                 </Button>
             )}
 
-            {isUploading && (
+            {isUploading && value instanceof File && (
                 <div className="w-full rounded-xl border border-border bg-card px-5 py-4">
                     <div className="flex items-center gap-4">
-                        <div className="w-10 h-10 rounded-lg bg-[#C4A84C]/10 flex items-center justify-center shrink-0">
-                            <FileSpreadsheet className="h-5 w-5 text-[#C4A84C]" />
+                        <div className="relative w-15 h-15 rounded-lg bg-[#C4A84C]/10 flex items-center justify-center shrink-0 overflow-hidden">
+                            <FilePreviewIcon file={value} preview={preview} className="h-15 w-15 text-[#C4A84C]" />
                         </div>
                         <div className="flex-1 min-w-0">
-                            <p className="text-sm font-medium text-foreground truncate max-w-[200px]">{value?.name}</p>
-                            <p className="text-xs text-muted-foreground mt-0.5">{value ? formatBytes(value.size) : ""}</p>
+                            <p className="text-sm font-medium text-foreground truncate max-w-50">{displayName}</p>
+                            {displaySize && <p className="text-xs text-muted-foreground mt-0.5">{displaySize}</p>}
                             <div className="mt-2.5 h-1.5 w-full rounded-full bg-muted overflow-hidden">
                                 <div
                                     className="h-full rounded-full bg-[#C4A84C] transition-all duration-100 ease-linear"
@@ -139,15 +185,21 @@ const Uploader = ({ value, onChange, disabled, accept = ".xls,.xlsx", error }: U
             {isDone && value && (
                 <div className="w-full rounded-xl border border-[#C4A84C]/30 bg-[#C4A84C]/5 px-5 py-4">
                     <div className="flex items-center gap-4">
-                        <div className="w-10 h-10 rounded-lg bg-[#C4A84C]/15 flex items-center justify-center shrink-0">
-                            <FileSpreadsheet className="h-5 w-5 text-[#C4A84C]" />
+                        <div className="relative w-15 h-15 rounded-lg shrink-0 overflow-hidden bg-[#C4A84C]/15 flex items-center justify-center">
+                            <FilePreviewIcon
+                                file={value instanceof File ? value : null}
+                                preview={preview}
+                                className="h-15 w-15 text-[#C4A84C]"
+                            />
                         </div>
                         <div className="flex-1 min-w-0">
-                            <p className="text-sm font-medium text-foreground truncate max-w-50">{value.name}</p>
-                            <p className="text-xs text-muted-foreground mt-0.5">{formatBytes(value.size)}</p>
+                            <p className="text-sm font-medium text-foreground truncate max-w-50">{displayName}</p>
+                            {displaySize && <p className="text-xs text-muted-foreground mt-0.5">{displaySize}</p>}
                             <div className="mt-2 flex items-center gap-1.5">
                                 <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                                <p className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">Ready to import</p>
+                                <p className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">
+                                    {typeof value === "string" ? "Current file" : "Ready"}
+                                </p>
                             </div>
                         </div>
                         <Button

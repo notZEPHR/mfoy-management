@@ -52,7 +52,7 @@ export const getSidebarData = (orgType: "hardware" | "lodge"): NavGroup[] => {
                         { id: "inventory", label: "Inventory", icon: Boxes, url: "/inventory" },
                         { id: "suppliers", label: "Suppliers", icon: Truck, url: "/suppliers" },
                         { id: "sales", label: "Sales", icon: ShoppingCart, url: "/sales" },
-                        { id: "purchases", label: "Purchases", icon: Receipt, url: "/purchases" },
+                        { id: "expenses", label: "Expenses", icon: Receipt, url: "/expenses" },
                         { id: "invoices", label: "Invoices", icon: FileText, url: "/invoices" },
                     ],
                 },

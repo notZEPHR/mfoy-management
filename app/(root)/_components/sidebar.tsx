@@ -90,7 +90,16 @@ const Sidebar = ({ activeView, collapsed, onToggle, mobileOpen, onCloseMobile }:
                 </div>
 
                 <div className="px-2 py-3 border-b border-sidebar-border">
-                    <OrganizationSwitcher currentOrg={currentOrg} organizations={ORGANIZATIONS} collapsed={collapsed} />
+                    <OrganizationSwitcher
+                        currentOrg={currentOrg}
+                        organizations={ORGANIZATIONS}
+                        collapsed={collapsed}
+                        onOrganizationChange={() => {
+                            if (mobileOpen && onCloseMobile) {
+                                onCloseMobile();
+                            }
+                        }}
+                    />
                 </div>
 
                 <div className="flex-1 overflow-y-auto py-3 px-2">
@@ -120,10 +129,8 @@ const Sidebar = ({ activeView, collapsed, onToggle, mobileOpen, onCloseMobile }:
                             if (mobileOpen && onCloseMobile) onCloseMobile()
                         }}
                         className={cn(
-                            "w-full flex items-center gap-2.5 rounded-lg bg-background hover:bg-sidebar-accent transition-colors cursor-pointer",
-                            collapsed ? "lg:justify-center lg:p-2" : "p-6",
-                            !collapsed && "p-6",
-                            "justify-start p-6 lg:p-6" // Mobile default
+                            "w-full flex items-center gap-2.5 rounded-lg bg-sidebar hover:bg-sidebar-accent transition-colors cursor-pointer justify-start",
+                            collapsed ? "lg:justify-center lg:py-5" : "p-6"
                         )}
                     >
                         <Image

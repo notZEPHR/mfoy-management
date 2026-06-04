@@ -85,3 +85,16 @@ export const getMonthName = (month: number) => {
       return "Unknown";
   }
 }
+
+export const getAvatarFallback = (name: string) => {
+  if (!name) return "";
+
+  return name
+      .replace(/^(mr|mrs|ms|dr|prof)\.?\s+/i, "")
+      .replace(/^parent\s*-\s*/i, "")
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((p) => p[0]?.toUpperCase())
+      .join("");
+}

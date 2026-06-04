@@ -40,7 +40,7 @@ const InvoicesWrapper = () => {
     return (
         <div>
             <div className="flex flex-col md:flex-row gap-3 mb-5 items-stretch md:items-center">
-                <SearchInput search={search} setSearch={setSearch}/>
+                <SearchInput search={search} setSearch={setSearch} placeholder="Search invoices..." />
                 <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 no-scrollbar">
                     <FilterButton value={months} onChange={handleMonthChange}/>
                 </div>

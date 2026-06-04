@@ -12,7 +12,7 @@ import {
     Organization,
     RevenueExpenseData,
     Supplier,
-    SaleTransaction, ExpenseTransaction
+    SaleTransaction, ExpenseTransaction, Member, NotificationSetting
 } from "@/types/utils";
 import React from "react";
 
@@ -21,7 +21,7 @@ export const VIEW_META: Record<string, string> = {
     inventory: "Inventory",
     suppliers: "Suppliers",
     sales: "Sales",
-    purchases: "Purchases",
+    expenses: "Expenses",
     invoices: "Invoices",
     rooms: "Room Management",
     bookings: "Bookings",
@@ -207,6 +207,20 @@ export const MEASUREMENTS = [
     { id: "3", name: "Bags" },
     { id: "4", name: "Mitres" },
     { id: "5", name: "Litres" },
+]
+
+export const TEAM_MEMBERS: Member[] = [
+    { id: "1", name: "Sarah Mitchell", email: "s.mitchell@nexus.com", role: "administrator", status: "active", joined: "Jan 2022", lastActive: "2 min ago" },
+    { id: "2", name: "David Okafor", email: "d.okafor@nexus.com", role: "manager", status: "active", joined: "Mar 2023", lastActive: "5 min ago", image: "/images/aisha-mwenda.png" },
+    { id: "3", name: "Elena Petrov", email: "e.petrov@nexus.com", role: "manager", status: "active", joined: "Jun 2023", lastActive: "1 hr ago", image: "/images/aisha-mwenda.png" },
+    { id: "4", name: "Marcus Webb", email: "m.webb@nexus.com", role: "manager", status: "active", joined: "Aug 2023", lastActive: "3 hr ago", image: "/images/aisha-mwenda.png" },
+    { id: "5", name: "Priya Sharma", email: "p.sharma@nexus.com", role: "member", status: "active", joined: "Feb 2024", lastActive: "Yesterday", image: "/images/aisha-mwenda.png" },
+    { id: "6", name: "Tom Nguyen", email: "t.nguyen@nexus.com", role: "member", status: "pending", joined: "May 2026", lastActive: "Never", image: "/images/aisha-mwenda.png" },
+];
+
+export const NOTIFICATION_SETTINGS: NotificationSetting[] = [
+    { id: "1", title: "New bookings", description: "When a reservation is confirmed", isSwitched: true },
+    { id: "2", title: "Low stock alerts", description: "When inventory drops below reorder point", isSwitched: true },
 ]
 
 export const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]

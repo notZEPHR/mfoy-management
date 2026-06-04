@@ -1,7 +1,10 @@
+import ProfileWrapper from "./_components/profile-wrapper";
 
 const ProfilePage = () => {
     return (
-        <div>ProfilePage</div>
+        <div>
+            <ProfileWrapper/>
+        </div>
     )
 }
 export default ProfilePage
