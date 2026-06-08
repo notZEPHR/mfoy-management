@@ -10,6 +10,7 @@ import {Select, SelectTrigger, SelectValue, SelectContent, SelectGroup, SelectIt
 import {Button} from "@/components/ui/button";
 import {Spinner} from "@/components/ui/spinner";
 import {INVENTORY_ITEMS} from "@/constants/utils";
+import { useEffect } from "react";
 
 type SalesValues = z.input<typeof SalesSchema>
 
@@ -19,31 +20,40 @@ interface SalesFormProps {
 }
 
 const SalesForm = ({ mode, defaultValues }: SalesFormProps) => {
-    const { control, formState: {isSubmitting}, handleSubmit } = useForm<SalesValues>({
+    console.log({defaultValues})
+    const { control, formState: {isSubmitting, isValid}, handleSubmit, setValue } = useForm<SalesValues>({
         resolver: zodResolver(SalesSchema),
+        mode: "onTouched",
         defaultValues: defaultValues ?? {
             product: "",
-            quantity: 0,
+            quantity: "",
             measurement: "",
-            amount: 0,
+            total: 0,
             date: "",
             status: "completed",
         }
     })
 
-    const product = useWatch({ control, name: "product" })
-    const quantity = useWatch({ control, name: "quantity" })
-    const measurement = useWatch({ control, name: "measurement" })
-    const amount = useWatch({ control, name: "amount" })
-    const date = useWatch({ control, name: "date" })
-    const status = useWatch({ control, name: "status" })
-
-    const isValid = product && quantity && measurement && amount && date && status
-
     const products = INVENTORY_ITEMS.map((item) => ({
         label: item.name,
         value: item.id,
     }))
+
+    const product = useWatch({ control, name: "product" })
+    const quantity = useWatch({ control, name: "quantity"}) as number
+
+    const getProductPrice = (productId: string) => {
+        const product = INVENTORY_ITEMS.find((product) => product.id === productId)
+        console.log("The Product is:", product)
+        console.log("The Product ID is:", productId)
+        return product ? product.sellingPrice : 0
+    }
+    useEffect(() => {
+        if (product && quantity) {
+            const productPrice = Number(getProductPrice(product))
+            setValue("total", productPrice * quantity)
+        }
+    }, [product, quantity, setValue])
 
     const measurements = [
         { label: "Kilograms", value: "kg" },
@@ -83,7 +93,7 @@ const SalesForm = ({ mode, defaultValues }: SalesFormProps) => {
                                         <SelectTrigger
                                             id="product-trigger"
                                             aria-invalid={fieldState.invalid}
-                                            className="cursor-pointer w-full p-5 h-13 rounded-xl border border-border bg-card text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                            className="cursor-pointer w-full p-5 h-13 rounded-xl border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
                                         >
                                             <SelectValue placeholder="Select product"/>
                                         </SelectTrigger>
@@ -117,8 +127,10 @@ const SalesForm = ({ mode, defaultValues }: SalesFormProps) => {
                                             noRing
                                             {...field}
                                             type="number"
+                                            value={(field.value as number) ?? ""}
+                                            onChange={(e) => field.onChange(Number(e.target.value))}
                                             id="quantity"
-                                            className="w-full p-5 rounded-xl border border-border bg-card text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                            className="w-full p-5 rounded-xl border border-border bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
                                             placeholder="10"
                                             disabled={isSubmitting}
                                             aria-label="product quantity"
@@ -152,7 +164,7 @@ const SalesForm = ({ mode, defaultValues }: SalesFormProps) => {
                                             <SelectTrigger
                                                 id="measurement-trigger"
                                                 aria-invalid={fieldState.invalid}
-                                                className="cursor-pointer w-full p-5 h-13 rounded-xl border border-border bg-card text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                                className="cursor-pointer w-full p-5 h-13 rounded-xl border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
                                             >
                                                 <SelectValue placeholder="Select measurement"/>
                                             </SelectTrigger>
@@ -172,27 +184,30 @@ const SalesForm = ({ mode, defaultValues }: SalesFormProps) => {
                             />
                         </div>
                         <Controller
-                            name="amount"
+                            name="total"
                             control={control}
                             render={({ field, fieldState }) => (
                                 <Field data-invalid={fieldState.invalid}>
                                     <FieldLabel
-                                        htmlFor="amount"
+                                        htmlFor="total"
                                         className="text-xs font-semibold text-foreground mb-1.5 block uppercase tracking-wider"
                                     >
                                         Amount
                                     </FieldLabel>
                                     <Input
                                         noRing
+                                        readOnly
                                         {...field}
+                                        value={(field.value as number) ?? ""}
+                                        onChange={(e) => field.onChange(Number(e.target.value))}
                                         type="number"
-                                        id="amount"
-                                        className="w-full p-5 rounded-xl border border-border bg-card text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                        id="total"
+                                        className="w-full p-5 rounded-xl border border-border bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
                                         placeholder="10000"
                                         disabled={isSubmitting}
-                                        aria-label="amount"
+                                        aria-label="total"
                                         aria-invalid={fieldState.invalid}
-                                        aria-describedby={fieldState.invalid ? "amount-error" : undefined}
+                                        aria-describedby={fieldState.invalid ? "total-error" : undefined}
                                     />
                                     {fieldState.invalid && (
                                         <FieldError id="amount-error" errors={[fieldState.error]} />
@@ -217,7 +232,7 @@ const SalesForm = ({ mode, defaultValues }: SalesFormProps) => {
                                             {...field}
                                             type="date"
                                             id="date"
-                                            className="w-full p-5 rounded-xl border border-border bg-card text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                            className="w-full p-5 rounded-xl border border-border bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
                                             placeholder="select date"
                                             disabled={isSubmitting}
                                             aria-label="date"
@@ -250,7 +265,7 @@ const SalesForm = ({ mode, defaultValues }: SalesFormProps) => {
                                             <SelectTrigger
                                                 id="status-trigger"
                                                 aria-invalid={fieldState.invalid}
-                                                className="cursor-pointer w-full p-5 h-13 rounded-xl border border-border bg-card text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                                className="cursor-pointer w-full p-5 h-13 rounded-xl border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
                                             >
                                                 <SelectValue placeholder="Select status"/>
                                             </SelectTrigger>

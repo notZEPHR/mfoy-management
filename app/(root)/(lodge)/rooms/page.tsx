@@ -1,7 +1,10 @@
+import RoomsWrapper from "./_components/rooms-wrapper";
 
 const RoomsPage = () => {
     return (
-        <div>RoomsPage</div>
+        <div>
+            <RoomsWrapper/>
+        </div>
     )
 }
 export default RoomsPage

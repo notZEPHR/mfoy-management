@@ -11,7 +11,7 @@ import {
     DialogTrigger
 } from "@/components/ui/dialog";
 import {Button} from "@/components/ui/button";
-import {Eye, Package} from "lucide-react";
+import {Eye, FileText} from "lucide-react";
 import {INVOICES} from "@/constants/utils";
 import {formatCurrency, getMonthName} from "@/lib/utils";
 import DataTable from "@/app/(root)/_components/data-table";
@@ -74,7 +74,7 @@ const InvoicesWrapper = () => {
                                 <Dialog>
                                     <DialogTrigger
                                         render={
-                                            <Button variant="ghost" size="icon-sm" title="View Description" className="cursor-pointer">
+                                            <Button variant="ghost" size="icon-sm" title="View Description" className="dark:hover:bg-foreground/10 cursor-pointer">
                                                 <Eye size={12} />
                                             </Button>
                                         }
@@ -94,9 +94,9 @@ const InvoicesWrapper = () => {
             {filtered.length === 0 && (
                 <div className="text-center py-20">
                     <div className="w-14 h-14 bg-muted rounded-2xl flex items-center justify-center mx-auto mb-4">
-                        <Package size={22} className="text-muted-foreground" />
+                        <FileText size={22} className="text-muted-foreground" />
                     </div>
-                    <p className="text-sm font-semibold text-foreground mb-1">No items found</p>
+                    <p className="text-sm font-semibold text-foreground mb-1">No invoices found</p>
                     <p className="text-xs text-muted-foreground">Try adjusting your search or filters</p>
                 </div>
             )}

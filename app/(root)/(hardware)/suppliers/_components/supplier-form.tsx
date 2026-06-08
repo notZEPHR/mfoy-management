@@ -1,6 +1,6 @@
 'use client'
 
-import {Controller, useForm, useWatch} from "react-hook-form";
+import {Controller, useForm} from "react-hook-form";
 import z from "zod";
 import {SupplierSchema} from "@/lib/form-schemas";
 import {zodResolver} from "@hookform/resolvers/zod";
@@ -18,8 +18,9 @@ interface SupplierFormProps {
 }
 
 const SupplierForm = ({ mode, defaultValues }: SupplierFormProps) => {
-    const { control, formState: {isSubmitting}, handleSubmit } = useForm<SupplierValues>({
+    const { control, formState: {isSubmitting, isValid}, handleSubmit } = useForm<SupplierValues>({
         resolver: zodResolver(SupplierSchema),
+        mode: "onTouched",
         defaultValues: defaultValues ?? {
             name: "",
             contact: "",
@@ -30,13 +31,6 @@ const SupplierForm = ({ mode, defaultValues }: SupplierFormProps) => {
             status: "active",
         }
     })
-
-    const name = useWatch({ control, name: "name" })
-    const region = useWatch({ control, name: "region" })
-    const country = useWatch({ control, name: "country" })
-    const status = useWatch({ control, name: "status" })
-
-    const isValid = name && region && country && status
 
     const countries = [
         { label: "Tanzania", value: "TZ" },
@@ -70,7 +64,7 @@ const SupplierForm = ({ mode, defaultValues }: SupplierFormProps) => {
                                         {...field}
                                         type="text"
                                         id="name"
-                                        className="w-full p-5 rounded-xl border border-border bg-card text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                        className="w-full p-5 rounded-xl border border-border bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
                                         placeholder="Huaxin Co Ltd"
                                         disabled={isSubmitting}
                                         aria-label="supplier name"
@@ -99,7 +93,7 @@ const SupplierForm = ({ mode, defaultValues }: SupplierFormProps) => {
                                         {...field}
                                         type="text"
                                         id="contact"
-                                        className="w-full p-5 rounded-xl border border-border bg-card text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                        className="w-full p-5 rounded-xl border border-border bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
                                         placeholder="Enter supplier contact name"
                                         disabled={isSubmitting}
                                         aria-label="contact person"
@@ -128,7 +122,7 @@ const SupplierForm = ({ mode, defaultValues }: SupplierFormProps) => {
                                         {...field}
                                         type="email"
                                         id="email"
-                                        className="w-full p-5 rounded-xl border border-border bg-card text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                        className="w-full p-5 rounded-xl border border-border bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
                                         placeholder="Enter supplier email"
                                         disabled={isSubmitting}
                                         aria-label="supplier email"
@@ -158,7 +152,7 @@ const SupplierForm = ({ mode, defaultValues }: SupplierFormProps) => {
                                             {...field}
                                             type="text"
                                             id="phone"
-                                            className="w-full p-5 rounded-xl border border-border bg-card text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                            className="w-full p-5 rounded-xl border border-border bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
                                             placeholder="0712345678"
                                             disabled={isSubmitting}
                                             aria-label="supplier phone"
@@ -187,7 +181,7 @@ const SupplierForm = ({ mode, defaultValues }: SupplierFormProps) => {
                                             {...field}
                                             type="text"
                                             id="region"
-                                            className="w-full p-5 rounded-xl border border-border bg-card text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                            className="w-full p-5 rounded-xl border border-border bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
                                             placeholder="Dar es salaam"
                                             disabled={isSubmitting}
                                             aria-label="supplier region"
@@ -223,7 +217,7 @@ const SupplierForm = ({ mode, defaultValues }: SupplierFormProps) => {
                                             <SelectTrigger
                                                 id="country-trigger"
                                                 aria-invalid={fieldState.invalid}
-                                                className="cursor-pointer w-full p-5 h-13 rounded-xl border border-border bg-card text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                                className="cursor-pointer w-full p-5 h-13 rounded-xl border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
                                             >
                                                 <SelectValue placeholder="Select country"/>
                                             </SelectTrigger>
@@ -261,7 +255,7 @@ const SupplierForm = ({ mode, defaultValues }: SupplierFormProps) => {
                                             <SelectTrigger
                                                 id="status-trigger"
                                                 aria-invalid={fieldState.invalid}
-                                                className="cursor-pointer w-full p-5 h-13 rounded-xl border border-border bg-card text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                                className="cursor-pointer w-full p-5 h-13 rounded-xl border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
                                             >
                                                 <SelectValue placeholder="Select status"/>
                                             </SelectTrigger>

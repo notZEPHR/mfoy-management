@@ -29,7 +29,6 @@ const AuthForm = ({ type }: AuthFormProps) => {
 
     const signUpForm = useForm<SignUpValues>({
         resolver: zodResolver(SignUpSchema),
-        mode: "onTouched",
         defaultValues: {
             firstName: "",
             lastName: "",
@@ -47,7 +46,6 @@ const AuthForm = ({ type }: AuthFormProps) => {
 
     const signInForm = useForm<SignInValues>({
         resolver: zodResolver(SignInSchema),
-        mode: "onTouched",
         defaultValues: {
             email: "",
             password: "",
@@ -185,7 +183,7 @@ const AuthForm = ({ type }: AuthFormProps) => {
                                                             {...field}
                                                             type={showPassword ? "text" : "password"}
                                                             id="password-sign-in"
-                                                            className="w-full p-5 rounded-xl border border-border bg-card text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                                            className="w-full p-5 rounded-xl border border-border bg-card text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
                                                             placeholder="••••••••"
                                                             autoComplete="current-password webauthn"
                                                             disabled={isSigningIn || isSocialSignIn}
@@ -324,7 +322,7 @@ const AuthForm = ({ type }: AuthFormProps) => {
                                                             {...field}
                                                             type="text"
                                                             id="firstName"
-                                                            className="w-full px-4 py-3 rounded-xl border border-border bg-card text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                                            className="w-full p-5 rounded-xl border border-border bg-card text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
                                                             placeholder="John"
                                                             disabled={isSigningUp}
                                                             aria-label="First name"
@@ -358,7 +356,7 @@ const AuthForm = ({ type }: AuthFormProps) => {
                                                             {...field}
                                                             type="text"
                                                             id="lastName"
-                                                            className="w-full px-4 py-3 rounded-xl border border-border bg-card text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                                            className="w-full p-5 rounded-xl border border-border bg-card text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
                                                             placeholder="Doe"
                                                             disabled={isSigningUp}
                                                             aria-label="Last name"
@@ -428,7 +426,7 @@ const AuthForm = ({ type }: AuthFormProps) => {
                                                             {...field}
                                                             type="text"
                                                             id="organizationName"
-                                                            className="w-full px-4 py-3 rounded-xl border border-border bg-card text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                                            className="w-full p-5 rounded-xl border border-border bg-card text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
                                                             placeholder="John"
                                                             disabled={isSigningUp}
                                                             aria-label="Organization name"
@@ -469,7 +467,7 @@ const AuthForm = ({ type }: AuthFormProps) => {
                                                             <SelectTrigger
                                                                 id="organization-type-trigger"
                                                                 aria-invalid={fieldState.invalid}
-                                                                className="cursor-pointer w-full p-4.5 h-13 rounded-xl border border-border bg-card text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                                                className="w-full p-5 rounded-xl border border-border bg-card text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
                                                             >
                                                                 <SelectValue placeholder="Select type"/>
                                                             </SelectTrigger>
@@ -504,7 +502,7 @@ const AuthForm = ({ type }: AuthFormProps) => {
                                                             {...field}
                                                             type="text"
                                                             id="phone"
-                                                            className="w-full p-5 rounded-xl border border-border bg-card text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                                            className="w-full p-5 rounded-xl border border-border bg-card text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
                                                             placeholder="0712345678"
                                                             disabled={isSigningUp}
                                                             aria-label="phone number"
@@ -541,7 +539,7 @@ const AuthForm = ({ type }: AuthFormProps) => {
                                                             {...field}
                                                             type={showPassword ? "text" : "password"}
                                                             id="password-sign-up"
-                                                            className="w-full p-5 rounded-xl border border-border bg-card text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                                            className="w-full p-5 rounded-xl border border-border bg-card text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
                                                             placeholder="••••••••"
                                                             autoComplete="current-password webauthn"
                                                             disabled={isSigningUp}

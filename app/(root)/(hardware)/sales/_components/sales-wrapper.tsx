@@ -2,12 +2,12 @@
 
 import { Button } from "@/components/ui/button";
 import {
+    ShoppingCart,
     CheckCircle,
     Clock,
-    FileText,
-    Package,
     Plus,
     Upload,
+    Edit2,
 } from "lucide-react";
 import InfoCard from "@/app/(root)/_components/info-card";
 import { formatCurrency, formatDate, getMonthName } from "@/lib/utils";
@@ -29,17 +29,16 @@ import ImportForm from "@/app/(root)/_components/import-form";
 import ExportButton from "@/components/export-button";
 import SalesForm from "@/app/(root)/(hardware)/sales/_components/sales-form";
 import SearchInput from "@/components/search-input";
-import InvoiceDownloadButton from "@/components/invoice-download-button";
-import {Invoice} from "@/types/utils";
+import {Measurements} from "@/types/utils";
 
-const BUSINESS_DEFAULTS: Invoice["business"] = {
-    name:        "Biashara Systems Ltd",
-    address:     "Plot 42, Samora Avenue, Dar es Salaam",
-    tin:         "123-456-789",
-    email:       "accounts@biashara.co.tz",
-    bankName:    "CRDB Bank",
-    bankAccount: "0150396749600",
-};
+// const BUSINESS_DEFAULTS: Invoice["business"] = {
+//     name:        "Biashara Systems Ltd",
+//     address:     "Plot 42, Samora Avenue, Dar es Salaam",
+//     tin:         "123-456-789",
+//     email:       "accounts@biashara.co.tz",
+//     bankName:    "CRDB Bank",
+//     bankAccount: "0150396749600",
+// };
 
 const SalesWrapper = () => {
     const [search, setSearch]           = useState("");
@@ -92,31 +91,31 @@ const SalesWrapper = () => {
         });
     };
 
-    const clearSelection = () => setSelectedIds(new Set());
+    // const clearSelection = () => setSelectedIds(new Set());
+    //
+    // const selectedSales = SALES_TRANSACTIONS.filter((s) => selectedIds.has(s.id));
 
-    const selectedSales = SALES_TRANSACTIONS.filter((s) => selectedIds.has(s.id));
-
-    const buildMultiInvoice = (): Invoice => ({
-        number:       `INV-${Date.now()}`,
-        issueDate:    new Date().toISOString(),
-        dueDate:      new Date().toISOString(),
-        paymentTerms: "Due on receipt",
-        status:       "Unpaid",
-        business:     BUSINESS_DEFAULTS,
-        items: selectedSales.map((s) => ({
-            name:      s.product,
-            sku:       s.ref,
-            qty:       s.quantity,
-            unitPrice: s.total / s.quantity,
-        })),
-        taxRate: 0.18,
-    });
+    // const buildMultiInvoice = (): Invoice => ({
+    //     number:       `INV-${Date.now()}`,
+    //     issueDate:    new Date().toISOString(),
+    //     dueDate:      new Date().toISOString(),
+    //     paymentTerms: "Due on receipt",
+    //     status:       "Unpaid",
+    //     business:     BUSINESS_DEFAULTS,
+    //     items: selectedSales.map((s) => ({
+    //         name:      s.product,
+    //         sku:       s.ref,
+    //         qty:       s.quantity,
+    //         unitPrice: s.total / s.quantity,
+    //     })),
+    //     taxRate: 0.18,
+    // });
 
     return (
         <div>
             <div className="flex flex-col md:flex-row gap-3 mb-5 items-stretch md:items-center">
                 <SearchInput search={search} setSearch={setSearch} placeholder="Search sales..." />
-                <div className="grid grid-cols-1 md:grid-cols-4 items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 no-scrollbar">
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 no-scrollbar">
                     <FilterButton value={months} onChange={handleMonthChange} />
                     <Dialog>
                         <DialogTrigger
@@ -127,9 +126,14 @@ const SalesWrapper = () => {
                             }
                         />
                         <DialogContent>
-                            <DialogHeader>
-                                <DialogTitle>Import Sales</DialogTitle>
-                                <DialogDescription>Add more than one sales at once</DialogDescription>
+                            <DialogHeader className="flex flex-row gap-3 pt-3">
+                                <div className="w-10 h-10 bg-[#C4A84C]/15 rounded-xl flex items-center justify-center">
+                                    <Upload size={18} className="text-[#C4A84C]" />
+                                </div>
+                                <div className="leading-2">
+                                    <DialogTitle>Import Sales</DialogTitle>
+                                    <DialogDescription>Add more than one sales at once</DialogDescription>
+                                </div>
                             </DialogHeader>
                             <ImportForm
                                 headers={["Date", "Product", "Quantity", "Measurement", "Amount", "Status"]}
@@ -140,9 +144,8 @@ const SalesWrapper = () => {
                     </Dialog>
 
                     <ExportButton
-                        headers={["Ref", "Date", "Product", "Quantity", "Measurement", "Amount", "Status"]}
+                        headers={["Date", "Product", "Quantity", "Measurement", "Amount", "Status"]}
                         rows={SALES_TRANSACTIONS.map((s) => [
-                            s.ref,
                             s.date,
                             s.product,
                             s.quantity,
@@ -154,18 +157,18 @@ const SalesWrapper = () => {
                         sheetName="sales"
                     />
 
-                    {selectedIds.size > 0 && (
-                        <InvoiceDownloadButton
-                            invoice={buildMultiInvoice()}
-                            onDownloaded={clearSelection}
-                            trigger={
-                                <Button className="flex w-full items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground rounded-xl text-sm font-bold transition-colors cursor-pointer">
-                                    <FileText size={14} />
-                                    Invoice ({selectedIds.size})
-                                </Button>
-                            }
-                        />
-                    )}
+                    {/*{selectedIds.size > 0 && (*/}
+                    {/*    <InvoiceDownloadButton*/}
+                    {/*        invoice={buildMultiInvoice()}*/}
+                    {/*        onDownloaded={clearSelection}*/}
+                    {/*        trigger={*/}
+                    {/*            <Button className="flex w-full items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground rounded-xl text-sm font-bold transition-colors cursor-pointer">*/}
+                    {/*                <FileText size={14} />*/}
+                    {/*                Invoice ({selectedIds.size})*/}
+                    {/*            </Button>*/}
+                    {/*        }*/}
+                    {/*    />*/}
+                    {/*)}*/}
                 </div>
 
                 <Dialog>
@@ -177,9 +180,14 @@ const SalesWrapper = () => {
                         }
                     />
                     <DialogContent>
-                        <DialogHeader>
-                            <DialogTitle>Add Sale</DialogTitle>
-                            <DialogDescription>Add and manage sales</DialogDescription>
+                        <DialogHeader className="flex flex-row gap-3 pt-3">
+                            <div className="w-10 h-10 bg-[#C4A84C]/15 rounded-xl flex items-center justify-center">
+                                <ShoppingCart size={18} className="text-[#C4A84C]" />
+                            </div>
+                            <div className="leading-2">
+                                <DialogTitle>Add Sale</DialogTitle>
+                                <DialogDescription>Add and manage sales</DialogDescription>
+                            </div>
                         </DialogHeader>
                         <SalesForm mode="add" />
                     </DialogContent>
@@ -193,7 +201,7 @@ const SalesWrapper = () => {
             </div>
 
             <DataTable
-                headers={["Ref", "Date", "Product", "Quantity", "Amount", "Status", ""]}
+                headers={["Date", "Product", "Quantity", "Amount", "Status", ""]}
                 selectable
                 allSelected={allOnPageSelected}
                 onSelectAll={toggleSelectAll}
@@ -226,7 +234,6 @@ const SalesWrapper = () => {
                                 className="accent-[#C4A84C] cursor-pointer"
                             />
                         </td>
-                        <td className="px-4 py-3.5 font-mono text-xs text-muted-foreground truncate">{sale.ref}</td>
                         <td className="px-4 py-3.5 text-xs text-muted-foreground whitespace-nowrap">{formatDate(new Date(sale.date))}</td>
                         <td className="px-4 py-3.5 text-sm font-semibold text-foreground truncate">{sale.product}</td>
                         <td className="px-4 py-3.5 text-sm font-mono text-muted-foreground truncate">{sale.quantity} {sale.measurement}</td>
@@ -237,23 +244,52 @@ const SalesWrapper = () => {
                         </td>
                         <td className="px-4 py-3.5" onClick={(e) => e.stopPropagation()}>
                             <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                                <InvoiceDownloadButton
-                                    invoice={{
-                                        number:       sale.ref,
-                                        issueDate:    sale.date,
-                                        dueDate:      sale.date,
-                                        paymentTerms: "Due on receipt",
-                                        status:       sale.status === "completed" ? "Paid" : "Unpaid",
-                                        business:     BUSINESS_DEFAULTS,
-                                        items: [{
-                                            name:      sale.product,
-                                            sku:       sale.ref,
-                                            qty:       sale.quantity,
-                                            unitPrice: sale.total / sale.quantity,
-                                        }],
-                                        taxRate: 0.18,
-                                    }}
-                                />
+                                <Dialog>
+                                    <DialogTrigger
+                                        render={
+                                            <Button variant="ghost" size="icon-sm" title="Edit" className="dark:hover:bg-foreground/10 cursor-pointer">
+                                                <Edit2 size={12} />
+                                            </Button>
+                                        }
+                                    />
+                                    <DialogContent>
+                                        <DialogHeader>
+                                            <DialogTitle>Add Supplier</DialogTitle>
+                                            <DialogDescription>Add and manage suppliers</DialogDescription>
+                                        </DialogHeader>
+                                        <SalesForm
+                                            mode="edit"
+                                            defaultValues={
+                                                {
+                                                    id: sale.id,
+                                                    product: sale.product,
+                                                    quantity: sale.quantity,
+                                                    measurement: sale.measurement as Measurements,
+                                                    // total: sale.total,
+                                                    date: sale.date,
+                                                    status: sale.status,
+                                                }
+                                            }
+                                        />
+                                    </DialogContent>
+                                </Dialog>
+                                {/*<InvoiceDownloadButton*/}
+                                {/*    invoice={{*/}
+                                {/*        number:       sale.id,*/}
+                                {/*        issueDate:    sale.date,*/}
+                                {/*        dueDate:      sale.date,*/}
+                                {/*        paymentTerms: "Due on receipt",*/}
+                                {/*        status:       sale.status === "completed" ? "Paid" : "Unpaid",*/}
+                                {/*        business:     BUSINESS_DEFAULTS,*/}
+                                {/*        items: [{*/}
+                                {/*            name:      sale.product,*/}
+                                {/*            sku:       sale.sku,*/}
+                                {/*            qty:       sale.quantity,*/}
+                                {/*            unitPrice: sale.total / sale.quantity,*/}
+                                {/*        }],*/}
+                                {/*        taxRate: 0.18,*/}
+                                {/*    }}*/}
+                                {/*/>*/}
                             </div>
                         </td>
                     </tr>
@@ -263,9 +299,9 @@ const SalesWrapper = () => {
             {filtered.length === 0 && (
                 <div className="text-center py-20">
                     <div className="w-14 h-14 bg-muted rounded-2xl flex items-center justify-center mx-auto mb-4">
-                        <Package size={22} className="text-muted-foreground" />
+                        <ShoppingCart size={22} className="text-muted-foreground" />
                     </div>
-                    <p className="text-sm font-semibold text-foreground mb-1">No items found</p>
+                    <p className="text-sm font-semibold text-foreground mb-1">No sales found</p>
                     <p className="text-xs text-muted-foreground">Try adjusting your search or filters</p>
                 </div>
             )}

@@ -12,9 +12,17 @@ export type Measurements = "kg" | "pc" | "bgs" | "m" | "lt"
 
 export type Categories = "bulk" | "finishing" | "electrical" | "plumbing" | "tools" | "fittings" | "others"
 
-export type ExpenseType = "purchase" | "expense"
+export type ExpenseType = "purchase" | "expense" | "salary"
 
 export type Roles = "administrator" | "manager" | "member"
+
+export type RoomStatus = "occupied" | "available" | "maintenance"
+
+export type BookingStatus = "checked-in" | "reserved" | "checked-out" | "cancelled"
+
+export type RoomType = "single" | "self-contained"
+
+export type PaymentMethod = "cash" | "mobile" | "bank"
 
 export type Organization = {
     id: string;
@@ -51,8 +59,9 @@ export type Inventory = {
     name: string;
     sku: string;
     category: Categories;
-    stock: number;
-    price: number;
+    buyingPrice: number;
+    sellingPrice: number;
+    units: number;
     supplier: string;
     status: InventoryStatus;
 }
@@ -72,7 +81,6 @@ export type Supplier = {
 
 export type SaleTransaction = {
     id: string;
-    ref: string;
     date: string;
     product: string;
     category: Categories;
@@ -85,7 +93,6 @@ export type SaleTransaction = {
 
 export type ExpenseTransaction = {
     id: string;
-    ref: string;
     type: ExpenseType;
     date: string;
     receiver: string;
@@ -125,8 +132,10 @@ export interface Invoice {
 
 export type Member = {
     id: string;
+    organization: string;
     name: string;
-    email: string;
+    email?: string;
+    phone: string;
     role: string;
     status: string;
     joined: string;
@@ -139,4 +148,38 @@ export type NotificationSetting = {
     title: string;
     description: string;
     isSwitched: boolean;
+}
+
+export type Room = {
+    id: string;
+    number: string;
+    type: RoomType;
+    price: string;
+    status: RoomStatus;
+    guest?: string;
+    checkIn?: string;
+    checkOut?: string;
+}
+
+export type Booking = {
+    id: string
+    guest: string;
+    phone: string;
+    from: string;
+    to: string;
+    room: string;
+    checkIn: string;
+    checkOut: string;
+    nights: number;
+    amount: number;
+    status: string;
+    method: PaymentMethod
+}
+
+export type Payment = {
+    id: string;
+    date: string;
+    guest: string;
+    amount: number;
+    method: string;
 }

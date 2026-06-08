@@ -12,9 +12,56 @@ import {
     Organization,
     RevenueExpenseData,
     Supplier,
-    SaleTransaction, ExpenseTransaction, Member, NotificationSetting
+    SaleTransaction, ExpenseTransaction, Member, NotificationSetting, Room, Booking, Payment
 } from "@/types/utils";
 import React from "react";
+
+export const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+
+export const INVENTORY_FILTERS = [
+    {label: "All", value: "all"},
+    {label: "In Stock", value: "in-stock"},
+    {label: "Low Stock", value: "low-stock"},
+    {label: "Out of stock", value: "out-of-stock"},
+]
+
+export const ROOM_FILTERS = [
+    {label: "All Rooms", value: "all"},
+    {label: "Available", value: "available"},
+    {label: "Occupied", value: "occupied"},
+    {label: "Maintenance", value: "maintenance"},
+]
+
+export const ROOM_TYPES = [
+    {label: "Self Contained", value: "self-contained"},
+    {label: "Single", value: "single"},
+]
+
+export const ROOM_STATUS = [
+    {label: "Available", value: "available"},
+    {label: "Maintenance", value: "maintenance"},
+]
+
+export const BOOKING_STATUS = [
+    {label: "Checked In", value: "checked-in"},
+    {label: "Reserved", value: "reserved"},
+    {label: "Checked Out", value: "checked-out"},
+    {label: "Cancelled", value: "cancelled"},
+]
+
+export const MAINTENANCE_TYPES = [
+    {label: "Plumbing", value: "plumbing"},
+    {label: "Electrical", value: "electrical"},
+    {label: "HVAC", value: "hvac"},
+    {label: "Carpentry", value: "carpentry"},
+    {label: "Other", value: "other"},
+]
+
+export const PAYMENT_METHODS = [
+    {label: "Cash", value: "cash"},
+    {label: "Mobile", value: "mobile"},
+    {label: "Bank", value: "bank"}
+]
 
 export const VIEW_META: Record<string, string> = {
     dashboard: "Dashboard",
@@ -25,9 +72,8 @@ export const VIEW_META: Record<string, string> = {
     invoices: "Invoices",
     rooms: "Room Management",
     bookings: "Bookings",
-    guests: "Guests",
     payments: "Payments",
-    staff: "Staff",
+    expenditures: "Expenses",
     reports: "Reports",
     team: "Team Members",
     roles: "Roles & Permissions",
@@ -76,26 +122,26 @@ export const SALES_CATEGORY_DATA: CategoryData[] = [
 ];
 
 export const INVENTORY_ITEMS: Inventory[] = [
-    { id: "1", name: "Milwaukee M18 FUEL Drill Driver", sku: "MLW-2804-20", category: "tools", stock: 42, price: 189.99, supplier: "Milwaukee Tool Co.", status: "in-stock" },
-    { id: "2", name: '3/4" Copper Pipe 10ft', sku: "CP-75-10FT", category: "plumbing", stock: 8, price: 12.50, supplier: "Western Pipe Supply", status: "low-stock" },
-    { id: "3", name: "DeWalt 7-1/4\" Circular Saw", sku: "DW-DWE575SB", category: "tools", stock: 15, price: 329.00, supplier: "DeWalt Industrial", status: "in-stock" },
-    { id: "4", name: "Portland Cement 94lb Bag", sku: "PC-94LB", category: "bulk", stock: 3, price: 18.99, supplier: "National Cement Corp", status: "low-stock" },
-    { id: "5", name: "Hilti HX 6mm Anchors (100pk)", sku: "HLT-HX6-100", category: "fittings", stock: 87, price: 24.99, supplier: "Hilti Corporation", status: "in-stock" },
-    { id: "6", name: "Schlage B60N Deadbolt Lock", sku: "SCH-B60N-619", category: "fittings", stock: 0, price: 54.99, supplier: "Allegion Security", status: "out-of-stock" },
-    { id: "7", name: "Bosch 1/2\" Impact Driver Kit", sku: "BSH-25618-02", category: "tools", stock: 28, price: 249.00, supplier: "Bosch Power Tools", status: "in-stock" },
-    { id: "8", name: "PVC Schedule 40 Elbow 1.5\"", sku: "PVC-40-90-15", category: "plumbing", stock: 6, price: 3.49, supplier: "Western Pipe Supply", status: "low-stock" },
-    { id: "9", name: "Stanley FatMax Tape 25ft", sku: "STN-FM-25", category: "tools", stock: 54, price: 19.99, supplier: "Stanley Black & Decker", status: "in-stock" },
-    { id: "10", name: "Quikrete 80lb Concrete Mix", sku: "QKR-80-CONC", category: "bulk", stock: 22, price: 8.49, supplier: "National Cement Corp", status: "in-stock" },
-    { id: "11", name: "Fluke 117 Electrician's Multimeter", sku: "FLK-117-ELEC", category: "electrical", stock: 19,price: 159.99, supplier: "Fluke Corporation", status: "in-stock" },
-    { id: "12", name: "Romex 12/2 NM-B Wire 250ft", sku: "RMX-122-250", category: "electrical", stock: 11, price: 89.50, supplier: "Southwire Industries", status: "low-stock" },
-    { id: "13", name: "Honeywell T6 Pro Thermostat", sku: "HNW-TH6320U", category: "electrical", stock: 34, price: 79.00, supplier: "Honeywell Home", status: "in-stock" },
-    { id: "14", name: "Concrete Anchor Sleeve 1/2\" (50pk)", sku: "CAS-50-12", category: "bulk", stock: 4, price: 22.99, supplier: "Simpson Strong-Tie", status: "low-stock" },
-    { id: "15", name: "Panduit Cable Tie 11\" (100pk)", sku: "PAN-PLT2S-100", category: "fittings", stock: 143, price: 14.99, supplier: "Panduit Corp", status: "in-stock" },
-    { id: "16", name: "Kwikset 980 Single Cylinder Deadbolt", sku: "KWK-980-15", category: "fittings", stock: 0, price: 62.99, supplier: "Spectrum Brands Hardware", status: "out-of-stock" },
-    { id: "17", name: "Ridgid 18V Oscillating Multi-Tool", sku: "RDG-R86240B", category: "tools", stock: 17, price: 119.00, supplier: "Ridgid Tool Company", status: "in-stock" },
-    { id: "18", name: "CPVC Coupling 3/4\" (10pk)", sku: "CPV-34-CPL-10", category: "plumbing", stock: 9, price: 6.99, supplier: "Charlotte Pipe Co.", status: "low-stock" },
-    { id: "19", name: "Klein Tools 9-in-1 Screwdriver", sku: "KLN-32500", category: "tools", stock: 61, price: 24.99, supplier: "Klein Tools Inc.", status: "in-stock" },
-    { id: "20", name: "Sakrete 60lb Sand Mix", sku: "SAK-60-SAND", category: "bulk", stock: 38, price: 7.99, supplier: "Bonsal American", status: "in-stock" },
+    { id: "1", name: "Milwaukee M18 FUEL Drill Driver", sku: "MLW-2804-20", category: "tools", units: 42, buyingPrice: 189.99, sellingPrice: 300, supplier: "Milwaukee Tool Co.", status: "in-stock" },
+    { id: "2", name: '3/4" Copper Pipe 10ft', sku: "CP-75-10FT", category: "plumbing", units: 8, buyingPrice: 12.50, sellingPrice: 300, supplier: "Western Pipe Supply", status: "low-stock" },
+    { id: "3", name: "DeWalt 7-1/4\" Circular Saw", sku: "DW-DWE575SB", category: "tools", units: 15, buyingPrice: 329.00, sellingPrice: 300, supplier: "DeWalt Industrial", status: "in-stock" },
+    { id: "4", name: "Portland Cement 94lb Bag", sku: "PC-94LB", category: "bulk", units: 3, buyingPrice: 18.99, sellingPrice: 300, supplier: "National Cement Corp", status: "low-stock" },
+    { id: "5", name: "Hilti HX 6mm Anchors (100pk)", sku: "HLT-HX6-100", category: "fittings", units: 87, buyingPrice: 24.99, sellingPrice: 300, supplier: "Hilti Corporation", status: "in-stock" },
+    { id: "6", name: "Schlage B60N Deadbolt Lock", sku: "SCH-B60N-619", category: "fittings", units: 0, buyingPrice: 54.99, sellingPrice: 300, supplier: "Allegion Security", status: "out-of-stock" },
+    { id: "7", name: "Bosch 1/2\" Impact Driver Kit", sku: "BSH-25618-02", category: "tools", units: 28, buyingPrice: 249.00, sellingPrice: 300, supplier: "Bosch Power Tools", status: "in-stock" },
+    { id: "8", name: "PVC Schedule 40 Elbow 1.5\"", sku: "PVC-40-90-15", category: "plumbing", units: 6, buyingPrice: 3.49, sellingPrice: 300, supplier: "Western Pipe Supply", status: "low-stock" },
+    { id: "9", name: "Stanley FatMax Tape 25ft", sku: "STN-FM-25", category: "tools", units: 54, buyingPrice: 19.99, sellingPrice: 300, supplier: "Stanley Black & Decker", status: "in-stock" },
+    { id: "10", name: "Quikrete 80lb Concrete Mix", sku: "QKR-80-CONC", category: "bulk", units: 22, buyingPrice: 8.49, sellingPrice: 300, supplier: "National Cement Corp", status: "in-stock" },
+    { id: "11", name: "Fluke 117 Electrician's Multimeter", sku: "FLK-117-ELEC", category: "electrical", units: 19,buyingPrice: 159.99, sellingPrice: 300, supplier: "Fluke Corporation", status: "in-stock" },
+    { id: "12", name: "Romex 12/2 NM-B Wire 250ft", sku: "RMX-122-250", category: "electrical", units: 11, buyingPrice: 89.50, sellingPrice: 300, supplier: "Southwire Industries", status: "low-stock" },
+    { id: "13", name: "Honeywell T6 Pro Thermostat", sku: "HNW-TH6320U", category: "electrical", units: 34, buyingPrice: 79.00, sellingPrice: 300, supplier: "Honeywell Home", status: "in-stock" },
+    { id: "14", name: "Concrete Anchor Sleeve 1/2\" (50pk)", sku: "CAS-50-12", category: "bulk", units: 4, buyingPrice: 22.99, sellingPrice: 300, supplier: "Simpson Strong-Tie", status: "low-stock" },
+    { id: "15", name: "Panduit Cable Tie 11\" (100pk)", sku: "PAN-PLT2S-100", category: "fittings", units: 143, buyingPrice: 14.99, sellingPrice: 300, supplier: "Panduit Corp", status: "in-stock" },
+    { id: "16", name: "Kwikset 980 Single Cylinder Deadbolt", sku: "KWK-980-15", category: "fittings", units: 0, buyingPrice: 62.99, sellingPrice: 300, supplier: "Spectrum Brands Hardware", status: "out-of-stock" },
+    { id: "17", name: "Ridgid 18V Oscillating Multi-Tool", sku: "RDG-R86240B", category: "tools", units: 17, buyingPrice: 119.00, sellingPrice: 300, supplier: "Ridgid Tool Company", status: "in-stock" },
+    { id: "18", name: "CPVC Coupling 3/4\" (10pk)", sku: "CPV-34-CPL-10", category: "plumbing", units: 9, buyingPrice: 6.99, sellingPrice: 300, supplier: "Charlotte Pipe Co.", status: "low-stock" },
+    { id: "19", name: "Klein Tools 9-in-1 Screwdriver", sku: "KLN-32500", category: "tools", units: 61, buyingPrice: 24.99, sellingPrice: 300, supplier: "Klein Tools Inc.", status: "in-stock" },
+    { id: "20", name: "Sakrete 60lb Sand Mix", sku: "SAK-60-SAND", category: "bulk", units: 38, buyingPrice: 7.99, sellingPrice: 300, supplier: "Bonsal American", status: "in-stock" },
 ];
 
 export const SUPPLIERS: Supplier[] = [
@@ -126,13 +172,13 @@ export const WEEKLY_OCCUPANCY = [
     { day: "Sun", rate: 89 },
 ];
 
-export const BOOKINGS = [
-    { id: 1, ref: "BK-8821", guest: "James Worthington", room: "Garden Deluxe Suite 101", checkIn: "May 20, 2026", checkOut: "May 25, 2026", nights: 5, amount: 2250, status: "active", paid: true },
-    { id: 2, ref: "BK-8820", guest: "Amelia Rosewood", room: "Panorama King Suite 201", checkIn: "May 22, 2026", checkOut: "May 28, 2026", nights: 6, amount: 3480, status: "active", paid: true },
-    { id: 3, ref: "BK-8819", guest: "Marcus Chen", room: "Lakeside Standard 102", checkIn: "May 26, 2026", checkOut: "May 29, 2026", nights: 3, amount: 660, status: "upcoming", paid: false },
-    { id: 4, ref: "BK-8818", guest: "Victor Harrington", room: "Presidential Suite 301", checkIn: "May 19, 2026", checkOut: "May 26, 2026", nights: 7, amount: 6650, status: "active", paid: true },
-    { id: 5, ref: "BK-8817", guest: "Sophia Laurent", room: "Terrace Suite 302", checkIn: "May 28, 2026", checkOut: "Jun 2, 2026", nights: 5, amount: 2600, status: "upcoming", paid: false },
-    { id: 6, ref: "BK-8816", guest: "William Ashby", room: "Forest View Double 202", checkIn: "May 15, 2026", checkOut: "May 18, 2026", nights: 3, amount: 840, status: "checked-out", paid: true },
+export const BOOKINGS: Booking[] = [
+    { id: "1", guest: "James Worthington", phone: "0712345678", from: "morogoro", to: "chamwino", room: "Room 101", checkIn: "2026-05-20", checkOut: "2026-05-25", nights: 5, amount: 2250, status: "active", method: "cash" },
+    { id: "2", guest: "Amelia Rosewood", phone: "0712345678", from: "morogoro", to: "chamwino", room: "Room 201", checkIn: "2026-05-22", checkOut: "2026-05-28", nights: 6, amount: 3480, status: "active", method: "bank" },
+    { id: "3", guest: "Marcus Chen", phone: "0712345678", from: "morogoro", to: "chamwino", room: "Room 102", checkIn: "2026-05-26", checkOut: "2026-05-29", nights: 3, amount: 660, status: "upcoming" , method: "cash" },
+    { id: "4", guest: "Victor Harrington", phone: "0712345678", from: "morogoro", to: "chamwino", room: "Room 301", checkIn: "2026-05-19", checkOut: "2026-05-26", nights: 7, amount: 6650, status: "active", method: "cash" },
+    { id: "5", guest: "Sophia Laurent", phone: "0712345678", from: "morogoro", to: "chamwino", room: "Room 302", checkIn: "2026-05-28", checkOut: "2026-06-02", nights: 5, amount: 2600, status: "upcoming" , method: "mobile" },
+    { id: "6", guest: "William Ashby", phone: "0712345678", from: "morogoro", to: "chamwino", room: "Room 202", checkIn: "2026-05-15", checkOut: "2026-05-18", nights: 3, amount: 840, status: "checked-out", method: "cash" },
 ];
 
 export const activityIcons: Record<string, React.ElementType> = {
@@ -161,7 +207,7 @@ export const getStats = (orgType: string) => {
     } else if (orgType === "lodge") {
         return (
             [
-                { title: "Monthly Revenue", value: "$284,720", change: 18.6, changeLabel: "vs last month", icon: DollarSign, accent: false, type: "currency" },
+                { title: "Monthly Revenue", value: "284720", change: 18.6, changeLabel: "vs last month", icon: DollarSign, accent: false, type: "currency" },
                 { title: "Occupancy Rate", value: "87%", change: 5.2, changeLabel: "vs last month", icon: TrendingUp, accent: false, type: "percentage" },
                 { title: "Total Bookings", value: "142", change: 11.8, changeLabel: "vs last month", icon: Calendar, accent: false, type: "number" },
                 { title: "Active Guests", value: "38", change: 3.1, changeLabel: "vs yesterday", icon: Users, accent: false, type: "number" },
@@ -171,24 +217,46 @@ export const getStats = (orgType: string) => {
 }
 
 export const SALES_TRANSACTIONS: SaleTransaction[] = [
-    { id: "1", ref: "SL-2026-1284", date: "2026-06-01", product: "Dangote Cement", category: "bulk", quantity: 100, measurement: "bgs", total: 2200000, payment: "card", status: "completed" },
-    { id: "2", ref: "SL-2026-1283", date: "2026-06-01", product: "Gutters", category: "plumbing", quantity: 10, measurement: "m", total: 84799, payment: "cash", status: "completed" },
-    { id: "3", ref: "SL-2026-1282", date: "2026-05-31", product: "Rhino Wall Putty", category: "bulk", quantity: 12, measurement: "bgs", total: 45675, payment: "invoice", status: "pending" },
-    { id: "4", ref: "SL-2026-1281", date: "2026-05-31", product: "Huaxin Cement", category: "bulk", quantity: 5, measurement: "bgs", total: 162500, payment: "card", status: "completed" },
-    { id: "5", ref: "SL-2026-1280", date: "2026-05-31", product: "Y16 Kamal Steel Bars", category: "bulk", quantity: 2, measurement: "pc", total: 508998, payment: "cash", status: "completed" },
-    { id: "6", ref: "SL-2026-1279", date: "2026-05-30", product: "3mm Steel nails", category: "others", quantity: 18, measurement: "kg", total: 15645, payment: "invoice", status: "completed" },
-    { id: "7", ref: "SL-2026-1278", date: "2026-05-30", product: "DPM Fabric", category: "others", quantity: 6, measurement: "m", total: 92450, payment: "card", status: "pending" },
-    { id: "8", ref: "SL-2026-1277", date: "2026-05-30", product: "Manilla Rope", category: "others", quantity: 9, measurement: "m", total: 28575, payment: "invoice", status: "completed" },
+    { id: "1", date: "2026-06-01", product: "Milwaukee M18 FUEL Drill Driver", category: "bulk", quantity: 100, measurement: "bgs", total: 2200000, payment: "card", status: "completed" },
+    { id: "2", date: "2026-06-01", product: '"3/4" Copper Pipe 10ft', category: "plumbing", quantity: 10, measurement: "m", total: 84799, payment: "cash", status: "completed" },
+    { id: "3", date: "2026-05-31", product: "DeWalt 7-1/4\" Circular Saw", category: "bulk", quantity: 12, measurement: "bgs", total: 45675, payment: "invoice", status: "pending" },
+    { id: "4", date: "2026-05-31", product: "Portland Cement 94lb Bag", category: "bulk", quantity: 5, measurement: "bgs", total: 162500, payment: "card", status: "completed" },
+    { id: "5", date: "2026-05-31", product: "Hilti HX 6mm Anchors (100pk)", category: "bulk", quantity: 2, measurement: "pc", total: 508998, payment: "cash", status: "completed" },
+    { id: "6", date: "2026-05-30", product: "Schlage B60N Deadbolt Lock", category: "others", quantity: 18, measurement: "kg", total: 15645, payment: "invoice", status: "completed" },
+    { id: "7", date: "2026-05-30", product: "Bosch 1/2\" Impact Driver Kit", category: "others", quantity: 6, measurement: "m", total: 92450, payment: "card", status: "pending" },
+    { id: "8", date: "2026-05-30", product: "PVC Schedule 40 Elbow 1.5\"", category: "others", quantity: 9, measurement: "m", total: 28575, payment: "invoice", status: "completed" },
+    { id: "9", date: "2026-05-30", product: "Stanley FatMax Tape 25ft", category: "others", quantity: 9, measurement: "m", total: 28575, payment: "invoice", status: "completed" },
+    { id: "10", date: "2026-05-30", product: "Quikrete 80lb Concrete Mix", category: "others", quantity: 9, measurement: "m", total: 28575, payment: "invoice", status: "completed" },
+    { id: "11", date: "2026-05-30", product: "Fluke 117 Electrician's Multimeter", category: "others", quantity: 9, measurement: "m", total: 28575, payment: "invoice", status: "completed" },
+    { id: "12", date: "2026-05-30", product: "Romex 12/2 NM-B Wire 250ft", category: "others", quantity: 9, measurement: "m", total: 28575, payment: "invoice", status: "completed" },
+    { id: "13", date: "2026-05-30", product: "Honeywell T6 Pro Thermostat", category: "others", quantity: 9, measurement: "m", total: 28575, payment: "invoice", status: "completed" },
+    { id: "14", date: "2026-05-30", product: "Concrete Anchor Sleeve 1/2\"", category: "others", quantity: 9, measurement: "m", total: 28575, payment: "invoice", status: "completed" },
+    { id: "15", date: "2026-05-30", product: "Panduit Cable Tie 11\" (100pk)", category: "others", quantity: 9, measurement: "m", total: 28575, payment: "invoice", status: "completed" },
+    { id: "16", date: "2026-05-30", product: "Kwikset 980 Single Cylinder Deadbolt", category: "others", quantity: 9, measurement: "m", total: 28575, payment: "invoice", status: "completed" },
+    { id: "17", date: "2026-05-30", product: "Ridgid 18V Oscillating Multi-Tool", category: "others", quantity: 9, measurement: "m", total: 28575, payment: "invoice", status: "completed" },
+    { id: "18", date: "2026-05-30", product: "CPVC Coupling 3/4\" (10pk)", category: "others", quantity: 9, measurement: "m", total: 28575, payment: "invoice", status: "completed" },
+    { id: "19", date: "2026-05-30", product: "Klein Tools 9-in-1 Screwdriver", category: "others", quantity: 9, measurement: "m", total: 28575, payment: "invoice", status: "completed" },
+    { id: "20", date: "2026-05-30", product: "Sakrete 60lb Sand Mix", category: "others", quantity: 9, measurement: "m", total: 28575, payment: "invoice", status: "completed" },
 ];
 
-export const EXPENSES_TRANSACTION: ExpenseTransaction[] = [
-    { id: "1", ref: "PO-8842", type: "purchase", date: "May 28, 2026", receiver: "Milwaukee Tool Co.", description: "5", amount: 6840.00 },
-    { id: "2", ref: "PO-8841", type: "expense", date: "May 27, 2026", receiver: "Western Pipe Supply", description: "4", amount: 3250.50 },
-    { id: "3", ref: "PO-8840", type: "purchase", date: "May 25, 2026", receiver: "DeWalt Industrial", description: "", amount: 4920.00 },
-    { id: "4", ref: "PO-8839", type: "purchase", date: "May 24, 2026", receiver: "Hilti Corporation", description: "2", amount: 8450.75 },
-    { id: "5", ref: "PO-8838", type: "expense", date: "May 22, 2026", receiver: "Bosch Power Tools", description: "2", amount: 5680.00 },
-    { id: "6", ref: "PO-8837", type: "expense", date: "May 20, 2026", receiver: "National Cement Corp", description: "0", amount: 2840.00 },
-    { id: "7", ref: "PO-8836", type: "purchase", date: "May 18, 2026", receiver: "Allegion Security", description: "", amount: 1645.00 },
+export const HARDWARE_EXPENSES_TRANSACTION: ExpenseTransaction[] = [
+    { id: "1", type: "purchase", date: "May 28, 2026", receiver: "Milwaukee Tool Co.", description: "5", amount: 6840.00 },
+    { id: "2", type: "expense", date: "May 27, 2026", receiver: "Western Pipe Supply", description: "4", amount: 3250.50 },
+    { id: "3", type: "salary", date: "May 25, 2026", receiver: "Sarah Mitchell", description: "", amount: 4920.00 },
+    { id: "4", type: "purchase", date: "May 24, 2026", receiver: "Hilti Corporation", description: "2", amount: 8450.75 },
+    { id: "5", type: "expense", date: "May 22, 2026", receiver: "Bosch Power Tools", description: "2", amount: 5680.00 },
+    { id: "6", type: "expense", date: "May 20, 2026", receiver: "National Cement Corp", description: "0", amount: 2840.00 },
+    { id: "7", type: "salary", date: "May 18, 2026", receiver: "Marcus Webb", description: "", amount: 1645.00 },
+];
+
+export const LODGE_EXPENSES_TRANSACTION: ExpenseTransaction[] = [
+    { id: "1", type: "purchase", date: "May 28, 2026", receiver: "Milwaukee Tool Co.", description: "5", amount: 6840.00 },
+    { id: "2", type: "expense", date: "May 27, 2026", receiver: "TRA", description: "4", amount: 3250.50 },
+    { id: "3", type: "purchase", date: "May 25, 2026", receiver: "DeWalt Industrial", description: "", amount: 4920.00 },
+    { id: "4", type: "salary", date: "May 24, 2026", receiver: "Sarah Mitchell", description: "2", amount: 8450.75 },
+    { id: "5", type: "salary", date: "May 22, 2026", receiver: "David Okafor", description: "2", amount: 5680.00 },
+    { id: "6", type: "salary", date: "May 20, 2026", receiver: "Elena Petrov", description: "0", amount: 2840.00 },
+    { id: "7", type: "salary", date: "May 18, 2026", receiver: "Marcus Webb", description: "", amount: 1645.00 },
 ];
 
 export const CATEGORIES = [
@@ -210,12 +278,12 @@ export const MEASUREMENTS = [
 ]
 
 export const TEAM_MEMBERS: Member[] = [
-    { id: "1", name: "Sarah Mitchell", email: "s.mitchell@nexus.com", role: "administrator", status: "active", joined: "Jan 2022", lastActive: "2 min ago" },
-    { id: "2", name: "David Okafor", email: "d.okafor@nexus.com", role: "manager", status: "active", joined: "Mar 2023", lastActive: "5 min ago", image: "/images/aisha-mwenda.png" },
-    { id: "3", name: "Elena Petrov", email: "e.petrov@nexus.com", role: "manager", status: "active", joined: "Jun 2023", lastActive: "1 hr ago", image: "/images/aisha-mwenda.png" },
-    { id: "4", name: "Marcus Webb", email: "m.webb@nexus.com", role: "manager", status: "active", joined: "Aug 2023", lastActive: "3 hr ago", image: "/images/aisha-mwenda.png" },
-    { id: "5", name: "Priya Sharma", email: "p.sharma@nexus.com", role: "member", status: "active", joined: "Feb 2024", lastActive: "Yesterday", image: "/images/aisha-mwenda.png" },
-    { id: "6", name: "Tom Nguyen", email: "t.nguyen@nexus.com", role: "member", status: "pending", joined: "May 2026", lastActive: "Never", image: "/images/aisha-mwenda.png" },
+    { id: "1", organization: "Name of organization", name: "Sarah Mitchell", email: "s.mitchell@nexus.com", phone: "0712345678", role: "administrator", status: "active", joined: "Jan 2022", lastActive: "2 min ago" },
+    { id: "2", organization: "Name of organization", name: "David Okafor", email: "d.okafor@nexus.com", phone: "0712345678", role: "manager", status: "active", joined: "Mar 2023", lastActive: "5 min ago", image: "/images/aisha-mwenda.png" },
+    { id: "3", organization: "Name of organization", name: "Elena Petrov", email: "e.petrov@nexus.com", phone: "0712345678", role: "manager", status: "active", joined: "Jun 2023", lastActive: "1 hr ago", image: "/images/aisha-mwenda.png" },
+    { id: "4", organization: "Name of organization", name: "Marcus Webb", email: "m.webb@nexus.com", phone: "0712345678", role: "manager", status: "active", joined: "Aug 2023", lastActive: "3 hr ago", image: "/images/aisha-mwenda.png" },
+    { id: "5", organization: "Name of organization", name: "Priya Sharma", email: "p.sharma@nexus.com", phone: "0712345678", role: "member", status: "active", joined: "Feb 2024", lastActive: "Yesterday", image: "/images/aisha-mwenda.png" },
+    { id: "6", organization: "Name of organization", name: "Tom Nguyen", email: "t.nguyen@nexus.com", phone: "0712345678", role: "member", status: "pending", joined: "May 2026", lastActive: "Never", image: "/images/aisha-mwenda.png" },
 ];
 
 export const NOTIFICATION_SETTINGS: NotificationSetting[] = [
@@ -223,4 +291,24 @@ export const NOTIFICATION_SETTINGS: NotificationSetting[] = [
     { id: "2", title: "Low stock alerts", description: "When inventory drops below reorder point", isSwitched: true },
 ]
 
-export const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+export const ROOMS: Room[] = [
+    { id: "111", number: "101", type: "self-contained", price: "450", status: "occupied", guest: "James Worthington", checkIn: "May 20", checkOut: "May 25" },
+    { id: "112", number: "102", type: "single", price: "220", status: "available" },
+    { id: "113", number: "201", type: "self-contained", price: "580", status: "occupied", guest: "Amelia Rosewood", checkIn: "May 22", checkOut: "May 28" },
+    { id: "114", number: "202", type: "single", price: "280", status: "maintenance" },
+    { id: "115", number: "301", type: "self-contained", price: "950", status: "occupied", guest: "Victor Harrington", checkIn: "May 19", checkOut: "May 26" },
+    { id: "116", number: "302", type: "self-contained", price: "520", status: "available" },
+    { id: "117", number: "401", type: "self-contained", price: "1400", status: "occupied", guest: "Catherine Blackwell", checkIn: "May 21", checkOut: "May 30" },
+    { id: "118", number: "402", type: "single", price: "380", status: "available" },
+];
+
+export const PAYMENTS_DATA: Payment[] = [
+    { id: "1", date: "2026-06-01", guest: "James Worthington", amount: 2250.00, method: "cash" },
+    { id: "2", date: "2026-06-01", guest: "Amelia Rosewood", amount: 3480.00, method: "cash" },
+    { id: "3", date: "2026-05-31", guest: "Victor Harrington", amount: 6650.00, method: "bank" },
+    { id: "4", date: "2026-05-30", guest: "Catherine Blackwell", amount: 450.00, method: "mobile" },
+    { id: "5", date: "2026-05-28", guest: "Marcus Chen", amount: 660.00, method: "cash" },
+    { id: "6", date: "2026-05-25", guest: "William Ashby", amount: 840.00, method: "cash" },
+    { id: "7", date: "2026-05-22", guest: "Sophia Laurent", amount: 2600.00, method: "bank" },
+    { id: "8", date: "2026-05-20", guest: "James Worthington", amount: 180.00, method: "mobile" },
+];

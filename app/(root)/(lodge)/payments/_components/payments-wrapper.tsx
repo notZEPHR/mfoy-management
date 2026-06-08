@@ -1,0 +1,143 @@
+'use client'
+
+import { useState } from 'react'
+import {PAYMENTS_DATA} from "@/constants/utils";
+import {formatCurrency, formatDate, getMonthName} from "@/lib/utils";
+import SearchInput from "@/components/search-input";
+import FilterButton from "@/components/filter-button";
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger
+} from "@/components/ui/dialog";
+import {Button} from "@/components/ui/button";
+import {CreditCard, Eye, Receipt} from "lucide-react";
+import ExportButton from "@/components/export-button";
+import InfoCard from "@/app/(root)/_components/info-card";
+import DataTable from "@/app/(root)/_components/data-table";
+import Pagination from "@/app/(root)/_components/pagination";
+import { Badge } from "@/components/ui/badge";
+import PaymentDialog from "@/app/(root)/(lodge)/payments/_components/payment-dialog";
+
+const PaymentsWrapper = () => {
+    const [search, setSearch]           = useState("");
+    const [months, setMonths]           = useState<string[]>([]);
+    const [currentPage, setCurrentPage] = useState(1);
+    const [pageSize, setPageSize]       = useState(10);
+
+    const filtered = PAYMENTS_DATA.filter((item) => {
+        const matchSearch =
+            item.guest.toLowerCase().includes(search.toLowerCase()) ||
+            item.method.toLowerCase().includes(search.toLowerCase())
+        const matchMonth =
+            months.length === 0 ||
+            months.includes(getMonthName(new Date(item.date).getMonth()));
+        return matchSearch && matchMonth;
+    });
+
+    const totalPages     = Math.ceil(filtered.length / pageSize);
+    const paginatedItems = filtered.slice(
+        (currentPage - 1) * pageSize,
+        currentPage * pageSize
+    );
+
+    const handleMonthChange = (value: string[]) => {
+        setMonths(value);
+        setCurrentPage(1);
+    };
+
+    return (
+        <div>
+            <div className="flex flex-col md:flex-row gap-3 mb-5 items-stretch md:items-center">
+                <SearchInput search={search} setSearch={setSearch} placeholder="Search payments..." />
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 no-scrollbar">
+                    <FilterButton value={months} onChange={handleMonthChange} />
+                    <ExportButton
+                        headers={["Date", "Guest", "Amount", "Method"]}
+                        rows={PAYMENTS_DATA.map((s) => [
+                            s.date,
+                            s.guest,
+                            s.amount,
+                            s.method,
+                        ])}
+                        filename="all_payments"
+                        sheetName="payments"
+                    />
+                </div>
+            </div>
+
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+                <InfoCard label="Total Collected" value={formatCurrency(PAYMENTS_DATA.reduce((sum, p) => sum + p.amount, 0))} color="text-emerald-500"/>
+                <InfoCard label="Transactions" value={PAYMENTS_DATA.length} color="text-foreground"/>
+            </div>
+
+            <DataTable
+                headers={["Date", "Guest", "Amount", "Method", ""]}
+                pagination={
+                    filtered.length > 0 && (
+                        <Pagination
+                            currentPage={currentPage}
+                            totalPages={totalPages}
+                            pageSize={pageSize}
+                            totalItems={filtered.length}
+                            onPageChange={setCurrentPage}
+                            onPageSizeChange={setPageSize}
+                        />
+                    )
+                }
+            >
+                {paginatedItems.map((payment) => (
+                    <tr key={payment.id} className="hover:bg-muted/20 transition-colors group">
+                        <td className="px-4 py-3.5 text-xs text-muted-foreground whitespace-nowrap">{formatDate(new Date(payment.date))}</td>
+                        <td className="px-4 py-3.5 text-sm font-semibold text-foreground">{payment.guest}</td>
+                        <td className="px-4 py-3.5 text-sm font-bold text-foreground">{formatCurrency(payment.amount)}</td>
+                        <td className="px-4 py-3.5">
+                            <Badge className={payment.method === "bank" ? "bg-primary/10 text-primary" : payment.method === "cash" ? "bg-emerald-500/10 text-emerald-600" : "muted"}>
+                                {payment.method}
+                            </Badge>
+                        </td>
+                        <td className="px-4 py-3.5">
+                            <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <Dialog>
+                                    <DialogTrigger
+                                        render={
+                                            <Button variant="ghost" size="icon-sm" title="View details" className="dark:hover:bg-foreground/10 cursor-pointer">
+                                                <Eye size={12} />
+                                            </Button>
+                                        }
+                                    />
+                                    <DialogContent>
+                                        <DialogHeader className="flex flex-row gap-3 pt-3">
+                                            <div className="w-10 h-10 bg-[#C4A84C]/15 rounded-xl flex items-center justify-center">
+                                                <Receipt size={18} className="text-[#C4A84C]" />
+                                            </div>
+                                            <div className="leading-2">
+                                                <DialogTitle>Payment Receipt</DialogTitle>
+                                                <DialogDescription>{payment.id}</DialogDescription>
+                                            </div>
+                                        </DialogHeader>
+                                        <PaymentDialog payment={payment}/>
+                                    </DialogContent>
+                                </Dialog>
+                            </div>
+                        </td>
+                    </tr>
+                ))}
+            </DataTable>
+
+            {filtered.length === 0 && (
+                <div className="text-center py-20">
+                    <div className="w-14 h-14 bg-muted rounded-2xl flex items-center justify-center mx-auto mb-4">
+                        <CreditCard size={22} className="text-muted-foreground" />
+                    </div>
+                    <p className="text-sm font-semibold text-foreground mb-1">No payments found</p>
+                    <p className="text-xs text-muted-foreground">Try adjusting your search or filters</p>
+                </div>
+            )}
+        </div>
+    );
+}
+export default PaymentsWrapper

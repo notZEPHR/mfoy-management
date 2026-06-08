@@ -1,7 +1,10 @@
+import BookingsWrapper from "./_components/bookings-wrapper";
 
 const BookingsPage = () => {
     return (
-        <div>BookingsPage</div>
+        <div>
+            <BookingsWrapper/>
+        </div>
     )
 }
 export default BookingsPage

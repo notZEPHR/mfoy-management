@@ -49,7 +49,7 @@ const InvoiceDownloadButton = ({ invoice, trigger, onDownloaded }: InvoiceDownlo
                     size="icon-sm"
                     title="Download Invoice"
                     onClick={() => handlePrint()}
-                    className="cursor-pointer"
+                    className="dark:hover:bg-foreground/10 cursor-pointer"
                 >
                     <FileText size={12} />
                 </Button>

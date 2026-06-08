@@ -4,16 +4,10 @@ import {useState} from 'react'
 import {cn} from "@/lib/utils";
 import SwitchSetting from "@/components/switch-setting";
 import {NOTIFICATION_SETTINGS} from "@/constants/utils";
-import {Input} from "@/components/ui/input";
 import {Button} from "@/components/ui/button";
-import {GeneralSettingsSchema} from "@/lib/form-schemas";
-import z from "zod";
-import {Controller, useForm, useWatch} from "react-hook-form";
-import {zodResolver} from "@hookform/resolvers/zod";
-import {Field, FieldError, FieldGroup, FieldSet} from "@/components/ui/field";
-import {Spinner} from "@/components/ui/spinner";
+import GeneralSettingForm from "@/app/(root)/(workspace)/settings/_components/general-setting-form";
 
-type Values = z.input<typeof GeneralSettingsSchema>
+
 
 const SettingsWrapper = () => {
     const [tab, setTab] = useState("general");
@@ -21,17 +15,7 @@ const SettingsWrapper = () => {
     const tabs = ["general", "notifications"];
     // const tabs = ["general", "billing", "integrations", "notifications"];
 
-    const { control, formState: {isSubmitting}, handleSubmit } = useForm<Values>({
-        resolver: zodResolver(GeneralSettingsSchema),
-        defaultValues: { name: "" }
-    })
 
-    const isValid = useWatch({ control, name: "name" })
-
-    const onSubmit = (values: Values) => {
-        // values.id will be present when mode === "edit"
-        console.log(values)
-    }
 
     const handleToggle = (id: string, value: boolean) => {
         setSettings(prev =>
@@ -58,64 +42,13 @@ const SettingsWrapper = () => {
 
             {tab === "general" && (
                 <div className="space-y-4">
-                    <form onSubmit={handleSubmit(onSubmit)}>
-                        <div className="bg-card border border-border rounded-xl p-6">
-                            <h3 className="text-sm font-bold text-foreground mb-1">Organization Details</h3>
-                            <p className="text-xs text-muted-foreground mb-4">Change organization name.</p>
-                            <div className="space-y-4">
-                                <FieldGroup>
-                                    <FieldSet>
-                                        <Controller
-                                            name="name"
-                                            control={control}
-                                            render={({ field, fieldState }) => (
-                                                <Field data-invalid={fieldState.invalid}>
-                                                    {/*<FieldLabel*/}
-                                                    {/*    htmlFor="name"*/}
-                                                    {/*    className="text-xs font-semibold text-foreground mb-1.5 block uppercase tracking-wider"*/}
-                                                    {/*>*/}
-                                                    {/*    Organization Name*/}
-                                                    {/*</FieldLabel>*/}
-                                                    <Input
-                                                        noRing
-                                                        {...field}
-                                                        type="text"
-                                                        id="name"
-                                                        className="w-full p-5 rounded-xl border border-border bg-card text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
-                                                        placeholder="Hilton Lodge"
-                                                        disabled={isSubmitting}
-                                                        aria-label="supplier name"
-                                                        aria-invalid={fieldState.invalid}
-                                                        aria-describedby={fieldState.invalid ? "name-error" : undefined}
-                                                    />
-                                                    {fieldState.invalid && (
-                                                        <FieldError id="name-error" errors={[fieldState.error]} />
-                                                    )}
-                                                </Field>
-                                            )}
-                                        />
-                                    </FieldSet>
-                                </FieldGroup>
-                                <Field>
-                                    <Button
-                                        type="submit"
-                                        disabled={isSubmitting || !isValid}
-                                        className="w-full py-3 bg-[#C4A84C] hover:bg-[#B89840] text-[#1A1815] font-bold text-sm transition-colors shadow-md shadow-[#C4A84C]/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none"
-                                    >
-                                        {isSubmitting ? <Spinner className="h-5 w-5"/> : "Save changes"}
-                                    </Button>
-                                </Field>
-                            </div>
-                        </div>
-                    </form>
+                    <GeneralSettingForm/>
+
                     <div className="bg-card border border-red-500/15 rounded-xl p-6">
                         <h3 className="text-sm font-bold text-foreground mb-1">Danger Zone</h3>
                         <p className="text-xs text-muted-foreground mb-4">Permanently delete this organization and all its data.</p>
-                        <Button
-                            type="submit"
-                            className="w-full py-3 bg-card border border-red-500/30 text-red-500 hover:bg-red-500/8 font-bold text-sm transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none"
-                        >
-                            {isSubmitting ? <Spinner className="h-5 w-5"/> : "Delete Organization"}
+                        <Button className="w-full py-3 bg-card border border-red-500/30 text-red-500 hover:bg-red-500/8 font-bold text-sm transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none">
+                            Delete Organization
                         </Button>
                     </div>
                 </div>

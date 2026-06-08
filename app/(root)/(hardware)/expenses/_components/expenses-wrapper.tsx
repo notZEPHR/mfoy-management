@@ -11,9 +11,9 @@ import {
     DialogTrigger
 } from "@/components/ui/dialog";
 import {Button} from "@/components/ui/button";
-import {Eye, Package, Plus, Upload} from "lucide-react";
+import {Receipt, Eye, Plus, Upload, Edit2} from "lucide-react";
 import ImportForm from "@/app/(root)/_components/import-form";
-import {EXPENSES_TRANSACTION} from "@/constants/utils";
+import {HARDWARE_EXPENSES_TRANSACTION} from "@/constants/utils";
 import ExportButton from "@/components/export-button";
 import InfoCard from "@/app/(root)/_components/info-card";
 import {formatCurrency, getMonthName} from "@/lib/utils";
@@ -29,7 +29,7 @@ const ExpensesWrapper = () => {
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
 
-    const filtered = EXPENSES_TRANSACTION.filter(item => {
+    const filtered = HARDWARE_EXPENSES_TRANSACTION.filter(item => {
         const matchSearch =
             item.receiver.toLowerCase().includes(search.toLowerCase()) ||
             item.type.toLowerCase().includes(search.toLowerCase())
@@ -59,9 +59,14 @@ const ExpensesWrapper = () => {
                             }
                         />
                         <DialogContent>
-                            <DialogHeader>
-                                <DialogTitle>Import Expenses</DialogTitle>
-                                <DialogDescription>Add more than one expense at once</DialogDescription>
+                            <DialogHeader className="flex flex-row gap-3 pt-3">
+                                <div className="w-10 h-10 bg-[#C4A84C]/15 rounded-xl flex items-center justify-center">
+                                    <Upload size={18} className="text-[#C4A84C]" />
+                                </div>
+                                <div className="leading-2">
+                                    <DialogTitle>Import Expenses</DialogTitle>
+                                    <DialogDescription>Add more than one expense at once</DialogDescription>
+                                </div>
                             </DialogHeader>
                             <ImportForm
                                 headers={["Date", "Type", "Receiver", "Amount", "Description"]}
@@ -71,9 +76,8 @@ const ExpensesWrapper = () => {
                         </DialogContent>
                     </Dialog>
                     <ExportButton
-                        headers={["Ref", "Date", "Type", "Receiver", "Amount", "Description"]}
-                        rows={EXPENSES_TRANSACTION.map(s => [
-                            s.ref,
+                        headers={["Date", "Type", "Receiver", "Amount", "Description"]}
+                        rows={HARDWARE_EXPENSES_TRANSACTION.map(s => [
                             s.date,
                             s.type,
                             s.receiver,
@@ -93,9 +97,14 @@ const ExpensesWrapper = () => {
                         }
                     />
                     <DialogContent>
-                        <DialogHeader>
-                            <DialogTitle>Add Expense</DialogTitle>
-                            <DialogDescription>Add and manage expenses</DialogDescription>
+                        <DialogHeader className="flex flex-row gap-3 pt-3">
+                            <div className="w-10 h-10 bg-[#C4A84C]/15 rounded-xl flex items-center justify-center">
+                                <Receipt size={18} className="text-[#C4A84C]" />
+                            </div>
+                            <div className="leading-2">
+                                <DialogTitle>Add Expense</DialogTitle>
+                                <DialogDescription>Add and manage expenses</DialogDescription>
+                            </div>
                         </DialogHeader>
                         <ExpenseForm mode="add"/>
                     </DialogContent>
@@ -103,14 +112,14 @@ const ExpensesWrapper = () => {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 mb-5">
-                <InfoCard label="Total Expenses" value={formatCurrency(EXPENSES_TRANSACTION.reduce((sum, s) => sum + s.amount, 0))}/>
-                <InfoCard label="Transactions" value={EXPENSES_TRANSACTION.length}/>
-                <InfoCard label="Avg Transaction" value={formatCurrency(EXPENSES_TRANSACTION.reduce((sum, s) => sum + s.amount, 0) / EXPENSES_TRANSACTION.length)}/>
-                <InfoCard label="Total Orders" value={EXPENSES_TRANSACTION.filter((e) => e.type === "purchase").reduce((sum) => sum + 1, 0)}/>
+                <InfoCard label="Total Expenses" value={formatCurrency(HARDWARE_EXPENSES_TRANSACTION.reduce((sum, s) => sum + s.amount, 0))}/>
+                <InfoCard label="Transactions" value={HARDWARE_EXPENSES_TRANSACTION.length}/>
+                <InfoCard label="Avg Transaction" value={formatCurrency(HARDWARE_EXPENSES_TRANSACTION.reduce((sum, s) => sum + s.amount, 0) / HARDWARE_EXPENSES_TRANSACTION.length)}/>
+                <InfoCard label="Total Orders" value={HARDWARE_EXPENSES_TRANSACTION.filter((e) => e.type === "purchase").reduce((sum) => sum + 1, 0)}/>
             </div>
 
             <DataTable
-                headers={["Ref", "Date", "Type", "Receiver", "Amount", ""]}
+                headers={["Date", "Type", "Receiver", "Amount", ""]}
                 pagination={
                     filtered.length > 0 && (
                         <Pagination
@@ -126,18 +135,44 @@ const ExpensesWrapper = () => {
             >
                 {paginatedItems.map((purchase) => (
                     <tr key={purchase.id} className="hover:bg-muted/20 transition-colors group">
-                        <td className="px-4 py-3.5 font-mono text-xs font-semibold text-foreground">{purchase.ref}</td>
                         <td className="px-4 py-3.5 text-xs text-muted-foreground whitespace-nowrap">{purchase.date}</td>
                         <td className="px-4 py-3.5 text-xs text-muted-foreground whitespace-nowrap">{purchase.type}</td>
                         <td className="px-4 py-3.5 text-sm font-semibold text-foreground">{purchase.receiver}</td>
                         <td className="px-4 py-3.5 text-sm font-bold text-foreground">{formatCurrency(purchase.amount)}</td>
                         <td className="px-4 py-3.5">
                             <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <Dialog>
+                                    <DialogTrigger
+                                        render={
+                                            <Button variant="ghost" size="icon-sm" title="Edit" className="dark:hover:bg-foreground/10 cursor-pointer">
+                                                <Edit2 size={12} />
+                                            </Button>
+                                        }
+                                    />
+                                    <DialogContent>
+                                        <DialogHeader>
+                                            <DialogTitle>Expense Description</DialogTitle>
+                                            <DialogDescription></DialogDescription>
+                                        </DialogHeader>
+                                        <ExpenseForm
+                                            mode="edit"
+                                            defaultValues={
+                                                {
+                                                    type: purchase.type,
+                                                    receiver: purchase.receiver,
+                                                    amount: purchase.amount,
+                                                    date: purchase.date,
+                                                    description: purchase.description && purchase.description,
+                                                }
+                                            }
+                                        />
+                                    </DialogContent>
+                                </Dialog>
                                 {purchase.description && (
                                     <Dialog>
                                         <DialogTrigger
                                             render={
-                                                <Button variant="ghost" size="icon-sm" title="View Description" className="cursor-pointer">
+                                                <Button variant="ghost" size="icon-sm" title="View Description" className="dark:hover:bg-foreground/10 cursor-pointer">
                                                     <Eye size={12} />
                                                 </Button>
                                             }
@@ -164,9 +199,9 @@ const ExpensesWrapper = () => {
             {filtered.length === 0 && (
                 <div className="text-center py-20">
                     <div className="w-14 h-14 bg-muted rounded-2xl flex items-center justify-center mx-auto mb-4">
-                        <Package size={22} className="text-muted-foreground" />
+                        <Receipt size={22} className="text-muted-foreground" />
                     </div>
-                    <p className="text-sm font-semibold text-foreground mb-1">No items found</p>
+                    <p className="text-sm font-semibold text-foreground mb-1">No expenses found</p>
                     <p className="text-xs text-muted-foreground">Try adjusting your search or filters</p>
                 </div>
             )}

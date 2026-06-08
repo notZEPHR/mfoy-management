@@ -1,6 +1,6 @@
 'use client'
 
-import {Controller, useForm, useWatch} from "react-hook-form";
+import {Controller, useForm} from "react-hook-form";
 import z from "zod";
 import {AddItemSchema} from "@/lib/form-schemas";
 import {zodResolver} from "@hookform/resolvers/zod";
@@ -11,12 +11,18 @@ import {Button} from "@/components/ui/button";
 import {Spinner} from "@/components/ui/spinner";
 import {CATEGORIES, SUPPLIERS} from "@/constants/utils";
 
-type AddItemValues = z.input<typeof AddItemSchema>
+type ItemValues = z.input<typeof AddItemSchema>
 
-const AddItemForm = () => {
-    const { control, formState: {isSubmitting}, handleSubmit } = useForm<AddItemValues>({
+interface ItemFormProps {
+    mode: "add" | "edit",
+    defaultValues?: ItemValues
+}
+
+const ItemForm = ({ mode, defaultValues }: ItemFormProps) => {
+    const { control, formState: {isSubmitting, isValid}, handleSubmit } = useForm<ItemValues>({
         resolver: zodResolver(AddItemSchema),
-        defaultValues: {
+        mode: "onTouched",
+        defaultValues: defaultValues ?? {
             name: "",
             category: "",
             units: "",
@@ -34,16 +40,7 @@ const AddItemForm = () => {
         { label: supplier.name, value: supplier.id }
     ))
 
-    const name = useWatch({ control, name: "name" })
-    const category = useWatch({ control, name: "category" })
-    const units = useWatch({ control, name: "units" })
-    const buyingPrice = useWatch({ control, name: "buyingPrice" })
-    const sellingPrice = useWatch({ control, name: "sellingPrice" })
-    const supplier = useWatch({ control, name: "supplier" })
-
-    const isValid = name && category && units && buyingPrice && sellingPrice && supplier
-
-    const onAddItem = (values: AddItemValues) => {
+    const onAddItem = (values: ItemValues) => {
         console.log(values)
     }
 
@@ -68,7 +65,7 @@ const AddItemForm = () => {
                                         {...field}
                                         type="text"
                                         id="name"
-                                        className="w-full p-5 rounded-xl border border-border bg-card text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                        className="w-full p-5 rounded-xl border border-border bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
                                         placeholder="Huaxin Cement"
                                         disabled={isSubmitting}
                                         aria-label="item name"
@@ -110,7 +107,7 @@ const AddItemForm = () => {
                                             <SelectTrigger
                                                 id="category-trigger"
                                                 aria-invalid={fieldState.invalid}
-                                                className="cursor-pointer w-full p-5 h-13 rounded-xl border border-border bg-card text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                                className="cursor-pointer w-full p-5 h-13 rounded-xl border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
                                             >
                                                 <SelectValue placeholder="Select category"/>
                                             </SelectTrigger>
@@ -148,8 +145,10 @@ const AddItemForm = () => {
                                             noRing
                                             {...field}
                                             type="number"
+                                            value={(field.value as number) ?? ""}
+                                            onChange={(e) => field.onChange(Number(e.target.value))}
                                             id="units"
-                                            className="w-full p-5 rounded-xl border border-border bg-card text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                            className="w-full p-5 rounded-xl border border-border bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
                                             placeholder="10"
                                             disabled={isSubmitting}
                                             aria-label="item units"
@@ -183,9 +182,11 @@ const AddItemForm = () => {
                                         <Input
                                             noRing
                                             {...field}
+                                            value={(field.value as number) ?? ""}
+                                            onChange={(e) => field.onChange(Number(e.target.value))}
                                             type="number"
                                             id="buying-price"
-                                            className="w-full p-5 rounded-xl border border-border bg-card text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                            className="w-full p-5 rounded-xl border border-border bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
                                             placeholder="10000"
                                             disabled={isSubmitting}
                                             aria-label="item buying-price"
@@ -217,9 +218,11 @@ const AddItemForm = () => {
                                         <Input
                                             noRing
                                             {...field}
+                                            value={field.value as number ?? ""}
+                                            onChange={(e) => field.onChange(Number(e.target.value))}
                                             type="number"
                                             id="selling-price"
-                                            className="w-full p-5 rounded-xl border border-border bg-card text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                            className="w-full p-5 rounded-xl border border-border bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
                                             placeholder="10000"
                                             disabled={isSubmitting}
                                             aria-label="item selling-price"
@@ -261,7 +264,7 @@ const AddItemForm = () => {
                                         <SelectTrigger
                                             id="supplier-trigger"
                                             aria-invalid={fieldState.invalid}
-                                            className="cursor-pointer w-full p-5 h-13 rounded-xl border border-border bg-card text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                            className="cursor-pointer w-full p-5 h-13 rounded-xl border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
                                         >
                                             <SelectValue placeholder="Select supplier"/>
                                         </SelectTrigger>
@@ -293,11 +296,11 @@ const AddItemForm = () => {
                         data-disabled={isSubmitting}
                         className="w-full py-3 mt-6 bg-[#C4A84C] hover:bg-[#B89840] text-[#1A1815] font-bold text-sm transition-colors shadow-md shadow-[#C4A84C]/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none"
                     >
-                        {isSubmitting ? <Spinner className="h-5 w-5"/> : "Add inventory"}
+                        {isSubmitting ? <Spinner className="h-5 w-5"/> : mode === "edit" ? "Save changes" : "Add inventory"}
                     </Button>
                 </Field>
             </form>
         </div>
     )
 }
-export default AddItemForm
+export default ItemForm
