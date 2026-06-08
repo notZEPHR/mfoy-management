@@ -3,7 +3,7 @@
 import DataTable from "@/app/(root)/_components/data-table";
 import {SUPPLIERS} from "@/constants/utils";
 import {formatCurrency, formatMonthYear} from "@/lib/utils";
-import {Edit2, Mail, MapPin, Package, Plus, Trash2, Upload} from "lucide-react";
+import {Edit2, Mail, MapPin, Plus, Trash2, Truck, Upload} from "lucide-react";
 import {useState} from 'react'
 import {Badge} from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -57,9 +57,14 @@ const SuppliersWrapper = () => {
                             }
                         />
                         <DialogContent>
-                            <DialogHeader>
-                                <DialogTitle>Import Suppliers</DialogTitle>
-                                <DialogDescription>Add more than one suppliers at once</DialogDescription>
+                            <DialogHeader className="flex flex-row gap-3 pt-3">
+                                <div className="w-10 h-10 bg-[#C4A84C]/15 rounded-xl flex items-center justify-center">
+                                    <Upload size={18} className="text-[#C4A84C]" />
+                                </div>
+                                <div className="leading-2">
+                                    <DialogTitle>Import Suppliers</DialogTitle>
+                                    <DialogDescription>Add more than one suppliers at once</DialogDescription>
+                                </div>
                             </DialogHeader>
                             <ImportForm
                                 headers={["Supplier Name", "Contact Person", "Phone", "Email", "Region", "Country", "Status"]}
@@ -88,14 +93,19 @@ const SuppliersWrapper = () => {
                     <DialogTrigger
                         render={
                             <Button className="flex items-center justify-center gap-2 px-4 py-2 bg-[#C4A84C] hover:bg-[#B89840] text-[#1A1815] rounded-xl text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer">
-                                <Plus size={14} /> New Sale
+                                <Plus size={14} /> New Supplier
                             </Button>
                         }
                     />
                     <DialogContent>
-                        <DialogHeader>
-                            <DialogTitle>Add Supplier</DialogTitle>
-                            <DialogDescription>Add and manage suppliers</DialogDescription>
+                        <DialogHeader className="flex flex-row gap-3 pt-3">
+                            <div className="w-10 h-10 bg-[#C4A84C]/15 rounded-xl flex items-center justify-center">
+                                <Truck size={18} className="text-[#C4A84C]" />
+                            </div>
+                            <div className="leading-2">
+                                <DialogTitle>Add Supplier</DialogTitle>
+                                <DialogDescription>Add and manage suppliers</DialogDescription>
+                            </div>
                         </DialogHeader>
                         <SupplierForm mode="add"/>
                     </DialogContent>
@@ -149,15 +159,15 @@ const SuppliersWrapper = () => {
                                 <Dialog>
                                     <DialogTrigger
                                         render={
-                                            <Button variant="ghost" size="icon-sm" title="Edit" className="cursor-pointer">
+                                            <Button variant="ghost" size="icon-sm" title="Edit" className="dark:hover:bg-foreground/10 cursor-pointer">
                                                 <Edit2 size={12} />
                                             </Button>
                                         }
                                     />
                                     <DialogContent>
                                         <DialogHeader>
-                                            <DialogTitle>Add Supplier</DialogTitle>
-                                            <DialogDescription>Add and manage suppliers</DialogDescription>
+                                            <DialogTitle>Edit Supplier</DialogTitle>
+                                            <DialogDescription>Update supplier information</DialogDescription>
                                         </DialogHeader>
                                         <SupplierForm
                                             mode="edit"
@@ -181,7 +191,7 @@ const SuppliersWrapper = () => {
                                     variant="ghost"
                                     size="icon-sm"
                                     title="Mail"
-                                    className="cursor-pointer"
+                                    className="dark:hover:bg-foreground/10 cursor-pointer"
                                     onClick={() => window.open(`mailto:${supplier.email}`)}
                                 >
                                     <Mail size={12} />
@@ -222,9 +232,9 @@ const SuppliersWrapper = () => {
             {filtered.length === 0 && (
                 <div className="text-center py-20">
                     <div className="w-14 h-14 bg-muted rounded-2xl flex items-center justify-center mx-auto mb-4">
-                        <Package size={22} className="text-muted-foreground" />
+                        <Truck size={22} className="text-muted-foreground" />
                     </div>
-                    <p className="text-sm font-semibold text-foreground mb-1">No items found</p>
+                    <p className="text-sm font-semibold text-foreground mb-1">No suppliers found</p>
                     <p className="text-xs text-muted-foreground">Try adjusting your search</p>
                 </div>
             )}

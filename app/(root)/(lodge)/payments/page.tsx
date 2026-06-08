@@ -1,7 +1,10 @@
+import PaymentsWrapper from "./_components/payments-wrapper";
 
 const PaymentsPage = () => {
     return (
-        <div>PaymentsPage</div>
+        <div>
+            <PaymentsWrapper/>
+        </div>
     )
 }
 export default PaymentsPage

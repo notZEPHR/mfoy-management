@@ -1,6 +1,6 @@
 'use client'
 
-import {Controller, useForm, useWatch} from "react-hook-form";
+import {Controller, useForm} from "react-hook-form";
 import z from "zod";
 import {MemberSchema} from "@/lib/form-schemas";
 import {zodResolver} from "@hookform/resolvers/zod";
@@ -19,8 +19,9 @@ interface MemberFormProps {
 }
 
 const MemberForm = ({ mode, defaultValues }: MemberFormProps) => {
-    const { control, formState: {isSubmitting}, handleSubmit } = useForm<MembersValues>({
+    const { control, formState: {isSubmitting, isValid}, handleSubmit } = useForm<MembersValues>({
         resolver: zodResolver(MemberSchema),
+        mode: "onTouched",
         defaultValues: defaultValues ?? {
             name: "",
             email: "",
@@ -29,13 +30,6 @@ const MemberForm = ({ mode, defaultValues }: MemberFormProps) => {
             image: null
         }
     })
-
-    const name = useWatch({ control, name: "name" })
-    const email = useWatch({ control, name: "email" })
-    const role = useWatch({ control, name: "role" })
-    const status = useWatch({ control, name: "status" })
-
-    const isValid = name && email && role && status
 
     const roles = [
         { label: "Owner", value: "owner" },
@@ -69,7 +63,7 @@ const MemberForm = ({ mode, defaultValues }: MemberFormProps) => {
                                         {...field}
                                         type="text"
                                         id="name"
-                                        className="w-full p-5 rounded-xl border border-border bg-card text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                        className="w-full p-5 rounded-xl border border-border bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
                                         placeholder="Somoye Ligombela"
                                         disabled={isSubmitting}
                                         aria-label="user name"
@@ -98,7 +92,7 @@ const MemberForm = ({ mode, defaultValues }: MemberFormProps) => {
                                         {...field}
                                         type="email"
                                         id="email"
-                                        className="w-full p-5 rounded-xl border border-border bg-card text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                        className="w-full p-5 rounded-xl border border-border bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
                                         placeholder="somoyeligombela@gmail.com"
                                         disabled={isSubmitting}
                                         aria-label="user email"
@@ -133,7 +127,7 @@ const MemberForm = ({ mode, defaultValues }: MemberFormProps) => {
                                             <SelectTrigger
                                                 id="role-trigger"
                                                 aria-invalid={fieldState.invalid}
-                                                className="cursor-pointer w-full p-5 h-13 rounded-xl border border-border bg-card text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                                className="cursor-pointer w-full p-5 h-13 rounded-xl border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
                                             >
                                                 <SelectValue placeholder="Select role"/>
                                             </SelectTrigger>
@@ -171,7 +165,7 @@ const MemberForm = ({ mode, defaultValues }: MemberFormProps) => {
                                             <SelectTrigger
                                                 id="status-trigger"
                                                 aria-invalid={fieldState.invalid}
-                                                className="cursor-pointer w-full p-5 h-13 rounded-xl border border-border bg-card text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                                className="cursor-pointer w-full p-5 h-13 rounded-xl border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
                                             >
                                                 <SelectValue placeholder="Select status"/>
                                             </SelectTrigger>

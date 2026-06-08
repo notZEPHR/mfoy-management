@@ -1,7 +1,7 @@
 
 const Loading = () => {
     return (
-        <div className="bg-red-500">Loading</div>
+        <div>Loading</div>
     )
 }
 export default Loading

@@ -1,5 +1,5 @@
 import {Badge} from "@/components/ui/badge";
-import {Calendar, Clock, Edit2, Mail, Trash2, UserCheck} from "lucide-react";
+import {Calendar, Clock, Edit2, Mail, Phone, Trash2, UserCheck, UserRoundPen} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Image from "next/image";
 import {
@@ -52,13 +52,18 @@ const TeamMemberCard = ({ members }: TeamMemberCardProps) => {
                         <div className="flex-1 min-w-0">
                             <p className="text-sm font-bold text-foreground truncate">{member.name}</p>
                             <p className="text-xs text-[#C4A84C] font-semibold">{member.role}</p>
-                            <Badge className={`mt-1 ${member.status === "active" ? "bg-emerald-500/10 text-emerald-600" : "bg-primary/10 text-primary"}`}>
-                                {member.status === "active" ? <UserCheck size={9} /> : <Clock size={9} />}
-                                {member.status === "active" ? "Active" : "Inactive"}
-                            </Badge>
+                            <p className="text-xs text-muted-foreground truncate">{member.organization}</p>
                         </div>
+                        <Badge className={`mt-1 uppercase text-[11px] ${member.status === "active" ? "bg-emerald-500/10 text-emerald-600" : "bg-amber-500/20 text-amber-600"}`}>
+                            {member.status === "active" ? <UserCheck size={9} /> : <Clock size={9} />}
+                            {member.status === "active" ? "Active" : "On Leave"}
+                        </Badge>
                     </div>
                     <div className="space-y-2 border-t border-border pt-3.5">
+                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                            <Phone size={11} className="shrink-0" />
+                            <span className="truncate">{member.phone}</span>
+                        </div>
                         <div className="flex items-center gap-2 text-xs text-muted-foreground">
                             <Mail size={11} className="shrink-0" />
                             <span className="truncate">{member.email}</span>
@@ -81,17 +86,24 @@ const TeamMemberCard = ({ members }: TeamMemberCardProps) => {
                                 }
                             />
                             <DialogContent>
-                                <DialogHeader>
-                                    <DialogTitle>Add Supplier</DialogTitle>
-                                    <DialogDescription>Add and manage suppliers</DialogDescription>
+                                <DialogHeader className="flex flex-row gap-3 pt-3">
+                                    <div className="w-10 h-10 bg-[#C4A84C]/15 rounded-xl flex items-center justify-center">
+                                        <UserRoundPen size={18} className="text-[#C4A84C]" />
+                                    </div>
+                                    <div className="leading-2">
+                                        <DialogTitle>Edit Member</DialogTitle>
+                                        <DialogDescription>Update team member information</DialogDescription>
+                                    </div>
                                 </DialogHeader>
                                 <MemberForm
                                     mode="edit"
                                     defaultValues={
                                         {
                                             id: member.id,
+                                            organizationId: "",
                                             name: member.name,
-                                            email: member.email,
+                                            email: member.email ?? "",
+                                            phone: member.phone,
                                             role: member.role as Roles,
                                             status: member.status as Status,
                                             image: member.image,

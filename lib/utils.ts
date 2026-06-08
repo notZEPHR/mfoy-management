@@ -98,3 +98,10 @@ export const getAvatarFallback = (name: string) => {
       .map((p) => p[0]?.toUpperCase())
       .join("");
 }
+
+export const roomGradientColor = (status: string) => {
+  if (status === "available") return "#1D9E75";
+  if (status === "occupied")   return "#C4A84C";
+  if (status === "maintenance") return "#D85A30";
+  return "#888780";
+};

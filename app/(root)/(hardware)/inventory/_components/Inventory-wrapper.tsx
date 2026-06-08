@@ -1,8 +1,8 @@
 'use client'
 
 import {useState} from 'react'
-import {INVENTORY_ITEMS} from "@/constants/utils";
-import {Edit2, Package, Plus, Trash2} from "lucide-react";
+import {INVENTORY_FILTERS, INVENTORY_ITEMS} from "@/constants/utils";
+import {Boxes, Edit2, Package, Plus, Trash2} from "lucide-react";
 import {Button} from "@/components/ui/button";
 import {cn} from "@/lib/utils";
 import DataTable from "@/app/(root)/_components/data-table";
@@ -15,9 +15,10 @@ import {
     DialogTrigger,
     DialogDescription, DialogTitle
 } from "@/components/ui/dialog";
-import AddItemForm from "@/app/(root)/(hardware)/inventory/_components/add-item-form";
+import ItemForm from "@/app/(root)/(hardware)/inventory/_components/item-form";
 import InfoCard from "@/app/(root)/_components/info-card";
 import SearchInput from "@/components/search-input";
+import FilterPills from "@/components/filter-pills";
 
 const InventoryWrapper = () => {
     const [search, setSearch] = useState("");
@@ -38,20 +39,7 @@ const InventoryWrapper = () => {
         <div>
             <div className="flex flex-col md:flex-row gap-3 mb-5 items-stretch md:items-center">
                 <SearchInput search={search} setSearch={setSearch} placeholder="Search inventory..." />
-                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 no-scrollbar">
-                    {["all", "in-stock", "low-stock", "out-of-stock"].map((f) => (
-                        <Button
-                            key={f}
-                            onClick={() => setFilter(f)}
-                            className={cn(
-                                "px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors capitalize cursor-pointer whitespace-nowrap",
-                                filter === f ? "bg-[#C4A84C] text-[#1A1815] shadow-sm hover:bg-[#C4A84C]" : "bg-muted text-muted-foreground hover:text-foreground hover:bg-muted"
-                            )}
-                        >
-                            {f === "all" ? "All" : f.replace(/-/g, " ")}
-                        </Button>
-                    ))}
-                </div>
+                <FilterPills filters={INVENTORY_FILTERS} active={filter} onClick={setFilter}/>
                 <Dialog>
                     <DialogTrigger
                         render={
@@ -61,11 +49,16 @@ const InventoryWrapper = () => {
                         }
                     />
                     <DialogContent>
-                        <DialogHeader>
-                            <DialogTitle>Add Item</DialogTitle>
-                            <DialogDescription>Add items to your inventory</DialogDescription>
+                        <DialogHeader className="flex flex-row gap-3 pt-3">
+                            <div className="w-10 h-10 bg-[#C4A84C]/15 rounded-xl flex items-center justify-center">
+                                <Boxes size={18} className="text-[#C4A84C]" />
+                            </div>
+                            <div className="leading-2">
+                                <DialogTitle>Add Item</DialogTitle>
+                                <DialogDescription>Add items to your inventory</DialogDescription>
+                            </div>
                         </DialogHeader>
-                        <AddItemForm />
+                        <ItemForm mode="add"/>
                     </DialogContent>
                 </Dialog>
             </div>
@@ -77,7 +70,7 @@ const InventoryWrapper = () => {
             </div>
 
             <DataTable
-                headers={["Item / SKU", "Category", "Stock", "Reorder at", "Unit Price", "Supplier", "Status", ""]}
+                headers={["Item / SKU", "Category", "Stock", "Buying Price/unit", "Selling Price/unit", "Supplier", "Status", ""]}
                 pagination={
                     filtered.length > 0 && (
                         <Pagination
@@ -106,17 +99,48 @@ const InventoryWrapper = () => {
                         </td>
                         <td className="px-4 py-3.5 text-xs text-muted-foreground">{item.category}</td>
                         <td className="px-4 py-3.5">
-              <span className={cn("text-sm font-bold font-mono", item.stock === 0 ? "text-red-500" : "text-foreground")}>
-                {item.stock}
+              <span className={cn("text-sm font-bold font-mono", item.units === 0 ? "text-red-500" : "text-foreground")}>
+                {item.units}
               </span>
                         </td>
-                        <td className="px-4 py-3.5 text-sm font-bold text-foreground font-mono">${item.price.toFixed(2)}</td>
+                        <td className="px-4 py-3.5 text-sm font-bold text-foreground font-mono">${item.buyingPrice}</td>
+                        <td className="px-4 py-3.5 text-sm font-bold text-foreground font-mono">${item.sellingPrice}</td>
                         <td className="px-4 py-3.5 text-xs text-muted-foreground max-w-37.5 truncate">{item.supplier}</td>
                         <td className="px-4 py-3.5"><StockBadge status={item.status} /></td>
                         <td className="px-4 py-3.5">
                             <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                                <Button className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"><Edit2 size={12} /></Button>
-                                <Button className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-red-500 transition-colors"><Trash2 size={12} /></Button>
+                                <Dialog>
+                                    <DialogTrigger
+                                        render={
+                                            <Button variant="ghost" size="icon-sm" title="Edit" className="dark:hover:bg-foreground/10 cursor-pointer">
+                                                <Edit2 size={12} />
+                                            </Button>
+                                        }
+                                    />
+                                    <DialogContent>
+                                        <DialogHeader>
+                                            <DialogTitle>Add Supplier</DialogTitle>
+                                            <DialogDescription>Add and manage suppliers</DialogDescription>
+                                        </DialogHeader>
+                                        <ItemForm
+                                            mode="edit"
+                                            defaultValues={
+                                                {
+                                                    id: item.id,
+                                                    name: item.name,
+                                                    category: item.category,
+                                                    units: item.units,
+                                                    buyingPrice: item.buyingPrice,
+                                                    sellingPrice: item.sellingPrice,
+                                                    supplier: item.supplier,
+                                                }
+                                            }
+                                        />
+                                    </DialogContent>
+                                </Dialog>
+                                <Button variant="destructive" size="icon-sm" title="Edit" className="cursor-pointer">
+                                    <Trash2 size={12} />
+                                </Button>
                             </div>
                         </td>
                     </tr>

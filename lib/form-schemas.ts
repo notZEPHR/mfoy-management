@@ -38,11 +38,12 @@ export const PasswordResetSchema = z.object({
 });
 
 export const AddItemSchema = z.object({
+    id: z.string().optional(),
     name: z.string().min(2, "Name must be at least 2 characters"),
     category: z.string().min(2, "Category must be at least 2 characters"),
-    units: z.string().min(1, "Units must be at least 1"),
-    buyingPrice: z.number().min(1, "Buying price must be greater than 0"),
-    sellingPrice: z.number().min(1, "Selling price must be greater than 0"),
+    units: z.coerce.number().min(1, "Units must be at least 1"),
+    buyingPrice: z.coerce.number().min(1, "Buying price must be greater than 0"),
+    sellingPrice: z.coerce.number().min(1, "Selling price must be greater than 0"),
     supplier: z.string().min(2, "Supplier must be at least 2 characters"),
 })
 
@@ -72,30 +73,32 @@ export const ImportSchema = z.object({
 export const SalesSchema = z.object({
     id: z.string().optional(),
     product: z.string().min(2, "Product name must be at least 2 characters"),
-    quantity: z.number().min(1, "Quantity must be greater than 0"),
+    quantity: z.coerce.number().min(1, "Quantity must be greater than 0"),
     measurement: z.enum(["kg", "pc", "bgs", "m", "lt"]).or(z.literal("")).refine(val => val !== "", {
         message: "Please select a measurement type",
     }),
-    amount: z.number().min(1, "Amount must be greater than 0"),
+    total: z.coerce.string().optional(),
     date: z.string().min(2, "Date must be at least 2 characters"),
     status: z.enum(["completed", "pending"]).default("completed"),
 })
 
 export const ExpenseSchema = z.object({
     id: z.string().optional(),
-    type: z.enum(["purchase", "expense"]).or(z.literal("")).refine(val => val !== "", {
+    type: z.enum(["purchase", "expense", "salary"]).or(z.literal("")).refine(val => val !== "", {
         message: "Please select expense type",
     }),
     receiver: z.string().min(2, "Receiver name must be at least 2 characters"),
-    amount: z.number().min(1, "Amount must be greater than 0"),
+    amount: z.coerce.number().min(1, "Amount must be greater than 0"),
     date: z.string().min(2, "Date must be at least 2 characters"),
     description: z.string().optional(),
 })
 
 export const MemberSchema = z.object({
     id: z.string().optional(),
+    organizationId: z.string().optional(),
     name: z.string().min(2, "Name must be at least 2 characters"),
     email: z.email("Invalid email address"),
+    phone: z.string().regex(/^0\d{9}$/, "Phone number must start with 0 and contain 10 digits"),
     role: z.enum(["administrator", "manager", "member"]).or(z.literal("")).refine(val => val !== "", {
         message: "Please select user role",
     }),
@@ -127,3 +130,46 @@ export const UpdatePasswordSchema = z.object({
     message: "Passwords do not match",
     path: ["confirmPassword"],
 });
+
+export const BookingSchema = z.object({
+    id: z.string().optional(),
+    name: z.string().min(2, "Name must be at least 2 characters"),
+    phone: z.string().regex(/^0\d{9}$/, "Phone number must start with 0 and contain 10 digits"),
+    from: z.string().min(2, "From must be at least 2 characters"),
+    to: z.string().min(2, "To must be at least 2 characters"),
+    room: z.string().min(2, "Room name must be at least 2 characters"),
+    checkIn: z.string().min(2, "Date must be at least 2 characters"),
+    checkOut: z.string().min(2, "Date must be at least 2 characters"),
+    method: z.enum(["cash", "bank", "mobile"]).or(z.literal("")).refine(val => val !== "", {
+        message: "Please select payment method",
+    }),
+    status: z.enum(["checked-in", "reserved", "checked-out", "cancelled"]).or(z.literal("")).refine(val => val !== "", {
+        message: "Please select booking status",
+    }),
+    amount: z.coerce.string(),
+    nights: z.coerce.string(),
+}).refine((data) => {
+    return new Date(data.checkOut) > new Date(data.checkIn);
+}, {
+    message: "Check-out date must be after check-in date",
+    path: ["checkOut"],
+});
+
+export const MaintenanceSchema = z.object({
+    type: z.enum(["plumbing", "electrical", "hvac", "carpentry", "other"]).or(z.literal("")).refine(val => val !== "", {
+        message: "Please select maintenance type",
+    }),
+    note: z.string().optional(),
+})
+
+export const RoomSchema = z.object({
+    id: z.string().optional(),
+    number: z.string().min(1, "Room must be at least 1 number"),
+    type: z.enum(["single", "self-contained"]).or(z.literal("")).refine(val => val !== "", {
+        message: "Please select room type",
+    }),
+    price: z.coerce.number().min(1, "Price must be greater than 0"),
+    status: z.enum(["available", "occupied", "maintenance"]).or(z.literal("")).refine(val => val !== "", {
+        message: "Please select room status",
+    }),
+})

@@ -57,7 +57,7 @@ const ProfileWrapper = () => {
                             }
                         />
                         <DialogContent>
-                            <DialogHeader className="flex flex-row gap-3">
+                            <DialogHeader className="flex flex-row gap-3 pt-3">
                                 <div className="w-10 h-10 bg-[#C4A84C]/15 rounded-xl flex items-center justify-center">
                                     <Lock size={18} className="text-[#C4A84C]" />
                                 </div>

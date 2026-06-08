@@ -15,19 +15,20 @@ import {Input} from "@/components/ui/input";
 import {Select, SelectTrigger, SelectValue, SelectContent, SelectGroup, SelectItem} from "@/components/ui/select";
 import {Button} from "@/components/ui/button";
 import {Spinner} from "@/components/ui/spinner";
-import {SUPPLIERS} from "@/constants/utils";
+import {SUPPLIERS, TEAM_MEMBERS} from "@/constants/utils";
 import { Textarea } from "@/components/ui/textarea";
 
 type ExpensesValues = z.input<typeof ExpenseSchema>
 
-interface PurchaseFormProps {
+interface ExpenseFormProps {
     mode: "add" | "edit"
     defaultValues?: ExpensesValues
 }
 
-const ExpenseForm = ({ mode, defaultValues }: PurchaseFormProps) => {
-    const { control, formState: {isSubmitting}, handleSubmit } = useForm<ExpensesValues>({
+const ExpenseForm = ({ mode, defaultValues }: ExpenseFormProps) => {
+    const { control, formState: {isSubmitting, isValid}, handleSubmit } = useForm<ExpensesValues>({
         resolver: zodResolver(ExpenseSchema),
+        mode: "onTouched",
         defaultValues: defaultValues ?? {
             type: "",
             receiver: "",
@@ -38,13 +39,13 @@ const ExpenseForm = ({ mode, defaultValues }: PurchaseFormProps) => {
     })
 
     const type = useWatch({ control, name: "type" })
-    const receiver = useWatch({ control, name: "receiver" })
-    const amount = useWatch({ control, name: "amount" })
-    const date = useWatch({ control, name: "date" })
-
-    const isValid = type && receiver && amount && date && date
 
     const suppliers = SUPPLIERS.map((item) => ({
+        label: item.name,
+        value: item.id,
+    }))
+
+    const staff = TEAM_MEMBERS.map((item) => ({
         label: item.name,
         value: item.id,
     }))
@@ -85,7 +86,7 @@ const ExpenseForm = ({ mode, defaultValues }: PurchaseFormProps) => {
                                             <SelectTrigger
                                                 id="type-trigger"
                                                 aria-invalid={fieldState.invalid}
-                                                className="cursor-pointer w-full p-5 h-13 rounded-xl border border-border bg-card text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                                className="cursor-pointer w-full p-5 h-13 rounded-xl border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
                                             >
                                                 <SelectValue placeholder="Select type"/>
                                             </SelectTrigger>
@@ -125,7 +126,7 @@ const ExpenseForm = ({ mode, defaultValues }: PurchaseFormProps) => {
                                                 <SelectTrigger
                                                     id="receiver-trigger"
                                                     aria-invalid={fieldState.invalid}
-                                                    className="cursor-pointer w-full p-5 h-13 rounded-xl border border-border bg-card text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                                    className="cursor-pointer w-full p-5 h-13 rounded-xl border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
                                                 >
                                                     <SelectValue placeholder="Select supplier"/>
                                                 </SelectTrigger>
@@ -137,13 +138,36 @@ const ExpenseForm = ({ mode, defaultValues }: PurchaseFormProps) => {
                                                     </SelectGroup>
                                                 </SelectContent>
                                             </Select>
+                                            ) : type === "salary" ? (
+                                                <Select
+                                                    items={staff}
+                                                    name="receiver"
+                                                    value={field.value}
+                                                    onValueChange={field.onChange}
+                                                    disabled={isSubmitting}
+                                                >
+                                                    <SelectTrigger
+                                                        id="receiver-trigger"
+                                                        aria-invalid={fieldState.invalid}
+                                                        className="cursor-pointer w-full p-5 h-13 rounded-xl border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                                    >
+                                                        <SelectValue placeholder="Select supplier"/>
+                                                    </SelectTrigger>
+                                                    <SelectContent alignItemWithTrigger={false}>
+                                                        <SelectGroup>
+                                                            {staff.map((item) => (
+                                                                <SelectItem key={item.value} value={item.value} className="cursor-pointer">{item.label}</SelectItem>
+                                                            ))}
+                                                        </SelectGroup>
+                                                    </SelectContent>
+                                                </Select>
                                             ) : (
                                             <Input
                                                 noRing
                                                 {...field}
                                                 type="text"
                                                 id="receiver"
-                                                className="w-full p-5 rounded-xl border border-border bg-card text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                                className="w-full p-5 rounded-xl border border-border bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
                                                 placeholder="Enter receiver name"
                                                 disabled={isSubmitting}
                                                 aria-label="receiver"
@@ -174,8 +198,10 @@ const ExpenseForm = ({ mode, defaultValues }: PurchaseFormProps) => {
                                             noRing
                                             {...field}
                                             type="number"
+                                            value={(field.value as number) ?? ""}
+                                            onChange={(e) => field.onChange(Number(e.target.value))}
                                             id="amount"
-                                            className="w-full p-5 rounded-xl border border-border bg-card text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                            className="w-full p-5 rounded-xl border border-border bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
                                             placeholder="10000"
                                             disabled={isSubmitting}
                                             aria-label="amount"
@@ -204,7 +230,7 @@ const ExpenseForm = ({ mode, defaultValues }: PurchaseFormProps) => {
                                             {...field}
                                             type="date"
                                             id="date"
-                                            className="w-full p-5 rounded-xl border border-border bg-card text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                            className="w-full p-5 rounded-xl border border-border bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
                                             placeholder="select date"
                                             disabled={isSubmitting}
                                             aria-label="date"
@@ -227,13 +253,13 @@ const ExpenseForm = ({ mode, defaultValues }: PurchaseFormProps) => {
                                         htmlFor="description"
                                         className="text-xs font-semibold text-foreground mb-1.5 block uppercase tracking-wider"
                                     >
-                                        Description
+                                        Description <span className="italic text-muted-foreground/90 font-medium lowercase">(Optional)</span>
                                     </FieldLabel>
                                     <Textarea
                                         value={field.value ?? ""}
                                         onChange={field.onChange}
-                                        placeholder="Optional"
-                                        className="min-h-30 border-border"
+                                        placeholder="Describe the expense"
+                                        className="min-h-30 border-border bg-background"
                                         aria-label="description"
                                         aria-invalid={fieldState.invalid}
                                         aria-describedby={
