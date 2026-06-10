@@ -13,6 +13,7 @@ const NotificationDialog = () => {
             <PopoverTrigger
                 render={
                     <Button
+                        title="notifications"
                         variant="outline"
                         className="relative p-2 rounded-lg bg-background hover:bg-muted transition-colors cursor-pointer"
                     >

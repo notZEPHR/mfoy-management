@@ -9,12 +9,15 @@ import {
     CategoryData,
     Inventory,
     Notification,
-    Organization,
     RevenueExpenseData,
     Supplier,
     SaleTransaction, ExpenseTransaction, Member, NotificationSetting, Room, Booking, Payment
 } from "@/types/utils";
 import React from "react";
+import { organization } from "@/drizzle/schema"
+import { InferSelectModel } from "drizzle-orm"
+
+export type Organization = InferSelectModel<typeof organization>
 
 export const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 
@@ -83,10 +86,10 @@ export const VIEW_META: Record<string, string> = {
 };
 
 export const ORGANIZATIONS: Organization[] = [
-    { id: "org_1", name: "Pinnacle Hardware Co.", type: "hardware", plan: "Enterprise", avatar: "PH" },
-    { id: "org_2", name: "Verdant Lodge & Spa", type: "lodge", plan: "Professional", avatar: "VL" },
-    { id: "org_3", name: "Summit Supply Depot", type: "hardware", plan: "Growth", avatar: "SS" },
-    { id: "org_4", name: "The Amber Retreat", type: "lodge", plan: "Professional", avatar: "AR" },
+    { id: "org_1", name: "Pinnacle Hardware Co.", slug: "pinnacle-hardware-co", type: "hardware", createdAt: new Date("2026-06-08 22:38:34.713"), logo: null, metadata: null },
+    { id: "org_2", name: "Verdant Lodge & Spa", slug: "verdant-lodge-&-spa", type: "lodge", createdAt: new Date("2026-06-08 22:38:34.713"), logo: null, metadata: null },
+    { id: "org_3", name: "Summit Supply Depot", slug: "summit-supply-depot", type: "hardware", createdAt: new Date("2026-06-08 22:38:34.713"), logo: null, metadata: null },
+    { id: "org_4", name: "The Amber Retreat", slug: "the-amber-retreat", type: "lodge", createdAt: new Date("2026-06-08 22:38:34.713"), logo: null, metadata: null },
 ];
 
 export const NOTIFICATIONS: Notification[] = [

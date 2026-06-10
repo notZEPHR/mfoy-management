@@ -1,6 +1,9 @@
 import StatCard from "@/app/(root)/_components/stat-card";
 import {getStats} from "@/constants/utils";
-import {Organization} from "@/types/utils";
+import { organization } from "@/drizzle/schema"
+import { InferSelectModel } from "drizzle-orm"
+
+export type Organization = InferSelectModel<typeof organization>
 
 const StatsCardWrapper = ({ org }: { org: Organization }) => {
     const stats = getStats(org.type)

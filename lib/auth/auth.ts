@@ -1,0 +1,70 @@
+import {betterAuth, User} from "better-auth";
+import {drizzleAdapter} from "better-auth/adapters/drizzle";
+import {db} from "@/drizzle";
+import {organization} from "better-auth/plugins"
+import {sendEmailVerification} from "@/lib/emails/send-email-verification";
+import {sendPasswordResetEmail} from "@/lib/emails/send-password-reset";
+import {sendPasswordChangedEmail} from "@/lib/emails/send-password-changed-email";
+// import {sendWelcomeEmail} from "@/lib/emails/welcome-email";
+
+export const auth = betterAuth({
+    appName: "Babanse Management",
+    emailAndPassword: {
+        enabled: true,
+        requireEmailVerification: true,
+        revokeSessionsOnPasswordReset: true,
+        sendResetPassword: async ({user, url}) => {
+            await sendPasswordResetEmail({user, url})
+        },
+        onPasswordReset: async ({user}) => {
+            await sendPasswordChangedEmail({user})
+        }
+    },
+    emailVerification: {
+        autoSignInAfterVerification: true,
+        sendOnSignUp: true,
+        sendVerificationEmail: async ({user, url}: { user: User, url: string}) => {
+            await sendEmailVerification({user, url})
+        },
+        // afterEmailVerification: async (user: User) => {
+        //     await sendWelcomeEmail({ user })
+        // }
+    },
+    session: {
+        expiresIn: 30 * 60,
+        updateAge: 5 * 60,
+        cookieCache: {
+            enabled: true,
+            maxAge: 60,
+        }
+    },
+    user: {
+        additionalFields: {
+            phone: {
+                type: "string",
+                required: false,
+            }
+        },
+        deleteUser: {
+            enabled: true,
+        }
+    },
+    database: drizzleAdapter(db, {
+        provider: "pg"
+    }),
+    plugins: [
+        organization({
+            schema: {
+                organization: {
+                    additionalFields: {
+                        type: {
+                            type: "string",
+                            input: true,
+                            required: true
+                        }
+                    }
+                }
+            }
+        })
+    ],
+});

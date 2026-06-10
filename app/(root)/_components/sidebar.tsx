@@ -5,13 +5,14 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {ChevronLeft, ChevronRight, Layers} from "lucide-react";
 import Image from "next/image";
-import {ORGANIZATIONS} from "@/constants/utils";
 import OrganizationSwitcher from "@/app/(root)/_components/organization-switcher";
 import {useOrgStore} from "@/lib/store/organization-store";
 import Link from "next/link";
 import {getSidebarData} from "@/lib/sidebar-data";
 import {Route} from "next";
 import {useRouter} from "next/navigation";
+import { Skeleton } from "@/components/ui/skeleton";
+import {useOrg} from "@/lib/context/org-context";
 
 interface SidebarProps {
     activeView: string;
@@ -22,7 +23,7 @@ interface SidebarProps {
 }
 const Sidebar = ({ activeView, collapsed, onToggle, mobileOpen, onCloseMobile }: SidebarProps) => {
     const {push} = useRouter()
-    const currentOrg = useOrgStore((state) => state.activeOrganization);
+    const {activeOrganization, isOrgLoading} = useOrg()
     const setActiveView = useOrgStore((state) => state.setActiveView)
     const navItem = (item: { id: string; label: string; icon: React.ElementType; url: Route }) => {
         const Icon = item.icon;
@@ -51,7 +52,7 @@ const Sidebar = ({ activeView, collapsed, onToggle, mobileOpen, onCloseMobile }:
         );
     };
 
-    const data = getSidebarData(currentOrg.type)
+    const data = isOrgLoading ? [] : getSidebarData(activeOrganization?.type as "hardware" | "lodge" ?? "hardware" )
 
     return (
         <>
@@ -90,16 +91,18 @@ const Sidebar = ({ activeView, collapsed, onToggle, mobileOpen, onCloseMobile }:
                 </div>
 
                 <div className="px-2 py-3 border-b border-sidebar-border">
-                    <OrganizationSwitcher
-                        currentOrg={currentOrg}
-                        organizations={ORGANIZATIONS}
-                        collapsed={collapsed}
-                        onOrganizationChange={() => {
-                            if (mobileOpen && onCloseMobile) {
-                                onCloseMobile();
-                            }
-                        }}
-                    />
+                    {isOrgLoading ? (
+                        <Skeleton className="h-3 w-6" />
+                    ) : (
+                        <OrganizationSwitcher
+                            collapsed={collapsed}
+                            onOrganizationChange={() => {
+                                if (mobileOpen && onCloseMobile) {
+                                    onCloseMobile();
+                                }
+                            }}
+                        />
+                    )}
                 </div>
 
                 <div className="flex-1 overflow-y-auto py-3 px-2">

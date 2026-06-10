@@ -1,5 +1,3 @@
-type OrgType = 'hardware' | 'lodge'
-
 export type Status = 'active' | 'inactive'
 
 export type SaleStatus = 'completed' | 'pending'
@@ -23,14 +21,6 @@ export type BookingStatus = "checked-in" | "reserved" | "checked-out" | "cancell
 export type RoomType = "single" | "self-contained"
 
 export type PaymentMethod = "cash" | "mobile" | "bank"
-
-export type Organization = {
-    id: string;
-    name: string;
-    type: OrgType;
-    plan: string;
-    avatar: string;
-}
 
 export type Notification = {
     id: string;

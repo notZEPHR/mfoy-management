@@ -1,32 +1,47 @@
 'use client'
 
 import { useState } from "react";
-import {CheckCircle, Layers, Lock} from "lucide-react";
+import {Layers, Lock} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import {FieldGroup, FieldSet, Field, FieldError} from "@/components/ui/field";
+import {FieldGroup, FieldSet, Field, FieldError, FieldLabel} from "@/components/ui/field";
 import {Controller, useForm} from "react-hook-form";
 import {Input} from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import {ForgotPasswordSchema} from "@/lib/form-schemas";
 import {zodResolver} from "@hookform/resolvers/zod";
 import z from "zod";
+import {useAuth} from "@/lib/context/auth-context";
+import { toast } from "sonner";
+import EmailResend from "@/app/(auth)/_components/email-resend";
 
 type ForgotPasswordValues = z.input<typeof ForgotPasswordSchema>;
 
 const ForgotPasswordForm = () => {
     const [sent, setSent] = useState(false);
+    const {requestPasswordReset} = useAuth()
 
-    const {control, handleSubmit, formState} = useForm<ForgotPasswordValues>({
+    const {control, handleSubmit, formState, getValues} = useForm<ForgotPasswordValues>({
         resolver: zodResolver(ForgotPasswordSchema),
         mode: "onTouched",
         defaultValues: {email: ""}
     })
 
-    const {isSubmitting} = formState;
+    const {isSubmitting, isValid} = formState;
 
-    const onSubmit = async () => {
-        setSent(true)
+    const onSubmit = async (value: ForgotPasswordValues) => {
+        await requestPasswordReset({
+            email: value.email,
+            redirectTo: "/password-reset"
+        }, {
+            onError: (error) => {
+                toast.error(error.error.message || "Error sending password reset email")
+                console.error("Error sending password reset email:", error)
+            },
+            onSuccess: () => {
+                setSent(true)
+            }
+        })
     }
     return (
         <div className="min-h-screen flex items-center justify-center bg-background px-4">
@@ -39,14 +54,11 @@ const ForgotPasswordForm = () => {
                 </div>
                 <div className="bg-card border border-border rounded-2xl p-8 shadow-xl">
                     {sent ? (
-                        <div className="text-center">
-                            <div className="w-14 h-14 bg-emerald-500/10 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                                <CheckCircle size={26} className="text-emerald-500" />
-                            </div>
-                            <h2 className="text-lg font-bold text-foreground mb-2">Check your inbox</h2>
-                            <p className="text-sm text-muted-foreground mb-6">We&#39;ve sent a password reset link to your email address.</p>
-                            <Link href="/sign-in" className="text-sm text-[#C4A84C] hover:text-[#8B7235] font-semibold transition-colors">← Back to sign in</Link>
-                        </div>
+                        <EmailResend
+                            type="forgot-password"
+                            text="We&#39;ve sent a password reset link to your email address."
+                            email={getValues("email")}
+                        />
                     ) : (
                         <form onSubmit={handleSubmit(onSubmit)}>
                             <div className="flex flex-row gap-3">
@@ -66,6 +78,12 @@ const ForgotPasswordForm = () => {
                                             control={control}
                                             render={({ field, fieldState }) => (
                                                 <Field data-invalid={fieldState.invalid}>
+                                                    <FieldLabel
+                                                        htmlFor="email"
+                                                        className="text-xs font-semibold text-foreground uppercase tracking-wider"
+                                                    >
+                                                        Email
+                                                    </FieldLabel>
                                                     <Input
                                                         {...field}
                                                         type="email"
@@ -93,8 +111,8 @@ const ForgotPasswordForm = () => {
                                 </FieldGroup>
                                 <Field>
                                     <Button
-                                        onClick={onSubmit}
-                                        disabled={isSubmitting}
+                                        type="submit"
+                                        disabled={isSubmitting || !isValid}
                                         className="w-full py-3 bg-[#C4A84C] hover:bg-[#B89840] text-[#1A1815] font-bold rounded-xl text-sm transition-colors cursor-pointer"
                                     >
                                         {isSubmitting ? (

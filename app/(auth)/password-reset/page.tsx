@@ -1,9 +1,15 @@
+import { redirect } from "next/navigation";
 import PasswordResetForm from "./_components/password-reset-form";
 
-const ForgotPassword = () => {
+const PasswordReset = async (props: PageProps<"/password-reset">) => {
+    const params = await props.searchParams;
+    const token = params.token as string
 
+    if (!token) {
+        redirect("/forgot-password")
+    }
     return (
-        <PasswordResetForm/>
+        <PasswordResetForm token={token}/>
     );
 }
-export default ForgotPassword
+export default PasswordReset
