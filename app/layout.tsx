@@ -4,6 +4,7 @@ import "./globals.css";
 import {Toaster} from "sonner";
 import {ThemeProvider} from "@/components/providers/theme-provider";
 import { cn } from "@/lib/utils";
+import {AuthProvider} from "@/lib/context/auth-context";
 
 const inter = Inter({
   subsets:['latin'],
@@ -33,19 +34,20 @@ export const metadata: Metadata = {
 
 export default function RootLayout(props: LayoutProps<"/">) {
   return (
-    <html lang="en" suppressHydrationWarning className={cn("font-sans", inter.variable)}>
-      <body className={`${geistSans.variable} ${geistMono.variable} ${bebasNeue.variable} antialiased`}>
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="light"
-          enableSystem={false}
-          disableTransitionOnChange
-        >
-          {props.children}
-          <Toaster position="top-right" duration={1500}/>
-        </ThemeProvider>
-
-      </body>
-    </html>
+      <AuthProvider>
+        <html lang="en" suppressHydrationWarning className={cn("font-sans", inter.variable)}>
+          <body className={`${geistSans.variable} ${geistMono.variable} ${bebasNeue.variable} antialiased`}>
+            <ThemeProvider
+              attribute="class"
+              defaultTheme="light"
+              enableSystem={false}
+              disableTransitionOnChange
+            >
+              {props.children}
+              <Toaster position="top-right" duration={1500}/>
+            </ThemeProvider>
+          </body>
+        </html>
+      </AuthProvider>
   );
 }

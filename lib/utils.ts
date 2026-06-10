@@ -99,6 +99,14 @@ export const getAvatarFallback = (name: string) => {
       .join("");
 }
 
+export const getOrgAvatar = (name: string): string => {
+  return name
+      .split(" ")
+      .slice(0, 2)
+      .map(word => word[0]?.toUpperCase() ?? "")
+      .join("")
+}
+
 export const roomGradientColor = (status: string) => {
   if (status === "available") return "#1D9E75";
   if (status === "occupied")   return "#C4A84C";

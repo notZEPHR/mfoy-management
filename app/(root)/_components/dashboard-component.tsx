@@ -1,6 +1,5 @@
 'use client'
 
-import {useOrgStore} from "@/lib/store/organization-store";
 import ProfitChart from "./profit-chart";
 import SalesCategories from "./sales-categories";
 import OccupancyChart from "./occupancy-chart";
@@ -9,12 +8,13 @@ import LowStockCard from "./low-stock-card";
 import BookingCard from "./booking-card";
 import StatCard from "./stat-card";
 import {getStats} from "@/constants/utils";
+import {useOrg} from "@/lib/context/org-context";
 
 const DashboardComponent = () => {
-    const org = useOrgStore((state) => state.activeOrganization)
-    if (!org) return null;
-    const stats = getStats(org.type)
-    const isHardware = org.type === "hardware"
+    const {activeOrganization, isOrgLoading} = useOrg()
+    if (!activeOrganization || isOrgLoading) return (<div className="h-96 flex items-center justify-center">Loading...</div>);
+    const stats = getStats(activeOrganization.type)
+    const isHardware = activeOrganization.type === "hardware"
 
 
     return (
@@ -23,7 +23,7 @@ const DashboardComponent = () => {
                 {stats?.map((s) => <StatCard key={s.title} {...s} />)}
             </div>
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                <ProfitChart orgType={org.type} />
+                <ProfitChart orgType={activeOrganization.type} />
                 <div className="bg-card border border-border rounded-xl p-5">
                     {isHardware ? (
                         <SalesCategories />

@@ -5,6 +5,7 @@ import ThemeToggle from "@/components/theme-toggle";
 import NotificationDialog from "@/components/notification-dialog";
 import {Button} from "@/components/ui/button";
 import {cn} from "@/lib/utils";
+import SignOutButton from "@/app/(root)/_components/sign-out-button";
 
 interface PageHeaderProps {
     title: string;
@@ -41,6 +42,7 @@ const PageHeader = ({ title, sidebarCollapsed, onMenuClick }: PageHeaderProps) =
                 </div>
                 <NotificationDialog/>
                 <ThemeToggle/>
+                <SignOutButton/>
             </div>
         </header>
     );
