@@ -5,6 +5,8 @@ import {organization} from "better-auth/plugins"
 import {sendEmailVerification} from "@/lib/emails/send-email-verification";
 import {sendPasswordResetEmail} from "@/lib/emails/send-password-reset";
 import {sendPasswordChangedEmail} from "@/lib/emails/send-password-changed-email";
+import {member} from "@/drizzle/schema/auth-schema";
+import {desc, eq } from "drizzle-orm";
 // import {sendWelcomeEmail} from "@/lib/emails/welcome-email";
 
 export const auth = betterAuth({
@@ -52,6 +54,23 @@ export const auth = betterAuth({
     database: drizzleAdapter(db, {
         provider: "pg"
     }),
+    databaseHooks: {
+        session: {
+            create: {
+                before: async userSession => {
+                    const membership = await db.query.member.findFirst({
+                        where: eq(member.userId, userSession.userId),
+                        orderBy: desc(member.createdAt),
+                        columns: {organizationId: true}
+                    })
+
+                    return {
+                        data: {...userSession, activeOrganizationId: membership?.organizationId},
+                    }
+                }
+            }
+        }
+    },
     plugins: [
         organization({
             schema: {

@@ -22,7 +22,7 @@ interface BookingFormProps {
 const BookingForm = ({ mode, defaultValues }: BookingFormProps) => {
     const { control, formState: {isSubmitting, isValid}, handleSubmit, setValue } = useForm<BookingValues>({
         resolver: zodResolver(BookingSchema),
-        mode: "onTouched",
+        mode: "onBlur",
         defaultValues: defaultValues ?? {
             name: "",
             phone: "",

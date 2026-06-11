@@ -1,6 +1,6 @@
 'use client'
 
-import UserUpdateForm from "@/app/(root)/(workspace)/profile/_components/user-update-form";
+import UserUpdateForm from "./user-update-form";
 import { Button } from "@/components/ui/button";
 import {ChevronRight, Smartphone , Lock, Key} from "lucide-react";
 import {
@@ -11,7 +11,7 @@ import {
     DialogTitle,
     DialogTrigger
 } from "@/components/ui/dialog";
-import UpdatePasswordForm from "@/app/(root)/(workspace)/profile/_components/update-password-form";
+import UpdatePasswordForm from "./update-password-form";
 
 const ProfileWrapper = () => {
     const defaultValues = {

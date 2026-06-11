@@ -2,6 +2,7 @@ import {cn} from "@/lib/utils";
 import {Button} from "@/components/ui/button";
 
 interface FilterPillProps {
+    type?: string;
     filters: {label: string, value: string}[];
     active: string;
     onClick: (filter: string) => void;

@@ -1,8 +1,8 @@
 'use client'
 
-import Charts from "@/app/(root)/(workspace)/reports/_components/charts";
+import Charts from "./charts";
 import {REVENUE_DATA} from "@/constants/utils";
-import DownloadReportWrapper from "@/app/(root)/(workspace)/reports/_components/download-report-wrapper";
+import DownloadReportWrapper from "./download-report-wrapper";
 
 const ReportsWrapper = () => {
     return (

@@ -9,13 +9,20 @@ import BookingCard from "./booking-card";
 import StatCard from "./stat-card";
 import {getStats} from "@/constants/utils";
 import {useOrg} from "@/lib/context/org-context";
+import {DashboardSkeleton} from "@/components/global-skeletons";
 
 const DashboardComponent = () => {
-    const {activeOrganization, isOrgLoading} = useOrg()
-    if (!activeOrganization || isOrgLoading) return (<div className="h-96 flex items-center justify-center">Loading...</div>);
+    const {activeOrganization, isOrgLoading, isOrgSwitching} = useOrg()
+    // const isLoading = useOrgStore((state) => state.isLoading)
+
+    if (isOrgLoading || isOrgSwitching) {
+        return (
+            <DashboardSkeleton/>
+        )
+    }
+    if (!activeOrganization) return (<div className="h-96 flex items-center justify-center">No organization found</div>);
     const stats = getStats(activeOrganization.type)
     const isHardware = activeOrganization.type === "hardware"
-
 
     return (
         <div className="space-y-5">

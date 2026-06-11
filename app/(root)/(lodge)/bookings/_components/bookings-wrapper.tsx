@@ -61,10 +61,11 @@ const BookingsWrapper = () => {
     const totalPages = Math.ceil(filtered.length / pageSize);
     const paginatedItems = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
+
     return (
         <div>
             <div className="flex items-center gap-3 mb-5 flex-wrap">
-                <SearchInput search={search} setSearch={setSearch} placeholder="Search guest, room, or booking reference"/>
+                <SearchInput search={search} setSearch={setSearch} placeholder="Search guest or room"/>
                 <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 no-scrollbar">
                     <FilterButton value={months} onChange={handleMonthChange} />
                     <Dialog>

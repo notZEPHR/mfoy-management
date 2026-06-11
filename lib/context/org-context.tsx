@@ -1,15 +1,18 @@
 "use client"
 
-import { createContext, useContext, ReactNode } from "react"
+import { createContext, useContext, ReactNode, useEffect, useState } from "react"
 import { authClient } from "@/lib/auth/auth-client"
 
 type Organization = typeof authClient.$Infer.Organization
 
 interface OrgContextType {
     isOrgLoading: boolean
+    isOrgSwitching: boolean
     activeOrganization: Organization | null
     organizations: Organization[]
+    role: string | undefined
     setActiveOrganization: typeof authClient.organization.setActive
+    setOrgSwitching: (val: boolean) => void
 }
 
 const OrgContext = createContext<OrgContextType | null>(null)
@@ -17,14 +20,23 @@ const OrgContext = createContext<OrgContextType | null>(null)
 export const OrgProvider = ({ children }: { children: ReactNode }) => {
     const { data: organizations } = authClient.useListOrganizations()
     const { data: activeOrganization, isPending: isOrgLoading } = authClient.useActiveOrganization()
+    const [isOrgSwitching, setOrgSwitching] = useState(false)
+    const { data: userRole } = authClient.useActiveMemberRole()
+    const role = userRole?.role
 
+    useEffect(() => {
+        setOrgSwitching(false)
+    }, [activeOrganization?.id])
 
     return (
         <OrgContext.Provider value={{
             isOrgLoading,
+            isOrgSwitching,
             activeOrganization,
             organizations: organizations ?? [],
+            role,
             setActiveOrganization: authClient.organization.setActive,
+            setOrgSwitching,
         }}>
             {children}
         </OrgContext.Provider>

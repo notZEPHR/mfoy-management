@@ -13,6 +13,7 @@ import {Route} from "next";
 import {useRouter} from "next/navigation";
 import { Skeleton } from "@/components/ui/skeleton";
 import {useOrg} from "@/lib/context/org-context";
+import {useAuth} from "@/lib/context/auth-context";
 
 interface SidebarProps {
     activeView: string;
@@ -22,8 +23,13 @@ interface SidebarProps {
     onCloseMobile?: () => void;
 }
 const Sidebar = ({ activeView, collapsed, onToggle, mobileOpen, onCloseMobile }: SidebarProps) => {
+    const {session, isPending} = useAuth()
+    const {isOrgSwitching} = useOrg()
+    const name = session?.user?.name
+    // const image = session?.user?.image
+
+    const {activeOrganization, isOrgLoading, role: userRole} = useOrg()
     const {push} = useRouter()
-    const {activeOrganization, isOrgLoading} = useOrg()
     const setActiveView = useOrgStore((state) => state.setActiveView)
     const navItem = (item: { id: string; label: string; icon: React.ElementType; url: Route }) => {
         const Icon = item.icon;
@@ -39,6 +45,7 @@ const Sidebar = ({ activeView, collapsed, onToggle, mobileOpen, onCloseMobile }:
                 title={collapsed ? item.label : undefined}
                 className={cn(
                     "w-full flex items-center justify-start gap-2.5 px-2.5 py-2 rounded-lg text-left transition-all text-sm bg-sidebar cursor-pointer",
+                    collapsed && "justify-center",
                     active
                         ? "bg-[#C4A84C]/12 text-[#8B7235] font-semibold hover:bg-[#C4A84C]/12"
                         : "text-sidebar-foreground/60 hover:bg-sidebar-accent hover:text-sidebar-foreground font-medium"
@@ -52,7 +59,7 @@ const Sidebar = ({ activeView, collapsed, onToggle, mobileOpen, onCloseMobile }:
         );
     };
 
-    const data = isOrgLoading ? [] : getSidebarData(activeOrganization?.type as "hardware" | "lodge" ?? "hardware" )
+    const data = getSidebarData(activeOrganization?.type as "hardware" | "lodge" ?? "hardware" )
 
     return (
         <>
@@ -91,8 +98,8 @@ const Sidebar = ({ activeView, collapsed, onToggle, mobileOpen, onCloseMobile }:
                 </div>
 
                 <div className="px-2 py-3 border-b border-sidebar-border">
-                    {isOrgLoading ? (
-                        <Skeleton className="h-3 w-6" />
+                    {(isOrgLoading || isOrgSwitching) ? (
+                        <Skeleton className="h-10 w-full" />
                     ) : (
                         <OrganizationSwitcher
                             collapsed={collapsed}
@@ -106,22 +113,34 @@ const Sidebar = ({ activeView, collapsed, onToggle, mobileOpen, onCloseMobile }:
                 </div>
 
                 <div className="flex-1 overflow-y-auto py-3 px-2">
-                    {data.map((group) => (
-                        <React.Fragment key={group.title}>
-                            <p className={cn(
-                                "text-[9px] text-muted-foreground uppercase tracking-widest px-2.5 pb-2 font-bold",
-                                collapsed && "lg:hidden"
-                            )}>
-                                {group.title}
-                            </p>
-                            <div className={cn("space-y-0.5", data.indexOf(group) !== data.length - 1 && "mb-4")}>
-                                {group.items.map(navItem)}
-                            </div>
-                            {data.indexOf(group) !== data.length - 1 && (
-                                <div className="border-t border-sidebar-border mb-4" />
-                            )}
-                        </React.Fragment>
-                    ))}
+                    {(isPending || isOrgLoading || isOrgSwitching) ? (
+                        <div className="space-y-3 px-1">
+                            {Array.from({ length: 5 }).map((_, i) => (
+                                <Skeleton key={i} className="h-8 w-full rounded-lg" />
+                            ))}
+                            <div className="border-t border-sidebar-border mb-4" />
+                            {Array.from({ length: 5 }).map((_, i) => (
+                                <Skeleton key={i} className="h-8 w-full rounded-lg" />
+                            ))}
+                        </div>
+                    ) : (
+                        data.map((group) => (
+                            <React.Fragment key={group.title}>
+                                <p className={cn(
+                                    "text-[9px] text-muted-foreground uppercase tracking-widest px-2.5 pb-2 font-bold",
+                                    collapsed && "lg:hidden"
+                                )}>
+                                    {group.title}
+                                </p>
+                                <div className={cn("space-y-0.5", data.indexOf(group) !== data.length - 1 && "mb-4")}>
+                                    {group.items.map(navItem)}
+                                </div>
+                                {data.indexOf(group) !== data.length - 1 && (
+                                    <div className="border-t border-sidebar-border mb-4" />
+                                )}
+                            </React.Fragment>
+                        ))
+                    )}
                 </div>
 
                 <div className="px-2 py-3 border-t border-sidebar-border space-y-0.5">
@@ -136,17 +155,29 @@ const Sidebar = ({ activeView, collapsed, onToggle, mobileOpen, onCloseMobile }:
                             collapsed ? "lg:justify-center lg:py-5" : "p-6"
                         )}
                     >
-                        <Image
-                            src="/images/aisha-mwenda.png"
-                            alt="User"
-                            className="w-6 h-6 rounded-full shrink-0 bg-muted object-cover"
-                            width={50}
-                            height={50}
-                        />
-                        <div className={cn("flex-1 text-left min-w-0", collapsed && "lg:hidden")}>
-                            <p className="text-xs font-semibold text-sidebar-foreground truncate">Aisha Mwenda</p>
-                            <p className="text-[10px] text-muted-foreground">Administrator</p>
-                        </div>
+                        {(isPending || isOrgLoading) ? (
+                            <div className="flex items-center gap-2.5">
+                                <Skeleton className="h-8 w-8 rounded-full shrink-0" />
+                                <div className={cn("flex-1 space-y-1", collapsed && "lg:hidden")}>
+                                    <Skeleton className="h-3.5 w-30" />
+                                    <Skeleton className="h-3 w-20" />
+                                </div>
+                            </div>
+                        ) : (
+                            <>
+                                <Image
+                                    src="/images/aisha-mwenda.png"
+                                    alt="User"
+                                    className="w-6 h-6 rounded-full shrink-0 bg-muted object-cover"
+                                    width={50}
+                                    height={50}
+                                />
+                                <div className={cn("flex-1 text-left min-w-0", collapsed && "lg:hidden")}>
+                                    <p className="text-xs font-semibold text-sidebar-foreground truncate">{name}</p>
+                                    <p className="text-[10px] text-muted-foreground">{userRole}</p>
+                                </div>
+                            </>
+                        )}
                     </Button>
                     {collapsed && (
                         <Button onClick={onToggle} className="hidden lg:flex w-full items-center justify-center py-2 rounded-lg text-muted-foreground bg-sidebar hover:bg-sidebar-accent transition-colors">

@@ -21,7 +21,7 @@ const LowStockCard = () => {
                         </div>
                         <div className="flex-1 min-w-0">
                             <p className="text-xs font-semibold text-foreground truncate">{item.name}</p>
-                            <p className="text-[10px] text-muted-foreground">{item.stock} left · reorder at {item.reorder}</p>
+                            <p className="text-[10px] text-muted-foreground">{item.units} left</p>
                         </div>
                         <StockBadge status={item.status} />
                     </div>

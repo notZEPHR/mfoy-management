@@ -1,6 +1,6 @@
 'use client'
 
-import {Menu, Search} from "lucide-react";
+import {Menu} from "lucide-react";
 import ThemeToggle from "@/components/theme-toggle";
 import NotificationDialog from "@/components/notification-dialog";
 import {Button} from "@/components/ui/button";
@@ -26,7 +26,7 @@ const PageHeader = ({ title, sidebarCollapsed, onMenuClick }: PageHeaderProps) =
                 variant="ghost"
                 size="icon"
                 onClick={onMenuClick}
-                className="lg:hidden -ml-1 h-9 w-9 text-muted-foreground"
+                className="lg:hidden -ml-1 h-9 w-9 text-muted-foreground cursor-pointer"
                 aria-label="Toggle sidebar"
             >
                 <Menu size={20} />
@@ -35,11 +35,11 @@ const PageHeader = ({ title, sidebarCollapsed, onMenuClick }: PageHeaderProps) =
                 <h1 className="text-sm font-semibold text-foreground truncate">{title}</h1>
             </div>
             <div className="flex items-center gap-1.5">
-                <div className="hidden md:flex items-center gap-2 bg-muted/50 rounded-lg px-3 py-1.5 text-sm text-muted-foreground w-52 cursor-pointer hover:bg-muted transition-colors border border-border">
-                    <Search size={13} />
-                    <span className="flex-1 text-xs">Search anything...</span>
-                    <kbd className="text-[10px] bg-card border border-border px-1.5 py-0.5 rounded font-mono text-muted-foreground">⌘K</kbd>
-                </div>
+                {/*<div className="hidden md:flex items-center gap-2 bg-muted/50 rounded-lg px-3 py-1.5 text-sm text-muted-foreground w-52 cursor-pointer hover:bg-muted transition-colors border border-border">*/}
+                {/*    <Search size={13} />*/}
+                {/*    <span className="flex-1 text-xs">Search anything...</span>*/}
+                {/*    <kbd className="text-[10px] bg-card border border-border px-1.5 py-0.5 rounded font-mono text-muted-foreground">⌘K</kbd>*/}
+                {/*</div>*/}
                 <NotificationDialog/>
                 <ThemeToggle/>
                 <SignOutButton/>

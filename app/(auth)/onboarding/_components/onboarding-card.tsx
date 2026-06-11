@@ -6,6 +6,7 @@ import { Layers } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { toast } from "sonner"
 import {useAuth} from "@/lib/context/auth-context";
+import {authClient} from "@/lib/auth/auth-client";
 
 interface OnboardingCardProps {
     organizationName: string
@@ -25,7 +26,7 @@ const RING_CIRCUMFERENCE = 226
 
 const OnboardingCard = ({ organizationName, organizationType }: OnboardingCardProps) => {
     const {push} = useRouter()
-    const { organizationCreate } = useAuth()
+    const { organizationCreate, checkSlug } = useAuth()
     const [currentStep, setCurrentStep] = useState<Step>(1)
     const [hasError, setHasError] = useState(false)
 
@@ -54,23 +55,43 @@ const OnboardingCard = ({ organizationName, organizationType }: OnboardingCardPr
             await new Promise(r => setTimeout(r, 800))
             setCurrentStep(2)
 
-            await organizationCreate({
-                name: organizationName,
-                type: organizationType,
-                slug: organizationName.toLowerCase().replace(/\s+/g, "-"),
-            }, {
-                onError: (error) => {
-                    setHasError(true)
-                    toast.error(error.error.message || "Failed to create organization")
-                },
-                onSuccess: async () => {
-                    setCurrentStep(3)
-                    await new Promise(r => setTimeout(r, 1500))
-                    setCurrentStep(4)
-                    await new Promise(r => setTimeout(r, 600))
-                    push("/")
-                }
-            })
+            const baseSlug = organizationName.toLowerCase().replace(/\s+/g, "-")
+            const { data } = await checkSlug({ slug: baseSlug })
+
+            if (data !== null) {
+                const slug = data?.status ? baseSlug : `${baseSlug}-${Math.random().toString(36).slice(2, 6)}`
+                await organizationCreate({
+                    name: organizationName,
+                    type: organizationType,
+                    slug,
+                }, {
+                    onError: (error) => {
+                        setHasError(true)
+                        toast.error(error.error.message || "Failed to create organization")
+                    },
+                    onSuccess: async (org) => {
+                        setCurrentStep(3)
+                        await new Promise(r => setTimeout(r, 1500))
+                        setCurrentStep(4)
+                        await new Promise(r => setTimeout(r, 600))
+                        await authClient.organization.setActive({
+                            organizationId: org.data.id
+                        }, {
+                            onError: (error) => {
+                                setHasError(true)
+                                toast.error(error.error.message || "Failed to set active organization")
+                            },
+                            onSuccess: () => {
+                                push("/")
+                                toast.success("Organization created successfully!")
+                            }
+                        })
+                    }
+                })
+            } else {
+                setHasError(true)
+                toast.error("Failed to set up organization. Please try again later.")
+            }
         }
 
         setup()
