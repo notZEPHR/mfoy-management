@@ -24,6 +24,7 @@ const TeamWrapper = () => {
         s.role.toLowerCase().includes(search.toLowerCase()) ||
         s.status.toLowerCase().includes(search.toLowerCase())
     );
+
     return (
         <div>
             <div className="flex items-center justify-between mb-5 flex-wrap gap-3">

@@ -13,6 +13,7 @@ interface AuthContextType {
     sendVerificationEmail: typeof authClient.sendVerificationEmail
     requestPasswordReset: typeof authClient.requestPasswordReset
     resetPassword: typeof authClient.resetPassword,
+    checkSlug: typeof authClient.organization.checkSlug,
     organizationCreate: typeof authClient.organization.create,
     signOut: () => Promise<void>
 }
@@ -35,6 +36,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             sendVerificationEmail: authClient.sendVerificationEmail,
             requestPasswordReset: authClient.requestPasswordReset,
             resetPassword: authClient.resetPassword,
+            checkSlug: authClient.organization.checkSlug,
             organizationCreate: authClient.organization.create,
             signOut,
         }}>

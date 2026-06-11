@@ -18,6 +18,7 @@ import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/c
 import {toast} from "sonner";
 import {useAuth} from "@/lib/context/auth-context";
 import EmailResend from "@/app/(auth)/_components/email-resend";
+import {ORGANIZATION_TYPE} from "@/constants/utils";
 
 interface AuthFormProps {
     type: "sign-in" | "sign-up"
@@ -44,6 +45,7 @@ const AuthForm = ({ type }: AuthFormProps) => {
             password: "",
         },
     });
+
 
     const password = useWatch({ control: signUpForm.control, name: "password", disabled: type === 'sign-in' })
     const rules = getPasswordStrength(password)
@@ -102,9 +104,9 @@ const AuthForm = ({ type }: AuthFormProps) => {
     const onSocialSignIn = async () => {
         setIsSocialSignIn(true)
         try {
-            console.log("google provider")
+            toast.success("Success")
         } catch (error) {
-            console.error(error)
+            toast.error("Failed to sign in")
         } finally {
             setIsSocialSignIn(false)
         }
@@ -502,6 +504,7 @@ const AuthForm = ({ type }: AuthFormProps) => {
                                                                 Type
                                                             </FieldLabel>
                                                             <Select
+                                                                items={ORGANIZATION_TYPE}
                                                                 name="organizationType"
                                                                 value={field.value}
                                                                 onValueChange={(value) => {
@@ -517,8 +520,9 @@ const AuthForm = ({ type }: AuthFormProps) => {
                                                                     <SelectValue placeholder="Select type"/>
                                                                 </SelectTrigger>
                                                                 <SelectContent className="p-2 w-full" alignItemWithTrigger={false}>
-                                                                    <SelectItem className="cursor-pointer" value="hardware">Hardware</SelectItem>
-                                                                    <SelectItem className="cursor-pointer" value="lodge">Lodge</SelectItem>
+                                                                    {ORGANIZATION_TYPE.map((type) => (
+                                                                        <SelectItem key={type.value} className="cursor-pointer" value={type.value}>{type.label}</SelectItem>
+                                                                    ))}
                                                                 </SelectContent>
                                                             </Select>
                                                             {fieldState.invalid && (

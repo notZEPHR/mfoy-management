@@ -173,3 +173,9 @@ export const RoomSchema = z.object({
         message: "Please select room status",
     }),
 })
+
+export const OrganizationSchema = z.object({
+    id: z.string().optional(),
+    name: z.string().min(2, "Name must have at least 2 characters"),
+    type: z.string().min(2, "Type must have at least 2 characters")
+})

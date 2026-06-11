@@ -1,7 +1,8 @@
+import {ExpensesSkeleton} from "@/components/global-skeletons";
 
 const Loading = () => {
     return (
-        <div>Loading</div>
+        <ExpensesSkeleton/>
     )
 }
 export default Loading

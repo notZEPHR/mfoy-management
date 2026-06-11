@@ -44,6 +44,7 @@ const ExpendituresWrapper = () => {
         setMonths(value)
         setCurrentPage(1)
     }
+
     return (
         <div>
             <div className="flex flex-col md:flex-row gap-3 mb-5 items-stretch md:items-center">

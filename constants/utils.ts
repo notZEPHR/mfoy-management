@@ -21,6 +21,11 @@ export type Organization = InferSelectModel<typeof organization>
 
 export const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 
+export const ORGANIZATION_TYPE = [
+    {label: "Hardware", value: "hardware"},
+    {label: "Lodge", value: "lodge"},
+]
+
 export const INVENTORY_FILTERS = [
     {label: "All", value: "all"},
     {label: "In Stock", value: "in-stock"},
@@ -210,7 +215,7 @@ export const getStats = (orgType: string) => {
     } else if (orgType === "lodge") {
         return (
             [
-                { title: "Monthly Revenue", value: "284720", change: 18.6, changeLabel: "vs last month", icon: DollarSign, accent: false, type: "currency" },
+                { title: "Monthly Revenue", value: "28472000", change: 18.6, changeLabel: "vs last month", icon: DollarSign, accent: false, type: "currency" },
                 { title: "Occupancy Rate", value: "87%", change: 5.2, changeLabel: "vs last month", icon: TrendingUp, accent: false, type: "percentage" },
                 { title: "Total Bookings", value: "142", change: 11.8, changeLabel: "vs last month", icon: Calendar, accent: false, type: "number" },
                 { title: "Active Guests", value: "38", change: 3.1, changeLabel: "vs yesterday", icon: Users, accent: false, type: "number" },

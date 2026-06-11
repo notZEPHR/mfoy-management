@@ -17,6 +17,7 @@ import {formatCurrency, getMonthName} from "@/lib/utils";
 import DataTable from "@/app/(root)/_components/data-table";
 import Pagination from "@/app/(root)/_components/pagination";
 import {useState} from "react";
+import {InvoicesSkeleton} from "@/components/global-skeletons";
 
 const InvoicesWrapper = () => {
     const [search, setSearch] = useState("");
@@ -37,6 +38,7 @@ const InvoicesWrapper = () => {
         setMonths(value)
         setCurrentPage(1)
     }
+
     return (
         <div>
             <div className="flex flex-col md:flex-row gap-3 mb-5 items-stretch md:items-center">

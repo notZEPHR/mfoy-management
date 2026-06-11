@@ -13,7 +13,7 @@ const BookingCard = () => {
             <SectionHeader
                 title="Upcoming Arrivals"
                 subtitle="Today's check-ins"
-                action={<button className="text-xs text-[#C4A84C] hover:text-[#8B7235] font-semibold transition-colors">View calendar →</button>}
+                action={true}
             />
             <div className="space-y-2">
                 {BOOKINGS.filter(b => b.status !== "checked-out").slice(0, 5).map((b) => (

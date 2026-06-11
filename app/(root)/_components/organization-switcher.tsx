@@ -1,10 +1,20 @@
 'use client'
 
-import {useState} from "react";
+import {useEffect, useRef, useState} from "react";
 import {cn, getOrgAvatar} from "@/lib/utils";
-import {CheckCircle, ChevronDown, Plus} from "lucide-react";
+import {Building2, CheckCircle, ChevronDown, Plus} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {useOrg} from "@/lib/context/org-context";
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger
+} from "@/components/ui/dialog";
+import OrganizationForm from "@/app/(root)/_components/organization-form";
+import { toast } from "sonner";
 
 interface OrganizationSwitcherProps {
     collapsed: boolean;
@@ -13,15 +23,42 @@ interface OrganizationSwitcherProps {
 
 const OrganizationSwitcher = ({ collapsed, onOrganizationChange }:OrganizationSwitcherProps) => {
     const [open, setOpen] = useState(false);
-    const {activeOrganization, setActiveOrganization, organizations} = useOrg()
+    const [dialogOpen, setDialogOpen] = useState(false);
+    const containerRef = useRef<HTMLDivElement>(null);
+    const {activeOrganization, setActiveOrganization, organizations, setOrgSwitching} = useOrg()
+    // const setLoading = useOrgStore((state) => state.setLoading)
+
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+                setOpen(false);
+            }
+        };
+
+        if (open) {
+            document.addEventListener("mousedown", handleClickOutside);
+        } else {
+            document.removeEventListener("mousedown", handleClickOutside);
+        }
+
+        return () => {
+            document.removeEventListener("mousedown", handleClickOutside);
+        };
+    }, [open]);
 
     const handleSwitch = async (orgId: string) => {
-        await setActiveOrganization({ organizationId: orgId})
-        setOpen(false)
-        onOrganizationChange?.()
+        try {
+            setOpen(false)
+            setOrgSwitching(true)
+            onOrganizationChange?.()
+            await setActiveOrganization({organizationId: orgId})
+        } catch (error: any) {
+            setOrgSwitching(false)
+            toast.error(error?.error.message || "Failed to switch organization. Please try again.")
+        }
     }
     return (
-        <div className="relative">
+        <div className="relative" ref={containerRef}>
             <Button
                 onClick={() => setOpen(!open)}
                 className="w-full flex items-center gap-2.5 px-3 py-5 rounded-lg hover:bg-sidebar-accent transition-colors bg-sidebar cursor-pointer"
@@ -42,13 +79,26 @@ const OrganizationSwitcher = ({ collapsed, onOrganizationChange }:OrganizationSw
                     collapsed && "lg:hidden"
                 )} />
             </Button>
+            <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+                <DialogTrigger className="hidden"/>
+                <DialogContent>
+                    <DialogHeader className="flex flex-row gap-3 pt-3">
+                        <div className="w-10 h-10 bg-[#C4A84C]/15 rounded-xl flex items-center justify-center">
+                            <Building2 size={18} className="text-[#C4A84C]" />
+                        </div>
+                        <div className="leading-2">
+                            <DialogTitle>New Organization</DialogTitle>
+                            <DialogDescription>Set up a new workspace</DialogDescription>
+                        </div>
+                    </DialogHeader>
+                    <OrganizationForm onSave={() => setDialogOpen(false)}/>
+                </DialogContent>
+            </Dialog>
             {open && (
-                <>
-                    <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-                    <div className={cn(
-                        "absolute top-full left-0 right-0 mt-1.5 bg-popover border border-border rounded-xl shadow-2xl overflow-hidden z-50 p-1",
-                        collapsed && "lg:w-60 lg:left-0 lg:right-auto"
-                    )}>
+                <div className={cn(
+                    "absolute top-full left-0 right-0 mt-1.5 bg-popover border border-border rounded-xl shadow-2xl overflow-hidden z-50 p-1",
+                    collapsed && "lg:w-60 lg:left-0 lg:right-auto"
+                )}>
                         <div className="p-1.5 space-y-2">
                             <p className="text-[9px] text-muted-foreground px-2.5 py-1.5 uppercase tracking-widest font-bold">Your organizations</p>
                             {!organizations.length ? (
@@ -61,7 +111,7 @@ const OrganizationSwitcher = ({ collapsed, onOrganizationChange }:OrganizationSw
                                         key={org.id}
                                         onClick={() => handleSwitch(org.id)}
                                         className={cn(
-                                            "w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left bg-popover hover:bg-muted/50 transition-colors",
+                                            "w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left bg-popover hover:bg-muted/50 transition-colors cursor-pointer",
                                             org.id === activeOrganization?.id && "bg-muted/60"
                                         )}
                                     >
@@ -80,13 +130,18 @@ const OrganizationSwitcher = ({ collapsed, onOrganizationChange }:OrganizationSw
                                 ))
                             )}
                             <div className="border-t border-border mt-1 pt-1">
-                                <Button className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg bg-popover hover:bg-muted/50 transition-colors text-xs text-muted-foreground cursor-pointer">
+                                <Button
+                                    onClick={() => {
+                                        setOpen(false)
+                                        setDialogOpen(true)
+                                    }}
+                                    className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg bg-popover hover:bg-muted/50 transition-colors text-xs text-muted-foreground cursor-pointer"
+                                >
                                     <Plus size={11} /> New organization
                                 </Button>
                             </div>
                         </div>
                     </div>
-                </>
             )}
         </div>
     );

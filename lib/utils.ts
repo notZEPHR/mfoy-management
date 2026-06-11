@@ -25,6 +25,11 @@ export const formatCurrency = (value: { amount: string }[] | string | number) =>
 
   if (isNaN(total)) return "TSh 0"
 
+  if (total >= 100_000_000) {
+    const millions = Math.round(total / 1_000_000)
+    return `TSh ${millions} Mil`
+  }
+
   return total.toLocaleString("sw-TZ", {
     style: "currency",
     currency: "TZS",
