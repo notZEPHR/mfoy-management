@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from "react";
-import {Layers, Lock} from "lucide-react";
+import {Lock} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import {FieldGroup, FieldSet, Field, FieldError, FieldLabel} from "@/components/ui/field";
@@ -14,12 +14,14 @@ import z from "zod";
 import {useAuth} from "@/lib/context/auth-context";
 import { toast } from "sonner";
 import EmailResend from "@/app/(auth)/_components/email-resend";
+import {useNetwork} from "@/components/providers/network-provider";
 
 type ForgotPasswordValues = z.input<typeof ForgotPasswordSchema>;
 
 const ForgotPasswordForm = () => {
     const [sent, setSent] = useState(false);
     const {requestPasswordReset} = useAuth()
+    const {isOnline} = useNetwork()
 
     const {control, handleSubmit, formState, getValues} = useForm<ForgotPasswordValues>({
         resolver: zodResolver(ForgotPasswordSchema),
@@ -46,24 +48,18 @@ const ForgotPasswordForm = () => {
     return (
         <div className="min-h-screen flex items-center justify-center bg-background px-4">
             <div className="w-full max-w-95">
-                <div className="flex items-center gap-2.5 mb-10 justify-center">
-                    <div className="w-9 h-9 rounded-xl bg-[#C4A84C] flex items-center justify-center">
-                        <Layers size={17} className="text-[#1A1815]" />
-                    </div>
-                    <span className="font-semibold text-foreground text-lg tracking-tight">Nexus Suite</span>
-                </div>
-                <div className="bg-card border border-border rounded-2xl p-8 shadow-xl">
-                    {sent ? (
-                        <EmailResend
-                            type="forgot-password"
-                            text="We&#39;ve sent a password reset link to your email address."
-                            email={getValues("email")}
-                        />
-                    ) : (
+                {sent ? (
+                    <EmailResend
+                        type="forgot-password"
+                        text="We&#39;ve sent a password reset link to your email address."
+                        email={getValues("email")}
+                    />
+                ) : (
+                    <div className="bg-card border border-border styled-shape rounded-lg p-8 shadow-xl">
                         <form onSubmit={handleSubmit(onSubmit)}>
                             <div className="flex flex-row gap-3">
-                                <div className="w-11 h-11 bg-[#C4A84C]/12 rounded-xl flex items-center justify-center mb-5">
-                                    <Lock size={18} className="text-[#C4A84C]" />
+                                <div className="w-11 h-11 bg-[#214079]/12 styled-shape rounded-lg flex items-center justify-center mb-5">
+                                    <Lock size={18} className="text-[#214079]" />
                                 </div>
                                 <div className="leading-2">
                                     <h1 className="text-xl font-bold text-foreground mb-1">Forgot password</h1>
@@ -85,10 +81,11 @@ const ForgotPasswordForm = () => {
                                                         Email
                                                     </FieldLabel>
                                                     <Input
+                                                        noRing
                                                         {...field}
                                                         type="email"
                                                         id="email"
-                                                        className="w-full p-5 rounded-xl border border-border bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                                        className="w-full p-5 styled-shape rounded-lg border border-border bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#214079]/40 focus:border-[#214079] transition-all"
                                                         placeholder="johndoe@gmail.com"
                                                         autoComplete="email webauthn"
                                                         disabled={isSubmitting}
@@ -109,24 +106,29 @@ const ForgotPasswordForm = () => {
                                         />
                                     </FieldSet>
                                 </FieldGroup>
-                                <Field>
+                                <Field className="flex flex-col items-end gap-3 pt-4">
                                     <Button
                                         type="submit"
-                                        disabled={isSubmitting || !isValid}
-                                        className="w-full py-3 bg-[#C4A84C] hover:bg-[#B89840] text-[#1A1815] font-bold rounded-xl text-sm transition-colors cursor-pointer"
+                                        disabled={isSubmitting || !isValid || !isOnline}
+                                        className="styled-shape w-full py-5 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] font-bold styled-shape rounded-lg text-sm transition-colors cursor-pointer"
                                     >
                                         {isSubmitting ? (
                                             <Spinner className="h-5 w-5"/>
                                         ) : "Send reset link"}
                                     </Button>
+                                    {!isOnline && (
+                                        <p className="text-xs text-yellow-600 font-medium">
+                                            You must be online to perform this action
+                                        </p>
+                                    )}
                                 </Field>
                             </div>
                             <div className="mt-5 text-center">
                                 <Link href="/sign-in" className="text-sm text-muted-foreground hover:text-foreground transition-colors">← Back to sign in</Link>
                             </div>
                         </form>
-                    )}
-                </div>
+                    </div>
+                )}
             </div>
         </div>
     )

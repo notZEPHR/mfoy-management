@@ -1,5 +1,5 @@
 {
-  "name": "babanse_management",
+  "name": "archispace_management",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -15,15 +15,19 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.5.0",
+    "@better-auth/passkey": "^1.6.16",
     "@hookform/resolvers": "^5.2.2",
     "@hugeicons/core-free-icons": "^4.1.4",
     "@hugeicons/react": "^1.1.6",
+    "@lottiefiles/dotlottie-react": "^0.19.4",
     "@phosphor-icons/react": "^2.1.10",
+    "@tanstack/react-query": "^5.101.0",
     "better-auth": "^1.6.15",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "drizzle-orm": "^0.45.2",
     "exceljs": "^4.4.0",
+    "framer-motion": "^12.40.0",
     "html2pdf.js": "^0.14.0",
     "lucide-react": "^1.16.0",
     "motion": "^12.40.0",
@@ -35,6 +39,7 @@
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "react-hook-form": "^7.76.1",
+    "react-qr-code": "^2.2.0",
     "react-to-print": "^3.3.0",
     "recharts": "^3.8.1",
     "shadcn": "^4.8.3",
@@ -46,6 +51,7 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
+    "@tanstack/eslint-plugin-query": "^5.101.0",
     "@types/html2pdf.js": "^0.10.0",
     "@types/node": "^20",
     "@types/react": "^19",

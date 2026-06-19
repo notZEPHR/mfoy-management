@@ -101,7 +101,7 @@ const InvoiceTemplate = forwardRef<HTMLDivElement, { invoice: Invoice }>(
                             <span className="tabular-nums">{formatCurrency(subtotal)}</span>
                         </div>
                         <div className="flex justify-between text-xs text-slate-500">
-                            <span>VAT ({taxRate * 100}%)</span>
+                            <span>VAT ({taxRate}%)</span>
                             <span className="tabular-nums">{formatCurrency(tax)}</span>
                         </div>
                         <div className="flex justify-between text-sm font-bold text-slate-900 border-t border-slate-900 pt-2 mt-1">

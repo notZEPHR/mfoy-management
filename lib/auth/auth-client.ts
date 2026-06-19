@@ -1,6 +1,7 @@
 import {createAuthClient} from "better-auth/react"
+import {passkeyClient} from "@better-auth/passkey/client"
 import {auth} from "@/lib/auth/auth";
-import {inferAdditionalFields, inferOrgAdditionalFields, organizationClient} from "better-auth/client/plugins";
+import {inferAdditionalFields, inferOrgAdditionalFields, organizationClient, twoFactorClient} from "better-auth/client/plugins";
 
 
 export const authClient = createAuthClient({
@@ -12,12 +13,12 @@ export const authClient = createAuthClient({
         // adminClient(),
         // emailOTPClient(),
         // adminClient(),
-        // twoFactorClient({
-        //     onTwoFactorRedirect: () => {
-        //         window.location.href = "/two-factor";
-        //     }
-        // }),
-        // passkeyClient()
+        twoFactorClient({
+            onTwoFactorRedirect: () => {
+                window.location.href = "/two-factor";
+            }
+        }),
+        passkeyClient()
     ],
     baseURL: process.env.BASE_URL,
 })

@@ -11,7 +11,7 @@ const LowStockCard = () => {
             <SectionHeader
                 title="Low Stock Alerts"
                 subtitle="Items requiring reorder"
-                action={true}
+                action="inventory"
             />
             <div className="space-y-2">
                 {INVENTORY_ITEMS.filter(i => i.status !== "in-stock").map((item) => (

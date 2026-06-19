@@ -17,7 +17,7 @@ const Charts = ({ type, data, title, subtitle }: ChartProps) => {
     }))
     const newData = type === "BarChart" ? dataWithProfit : data;
     return (
-        <div className="bg-card border border-border rounded-xl p-5">
+        <div className="bg-card shadow-md styled-shape rounded-lg p-5">
             <SectionHeader title={title} subtitle={subtitle} />
             <ResponsiveContainer width="100%" height={220}>
                 <Chart data={newData} margin={{ top: 0, right: 0, left: -20, bottom: 0 }}>
@@ -35,7 +35,7 @@ const Charts = ({ type, data, title, subtitle }: ChartProps) => {
                     <Tooltip content={<CustomTooltip />} />
                     {type === "BarChart" ? (
                         <>
-                            <Bar dataKey="revenue" name="Revenue" fill="#C4A84C" radius={[3, 3, 0, 0]} />
+                            <Bar dataKey="revenue" name="Revenue" fill="#214079" radius={[3, 3, 0, 0]} />
                             <Bar dataKey="profit" name="Profit" fill="#5C7A58" radius={[3, 3, 0, 0]} />
                         </>
                     ) : (

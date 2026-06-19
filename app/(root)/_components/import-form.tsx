@@ -9,16 +9,34 @@ import {Button} from "@/components/ui/button";
 import {Spinner} from "@/components/ui/spinner";
 import Uploader from "@/components/uploader";
 import DownloadTemplateButton from "@/components/download-template-button";
+import {useNetwork} from "@/components/providers/network-provider";
 
 type ImportFormValues = z.input<typeof ImportSchema>
+type RoomOption = { number: string; price: number }
+
+type ColumnValidation = {
+    column: number
+    type: "list" | "date"
+    options?: string[]
+}
+
 
 interface ImportFormProps {
     headers: string[];
     fileName: string;
     sheetName?: string;
+    validations?: ColumnValidation[];
+    rooms?: RoomOption[];
+    roomColumn?: number;
+    checkInColumn?: number;
+    checkOutColumn?: number;
+    nightsColumn?: number;
+    amountColumn?: number;
 }
 
-const ImportForm = ({ headers, fileName, sheetName }: ImportFormProps) => {
+const ImportForm = ({ headers, fileName, sheetName, validations, rooms, roomColumn, checkInColumn, checkOutColumn, nightsColumn, amountColumn }: ImportFormProps) => {
+    const {isOnline} = useNetwork()
+
     const { control, formState: {isSubmitting}, handleSubmit } = useForm<ImportFormValues>({
         resolver: zodResolver(ImportSchema),
         defaultValues: {
@@ -40,6 +58,13 @@ const ImportForm = ({ headers, fileName, sheetName }: ImportFormProps) => {
                         headers={headers}
                         filename={fileName}
                         sheetName={sheetName}
+                        validations={validations}
+                        rooms={rooms}
+                        roomColumn={roomColumn}
+                        checkInColumn={checkInColumn}
+                        checkOutColumn={checkOutColumn}
+                        nightsColumn={nightsColumn}
+                        amountColumn={amountColumn}
                     />
                 </Field>
                 <FieldGroup>
@@ -68,15 +93,20 @@ const ImportForm = ({ headers, fileName, sheetName }: ImportFormProps) => {
                         />
                     </FieldSet>
                 </FieldGroup>
-                <Field>
+                <Field className="flex flex-col items-end gap-3 pt-4">
                     <Button
                         type="submit"
-                        disabled={isSubmitting || !file}
+                        disabled={isSubmitting || !file || !isOnline}
                         data-disabled={isSubmitting}
-                        className="w-full py-3 mt-3 bg-[#C4A84C] hover:bg-[#B89840] text-[#1A1815] font-bold text-sm transition-colors shadow-md shadow-[#C4A84C]/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none"
+                        className="styled-shape w-full py-5 mt-3 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] font-bold text-sm transition-colors shadow-md shadow-[#214079]/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none active:scale-95 active:translate-y-0.5 active:shadow-sm"
                     >
                         {isSubmitting ? <Spinner className="h-5 w-5"/> : "Import data"}
                     </Button>
+                    {!isOnline && (
+                        <p className="text-xs text-yellow-600 font-medium">
+                            You must be online to perform this action
+                        </p>
+                    )}
                 </Field>
             </form>
         </div>

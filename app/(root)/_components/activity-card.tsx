@@ -7,14 +7,14 @@ import {Activity} from "lucide-react";
 
 const ActivityCard = () => {
     return (
-        <div className="bg-card border border-border rounded-xl p-5">
+        <div className="bg-card shadow-md styled-shape rounded-lg p-5">
             <SectionHeader title="Activity Feed" subtitle="Live business events" />
             <div className="space-y-3.5">
                 {NOTIFICATIONS.map((item) => {
                     const Icon = activityIcons[item.type] || Activity;
                     return (
                         <div key={item.id} className="flex items-start gap-3">
-                            <div className={cn("w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5", activityColors[item.type])}>
+                            <div className={cn("w-7 h-7 styled-shape rounded-lg flex items-center justify-center shrink-0 mt-0.5", activityColors[item.type])}>
                                 <Icon size={13} />
                             </div>
                             <div className="flex-1 min-w-0">

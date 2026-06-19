@@ -1,6 +1,6 @@
 'use client'
 
-import {CheckCircle, Eye, EyeOff, Layers, LockOpen} from "lucide-react";
+import {CheckCircle, Eye, EyeOff, LockOpen} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {FieldGroup, FieldSet, Field, FieldError, FieldLabel} from "@/components/ui/field";
 import {Controller, useForm, useWatch} from "react-hook-form";
@@ -15,6 +15,7 @@ import {getPasswordStrength} from "@/lib/utils";
 import {useAuth} from "@/lib/context/auth-context";
 import Link from "next/link";
 import { toast } from "sonner";
+import {useNetwork} from "@/components/providers/network-provider";
 type PasswordResetValues = z.input<typeof PasswordResetSchema>;
 
 const PasswordResetForm = ({ token }: { token: string }) => {
@@ -22,6 +23,7 @@ const PasswordResetForm = ({ token }: { token: string }) => {
     const [showConfirmPassword, setShowConfirmPassword] = useState(false)
     const [success, setSuccess] = useState(false)
     const {resetPassword} = useAuth()
+    const {isOnline} = useNetwork()
 
     const {control, handleSubmit, formState} = useForm<PasswordResetValues>({
         resolver: zodResolver(PasswordResetSchema),
@@ -55,27 +57,21 @@ const PasswordResetForm = ({ token }: { token: string }) => {
     return (
         <div className="min-h-screen flex items-center justify-center bg-background px-4">
             <div className="w-full max-w-95">
-                <div className="flex items-center gap-2.5 mb-10 justify-center">
-                    <div className="w-9 h-9 rounded-xl bg-[#C4A84C] flex items-center justify-center">
-                        <Layers size={17} className="text-[#1A1815]" />
-                    </div>
-                    <span className="font-semibold text-foreground text-lg tracking-tight">Nexus Suite</span>
-                </div>
-                <div className="bg-card border border-border rounded-2xl p-8 shadow-xl">
+                <div className="bg-card border border-border styled-shape styled-shape rounded-lg p-8 shadow-xl">
                     {success ? (
                         <div className="text-center">
-                            <div className="w-14 h-14 bg-emerald-500/10 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                            <div className="w-14 h-14 bg-emerald-500/10 styled-shape styled-shape rounded-lg flex items-center justify-center mx-auto mb-4">
                                 <CheckCircle size={26} className="text-emerald-500" />
                             </div>
                             <h2 className="text-lg font-bold text-foreground mb-2">Password reset successful</h2>
                             <p className="text-sm text-muted-foreground mb-6">Your password has been updated. You can now sign in with your new password.</p>
-                            <Link href="/sign-in" className="text-sm text-[#C4A84C] hover:text-[#8B7235] font-semibold transition-colors">← Back to sign in</Link>
+                            <Link href="/sign-in" className="text-sm text-[#214079] hover:text-[#3D5A8B] font-semibold transition-colors">← Back to sign in</Link>
                         </div>
                     ) : (
                         <form onSubmit={handleSubmit(onSubmit)}>
                             <div className="flex flex-row gap-3">
-                                <div className="w-11 h-11 bg-[#C4A84C]/12 rounded-xl flex items-center justify-center mb-5">
-                                    <LockOpen size={18} className="text-[#C4A84C]" />
+                                <div className="w-11 h-11 bg-[#214079]/12 styled-shape rounded-lg flex items-center justify-center mb-5">
+                                    <LockOpen size={18} className="text-[#214079]" />
                                 </div>
                                 <div className="leading-2">
                                     <h1 className="text-xl font-bold text-foreground mb-1">Reset password</h1>
@@ -98,10 +94,11 @@ const PasswordResetForm = ({ token }: { token: string }) => {
                                                     </FieldLabel>
                                                     <div className="relative">
                                                         <Input
+                                                            noRing
                                                             {...field}
                                                             type={showPassword ? "text" : "password"}
                                                             id="new-password"
-                                                            className="w-full p-5 rounded-xl border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                                            className="w-full p-5 styled-shape rounded-lg border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#214079]/40 focus:border-[#214079] transition-all"
                                                             placeholder="••••••••"
                                                             disabled={isSubmitting}
                                                             aria-label="new password"
@@ -160,10 +157,11 @@ const PasswordResetForm = ({ token }: { token: string }) => {
                                                     </FieldLabel>
                                                     <div className="relative">
                                                         <Input
+                                                            noRing
                                                             {...field}
                                                             type={showConfirmPassword ? "text" : "password"}
                                                             id="confirm-password"
-                                                            className="w-full p-5 rounded-xl border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                                            className="w-full p-5 styled-shape rounded-lg border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#214079]/40 focus:border-[#214079] transition-all"
                                                             placeholder="••••••••"
                                                             disabled={isSubmitting}
                                                             aria-label="confirm-password"
@@ -199,16 +197,21 @@ const PasswordResetForm = ({ token }: { token: string }) => {
                                         />
                                     </FieldSet>
                                 </FieldGroup>
-                                <Field>
+                                <Field className="flex flex-col items-end gap-3 pt-4">
                                     <Button
                                         type="submit"
-                                        disabled={isSubmitting || !rulesMet}
-                                        className="w-full py-3 bg-[#C4A84C] hover:bg-[#B89840] text-[#1A1815] font-bold rounded-xl text-sm transition-colors cursor-pointer"
+                                        disabled={isSubmitting || !rulesMet || !isOnline}
+                                        className="styled-shape w-full py-5 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] font-bold styled-shape rounded-lg text-sm transition-colors cursor-pointer"
                                     >
                                         {isSubmitting ? (
                                             <Spinner className="h-5 w-5"/>
                                         ) : "Reset password"}
                                     </Button>
+                                    {!isOnline && (
+                                        <p className="text-xs text-yellow-600 font-medium">
+                                            You must be online to perform this action
+                                        </p>
+                                    )}
                                 </Field>
                             </div>
                         </form>

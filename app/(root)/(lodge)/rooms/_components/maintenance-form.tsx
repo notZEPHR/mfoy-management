@@ -10,111 +10,158 @@ import {Button} from "@/components/ui/button";
 import {Spinner} from "@/components/ui/spinner";
 import {MAINTENANCE_TYPES} from "@/constants/utils";
 import {Textarea} from "@/components/ui/textarea";
+import {useNetwork} from "@/components/providers/network-provider";
+import {setMaintenance} from "@/lib/actions/rooms/mutations";
+import {useMutation, useQueryClient } from "@tanstack/react-query";
+import {useOrg} from "@/lib/context/org-context";
+import { toast } from "sonner";
+import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
 
 type MaintenanceValues = z.input<typeof MaintenanceSchema>
 
 interface MaintenanceFormProps {
-   onSubmit: (values: MaintenanceValues) => void
+    roomId: string
+    onSuccess?: () => void
 }
 
-const MaintenanceForm = ({ onSubmit }: MaintenanceFormProps) => {
-    const { control, formState: {isSubmitting, isValid}, handleSubmit } = useForm<MaintenanceValues>({
+const MaintenanceForm = ({ roomId, onSuccess }: MaintenanceFormProps) => {
+    const {isOnline} = useNetwork()
+    const {activeOrganization} = useOrg()
+
+    const { control, formState: {isValid}, handleSubmit } = useForm<MaintenanceValues>({
         resolver: zodResolver(MaintenanceSchema),
         mode: "onTouched",
         defaultValues: {
-            type: "",
+            roomId,
+            type: "plumbing",
             note: ""
         }
     })
 
+    const orgId = activeOrganization?.id
+
+    const queryClient = useQueryClient()
+    const {mutate, isPending} = useMutation({
+        mutationKey: ['maintenance', roomId],
+        mutationFn: (data: MaintenanceValues) =>setMaintenance(data),
+        onSuccess: () => {
+            toast.success("Maintenance logged successfully")
+            queryClient.invalidateQueries({queryKey: ['rooms', orgId]})
+            onSuccess?.()
+        },
+        onError: (error) => {
+            toast.error(error.message || "Failed to log maintenance")
+        },
+    })
+
+    const onSubmit = (data: MaintenanceValues) => {
+        mutate(data)
+    }
+
     return (
         <div className="max-h-[70vh] overflow-y-auto px-1 py-1">
-            <form onSubmit={handleSubmit(onSubmit)}>
-                <FieldGroup>
-                    <FieldSet>
-                        <Controller
-                            name="type"
-                            control={control}
-                            render={({ field, fieldState }) => (
-                                <Field data-invalid={fieldState.invalid}>
-                                    <FieldLabel
-                                        htmlFor="type"
-                                        className="text-xs font-semibold text-foreground mb-1.5 block uppercase tracking-wider"
-                                    >
-                                        Maintenance type
-                                    </FieldLabel>
-                                    <Select
-                                        items={MAINTENANCE_TYPES}
-                                        name="type"
-                                        value={field.value}
-                                        onValueChange={field.onChange}
-                                        disabled={isSubmitting}
-                                    >
-                                        <SelectTrigger
-                                            id="type-trigger"
-                                            aria-invalid={fieldState.invalid}
-                                            className="cursor-pointer w-full p-5 h-13 rounded-xl border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
-                                        >
-                                            <SelectValue placeholder="Select type"/>
-                                        </SelectTrigger>
-                                        <SelectContent alignItemWithTrigger={false}>
-                                            <SelectGroup>
-                                                {MAINTENANCE_TYPES.map((t) => (
-                                                    <SelectItem key={t.value} value={t.value} className="cursor-pointer">{t.label}</SelectItem>
-                                                ))}
-                                            </SelectGroup>
-                                        </SelectContent>
-                                    </Select>
-                                    {fieldState.invalid && (
-                                        <FieldError id="type-error" errors={[fieldState.error]} />
+            <AnimatePresence>
+                <MotionDiv
+                    initial="hidden"
+                    animate="visible"
+                    exit="exit"
+                    transition={{duration: 0.3}}
+                >
+                    <form onSubmit={handleSubmit(onSubmit)}>
+                        <FieldGroup>
+                            <FieldSet>
+                                <Controller
+                                    name="type"
+                                    control={control}
+                                    render={({ field, fieldState }) => (
+                                        <Field data-invalid={fieldState.invalid}>
+                                            <FieldLabel
+                                                htmlFor="type"
+                                                className="text-xs font-semibold text-foreground mb-1.5 block uppercase tracking-wider"
+                                            >
+                                                Maintenance type
+                                            </FieldLabel>
+                                            <Select
+                                                items={MAINTENANCE_TYPES}
+                                                name="type"
+                                                value={field.value}
+                                                onValueChange={field.onChange}
+                                                disabled={isPending}
+                                            >
+                                                <SelectTrigger
+                                                    id="type-trigger"
+                                                    aria-invalid={fieldState.invalid}
+                                                    className="cursor-pointer w-full p-5 h-13 styled-shape rounded-lg border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#214079]/40 focus:border-[#214079] transition-all"
+                                                >
+                                                    <SelectValue placeholder="Select type"/>
+                                                </SelectTrigger>
+                                                <SelectContent alignItemWithTrigger={false}>
+                                                    <SelectGroup>
+                                                        {MAINTENANCE_TYPES.map((t) => (
+                                                            <SelectItem key={t.value} value={t.value} className="cursor-pointer">{t.label}</SelectItem>
+                                                        ))}
+                                                    </SelectGroup>
+                                                </SelectContent>
+                                            </Select>
+                                            {fieldState.invalid && (
+                                                <FieldError id="type-error" errors={[fieldState.error]} />
+                                            )}
+                                        </Field>
                                     )}
-                                </Field>
-                            )}
-                        />
-                        <Controller
-                            name="note"
-                            control={control}
-                            render={({ field, fieldState }) => (
-                                <Field data-invalid={fieldState.invalid}>
-                                    <FieldLabel
-                                        htmlFor="note"
-                                        className="text-xs font-semibold text-foreground mb-1.5 block uppercase tracking-wider"
-                                    >
-                                        note <span className="italic text-muted-foreground/90 font-medium lowercase">(Optional)</span>
-                                    </FieldLabel>
-                                    <Textarea
-                                        value={field.value ?? ""}
-                                        onChange={field.onChange}
-                                        placeholder="Describe the maintenance required"
-                                        className="min-h-30 border-border bg-background"
-                                        aria-label="note"
-                                        aria-invalid={fieldState.invalid}
-                                        aria-describedby={
-                                            fieldState.invalid ? "note-error" : undefined
-                                        }
-                                    />
-                                    {fieldState.invalid && (
-                                        <FieldError id="note-error" errors={[fieldState.error]} />
+                                />
+                                <Controller
+                                    name="note"
+                                    control={control}
+                                    render={({ field, fieldState }) => (
+                                        <Field data-invalid={fieldState.invalid}>
+                                            <FieldLabel
+                                                htmlFor="note"
+                                                className="text-xs font-semibold text-foreground mb-1.5 block uppercase tracking-wider"
+                                            >
+                                                note <span className="italic text-muted-foreground/90 font-medium lowercase">(Optional)</span>
+                                            </FieldLabel>
+                                            <Textarea
+                                                noRing
+                                                value={field.value ?? ""}
+                                                onChange={field.onChange}
+                                                placeholder="Describe the maintenance work"
+                                                className="min-h-30 border border-border bg-background styled-shape"
+                                                disabled={isPending}
+                                                aria-label="note"
+                                                aria-invalid={fieldState.invalid}
+                                                aria-describedby={
+                                                    fieldState.invalid ? "note-error" : undefined
+                                                }
+                                            />
+                                            {fieldState.invalid && (
+                                                <FieldError id="note-error" errors={[fieldState.error]} />
+                                            )}
+                                        </Field>
                                     )}
-                                </Field>
+                                />
+                            </FieldSet>
+                        </FieldGroup>
+                        <div className="bg-[#214079]/8 border border-[#214079]/15 styled-shape rounded-lg p-3 mt-5">
+                            <p className="text-xs text-[#214079] font-semibold">Room will be marked as under maintenance</p>
+                            <p className="text-[10px] text-[#214079] mt-0.5">Room becomes unavailable for new bookings until resolved</p>
+                        </div>
+                        <Field className="flex flex-col items-end gap-3 pt-4">
+                            <Button
+                                type="submit"
+                                disabled={isPending || !isValid || !isOnline}
+                                className="w-full py-3 mt-6 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] font-bold text-sm transition-colors shadow-md shadow-[#214079]/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none"
+                            >
+                                {isPending ? <Spinner className="h-5 w-5"/> : "Log Maintenance"}
+                            </Button>
+                            {!isOnline && (
+                                <p className="text-xs text-yellow-600 font-medium">
+                                    You must be online to perform this action
+                                </p>
                             )}
-                        />
-                    </FieldSet>
-                </FieldGroup>
-                <div className="bg-[#C4A84C]/8 border border-amber-500/15 rounded-xl p-3 mt-5">
-                    <p className="text-xs text-[#C4A84C] font-semibold">Room will be marked as under maintenance</p>
-                    <p className="text-[10px] text-[#C4A84C] mt-0.5">Room becomes unavailable for new bookings until resolved</p>
-                </div>
-                <Field>
-                    <Button
-                        type="submit"
-                        disabled={isSubmitting || !isValid}
-                        className="w-full py-3 mt-6 bg-[#C4A84C] hover:bg-[#B89840] text-[#1A1815] font-bold text-sm transition-colors shadow-md shadow-[#C4A84C]/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none"
-                    >
-                        {isSubmitting ? <Spinner className="h-5 w-5"/> : "Log Maintenance"}
-                    </Button>
-                </Field>
-            </form>
+                        </Field>
+                    </form>
+                </MotionDiv>
+            </AnimatePresence>
         </div>
     )
 }

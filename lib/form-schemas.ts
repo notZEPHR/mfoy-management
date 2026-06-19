@@ -13,11 +13,9 @@ export const SignUpSchema = z.object({
 });
 
 export const UpdateUserSchema = z.object({
-    firstName: z.string().min(2, "First name must be at least 2 characters"),
-    lastName: z.string().min(2, "Last name must be at least 2 characters"),
+    name: z.string().min(2, "Name must be at least 2 characters"),
     email: z.email("Invalid email address"),
     phone: z.string().regex(/^0\d{9}$/, "Phone number must start with 0 and contain 10 digits"),
-    role: z.string().min(2, "Role must be at least 2 characters"),
 });
 
 export const SignInSchema = z.object({
@@ -40,7 +38,9 @@ export const PasswordResetSchema = z.object({
 export const AddItemSchema = z.object({
     id: z.string().optional(),
     name: z.string().min(2, "Name must be at least 2 characters"),
-    category: z.string().min(2, "Category must be at least 2 characters"),
+    category: z.enum(["bulk", "finishing", "electrical", "plumbing", "fittings", "tools", "others"]).or(z.literal("")).refine(val => val !== "", {
+        message: "Please select a category",
+    }),
     units: z.coerce.number().min(1, "Units must be at least 1"),
     buyingPrice: z.coerce.number().min(1, "Buying price must be greater than 0"),
     sellingPrice: z.coerce.number().min(1, "Selling price must be greater than 0"),
@@ -97,12 +97,11 @@ export const MemberSchema = z.object({
     id: z.string().optional(),
     organizationId: z.string().optional(),
     name: z.string().min(2, "Name must be at least 2 characters"),
-    email: z.email("Invalid email address"),
+    isUser: z.boolean(),
+    email: z.email("Invalid email address").or(z.literal("")).optional(),
     phone: z.string().regex(/^0\d{9}$/, "Phone number must start with 0 and contain 10 digits"),
-    role: z.enum(["administrator", "manager", "member"]).or(z.literal("")).refine(val => val !== "", {
-        message: "Please select user role",
-    }),
-    status: z.enum(["active", "inactive"]).or(z.literal("")).refine(val => val !== "", {
+    role: z.enum(["owner", "administrator", "member"]).or(z.literal("")).optional(),
+    status: z.enum(["active", "on-leave"]).or(z.literal("")).refine(val => val !== "", {
         message: "Please select user status",
     }),
     image: z.union([
@@ -115,6 +114,23 @@ export const MemberSchema = z.object({
     ])
         .nullable()
         .optional()
+}).superRefine((data, ctx) => {
+    if (data.isUser) {
+        if (!data.email || data.email === "") {
+            ctx.addIssue({
+                code: "custom",
+                message: "Email is required for app users",
+                path: ["email"],
+            })
+        }
+        if (!data.role) {
+            ctx.addIssue({
+                code: "custom",
+                message: "Please select user role",
+                path: ["role"],
+            })
+        }
+    }
 })
 
 export const GeneralSettingsSchema = z.object({
@@ -131,23 +147,31 @@ export const UpdatePasswordSchema = z.object({
     path: ["confirmPassword"],
 });
 
+export const PasskeySchema = z.object({
+    name: z.string().min(1, "Name must be at least 1 characters"),
+});
+
+export const TwoFactorSchema = z.object({
+    password: z.string().min(8, "Password must be at least 8 characters"),
+});
+
+export const QrSchema = z.object({
+    code: z.string().length(6, "Code must have 6 digits"),
+});
+
 export const BookingSchema = z.object({
     id: z.string().optional(),
-    name: z.string().min(2, "Name must be at least 2 characters"),
-    phone: z.string().regex(/^0\d{9}$/, "Phone number must start with 0 and contain 10 digits"),
+    guestName: z.string().min(2, "Name must be at least 2 characters"),
+    guestPhone: z.string().regex(/^0\d{9}$/, "Phone number must start with 0 and contain 10 digits"),
     from: z.string().min(2, "From must be at least 2 characters"),
     to: z.string().min(2, "To must be at least 2 characters"),
-    room: z.string().min(2, "Room name must be at least 2 characters"),
+    roomId: z.string().min(2, "Room name must be at least 2 characters"),
     checkIn: z.string().min(2, "Date must be at least 2 characters"),
     checkOut: z.string().min(2, "Date must be at least 2 characters"),
-    method: z.enum(["cash", "bank", "mobile"]).or(z.literal("")).refine(val => val !== "", {
-        message: "Please select payment method",
-    }),
-    status: z.enum(["checked-in", "reserved", "checked-out", "cancelled"]).or(z.literal("")).refine(val => val !== "", {
-        message: "Please select booking status",
-    }),
-    amount: z.coerce.string(),
-    nights: z.coerce.string(),
+    paymentMethod: z.enum(["cash", "bank", "mobile"]),
+    status: z.enum(["checked-in", "reserved", "checked-out", "cancelled"]),
+    amount: z.number(),
+    nights: z.number(),
 }).refine((data) => {
     return new Date(data.checkOut) > new Date(data.checkIn);
 }, {
@@ -156,22 +180,17 @@ export const BookingSchema = z.object({
 });
 
 export const MaintenanceSchema = z.object({
-    type: z.enum(["plumbing", "electrical", "hvac", "carpentry", "other"]).or(z.literal("")).refine(val => val !== "", {
-        message: "Please select maintenance type",
-    }),
+    roomId: z.string(),
+    type: z.enum(["plumbing", "electrical", "hvac", "carpentry", "other"]),
     note: z.string().optional(),
 })
 
 export const RoomSchema = z.object({
     id: z.string().optional(),
     number: z.string().min(1, "Room must be at least 1 number"),
-    type: z.enum(["single", "self-contained"]).or(z.literal("")).refine(val => val !== "", {
-        message: "Please select room type",
-    }),
-    price: z.coerce.number().min(1, "Price must be greater than 0"),
-    status: z.enum(["available", "occupied", "maintenance"]).or(z.literal("")).refine(val => val !== "", {
-        message: "Please select room status",
-    }),
+    type: z.enum(["single", "self-contained"]),
+    price: z.number().min(1, "Price must be greater than 0"),
+    status: z.enum(["available", "occupied", "maintenance"])
 })
 
 export const OrganizationSchema = z.object({

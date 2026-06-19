@@ -460,7 +460,7 @@ type NotificationSetting = {
 ```typescript
 type Notification = {
     id: string;
-    type: string;      // "booking" | "payment" | "alert" | "checkout" | "staff" | "maintenance"
+    type: string;      // "booking" | "payment" | "alert" | "checkout" | "staffSchema" | "maintenance"
     message: string;   // Human-readable message
     time: string;      // Relative timestamp
     read: boolean;     // Read/unread status

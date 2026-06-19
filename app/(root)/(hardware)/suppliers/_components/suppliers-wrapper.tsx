@@ -29,11 +29,16 @@ import {
 import ExportButton from "@/components/export-button";
 import SupplierForm from "@/app/(root)/(hardware)/suppliers/_components/supplier-form";
 import SearchInput from "@/components/search-input";
+import {useOrg} from "@/lib/context/org-context";
+import {SupplierSkeleton} from "@/components/global-skeletons";
+import {useNetwork} from "@/components/providers/network-provider";
 
 const SuppliersWrapper = () => {
+    const {isOnline} = useNetwork()
     const [search, setSearch] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
+    const {isOrgSwitching} = useOrg()
 
     const filtered = SUPPLIERS.filter(s =>
         s.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -43,6 +48,12 @@ const SuppliersWrapper = () => {
     const totalPages = Math.ceil(filtered.length / pageSize);
     const paginatedItems = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
+    if (isOrgSwitching) {
+        return (
+            <SupplierSkeleton/>
+        )
+    }
+
     return (
         <div>
             <div className="flex flex-col md:flex-row gap-3 mb-5 items-stretch md:items-center">
@@ -51,15 +62,15 @@ const SuppliersWrapper = () => {
                     <Dialog>
                         <DialogTrigger
                             render={
-                                <Button className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground rounded-xl text-sm font-bold transition-colors cursor-pointer">
+                                <Button className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground rounded-lg text-sm font-bold transition-colors cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
                                     <Upload size={14} /> Import
                                 </Button>
                             }
                         />
                         <DialogContent>
                             <DialogHeader className="flex flex-row gap-3 pt-3">
-                                <div className="w-10 h-10 bg-[#C4A84C]/15 rounded-xl flex items-center justify-center">
-                                    <Upload size={18} className="text-[#C4A84C]" />
+                                <div className="w-10 h-10 bg-[#214079]/15 rounded-lg flex items-center justify-center transition-all active:scale-95 active:translate-y-0.5 active:shadow-sm">
+                                    <Upload size={18} className="text-[#214079]" />
                                 </div>
                                 <div className="leading-2">
                                     <DialogTitle>Import Suppliers</DialogTitle>
@@ -92,15 +103,15 @@ const SuppliersWrapper = () => {
                 <Dialog>
                     <DialogTrigger
                         render={
-                            <Button className="flex items-center justify-center gap-2 px-4 py-2 bg-[#C4A84C] hover:bg-[#B89840] text-[#1A1815] rounded-xl text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer">
+                            <Button disabled={!isOnline} className="flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] rounded-lg text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
                                 <Plus size={14} /> New Supplier
                             </Button>
                         }
                     />
                     <DialogContent>
                         <DialogHeader className="flex flex-row gap-3 pt-3">
-                            <div className="w-10 h-10 bg-[#C4A84C]/15 rounded-xl flex items-center justify-center">
-                                <Truck size={18} className="text-[#C4A84C]" />
+                            <div className="w-10 h-10 bg-[#214079]/15 rounded-lg flex items-center justify-center">
+                                <Truck size={18} className="text-[#214079]" />
                             </div>
                             <div className="leading-2">
                                 <DialogTitle>Add Supplier</DialogTitle>
@@ -115,7 +126,7 @@ const SuppliersWrapper = () => {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
                 <InfoCard label="Total Suppliers" value={SUPPLIERS.length} color="text-foreground" />
                 <InfoCard label="Active" value={SUPPLIERS.filter(s => s.status === "active").length} color="text-emerald-500" />
-                <InfoCard label="Total Purchased" value={formatCurrency(SUPPLIERS.reduce((sum, s) => sum + s.totalPurchased, 0))} color="text-[#C4A84C]" />
+                <InfoCard label="Total Purchased" value={formatCurrency(SUPPLIERS.reduce((sum, s) => sum + s.totalPurchased, 0))} color="text-[#214079]" />
             </div>
 
             <DataTable
@@ -217,6 +228,7 @@ const SuppliersWrapper = () => {
                                                 Cancel
                                             </AlertDialogCancel>
                                             <Button
+                                                disabled={!isOnline}
                                                 className="bg-destructive text-white hover:bg-destructive/90 cursor-pointer"
                                             >
                                                 Delete

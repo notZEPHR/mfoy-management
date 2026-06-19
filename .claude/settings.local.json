@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(find \"P:/Next JS Projects/babanse_management/app/\\(root\\)\" -path \"*_components*\" -type f -name \"*.tsx\")",
+      "Bash(npx next:*)"
+    ]
+  }
+}

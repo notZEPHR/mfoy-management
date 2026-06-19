@@ -14,7 +14,7 @@ const ProfitChart = ({ orgType }: { orgType: string }) => {
     }))
 
     return (
-        <div className="lg:col-span-2 bg-card border border-border rounded-xl p-5">
+        <div className="lg:col-span-2 bg-card shadow-md styled-shape rounded-lg p-5">
             <SectionHeader title="Profit Overview" subtitle={`${isHardware ? "Sales & margin" : "Bookings & revenue"} — last 12 months`} />
             <ResponsiveContainer width="100%" height={210}>
                 <AreaChart data={dataWithProfit} margin={{ top: 0, right: 0, left: -20, bottom: 0 }}>

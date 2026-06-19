@@ -139,18 +139,18 @@ const Uploader = ({
                     onDragLeave={() => setIsDragging(false)}
                     onDrop={handleDrop}
                     className={`
-                        w-full h-auto rounded-xl border-2 border-dashed px-6 py-10
+                        w-full h-auto styled-shape rounded-lg border-2 border-dashed px-6 py-10
                         flex flex-col items-center gap-3 transition-all cursor-pointer
                         ${error
                         ? "border-destructive/60 bg-destructive/5"
                         : isDragging
-                            ? "border-[#C4A84C] bg-[#C4A84C]/5"
-                            : "border-border hover:border-[#C4A84C]/60 hover:bg-[#C4A84C]/5"
+                            ? "border-[#214079] bg-[#214079]/5"
+                            : "border-border hover:border-[#214079]/60 hover:bg-[#214079]/5"
                     }
                     `}
                 >
-                    <div className={`w-11 h-11 rounded-xl flex items-center justify-center transition-colors ${isDragging ? "bg-[#C4A84C]/15" : "bg-muted"}`}>
-                        <Upload className={`h-5 w-5 transition-colors ${isDragging ? "text-[#C4A84C]" : "text-muted-foreground"}`} />
+                    <div className={`w-11 h-11 styled-shape rounded-lg flex items-center justify-center transition-colors ${isDragging ? "bg-[#214079]/15" : "bg-muted"}`}>
+                        <Upload className={`h-5 w-5 transition-colors ${isDragging ? "text-[#214079]" : "text-muted-foreground"}`} />
                     </div>
                     <div className="text-center">
                         <p className="text-sm font-medium text-foreground">
@@ -162,17 +162,17 @@ const Uploader = ({
             )}
 
             {isUploading && value instanceof File && (
-                <div className="w-full rounded-xl border border-border bg-card px-5 py-4">
+                <div className="w-full styled-shape rounded-lg border border-border bg-card px-5 py-4">
                     <div className="flex items-center gap-4">
-                        <div className="relative w-15 h-15 rounded-lg bg-[#C4A84C]/10 flex items-center justify-center shrink-0 overflow-hidden">
-                            <FilePreviewIcon file={value} preview={preview} className="h-15 w-15 text-[#C4A84C]" />
+                        <div className="relative w-15 h-15 rounded-lg bg-[#214079]/10 flex items-center justify-center shrink-0 overflow-hidden">
+                            <FilePreviewIcon file={value} preview={preview} className="h-10 w-10 text-[#214079]" />
                         </div>
                         <div className="flex-1 min-w-0">
                             <p className="text-sm font-medium text-foreground truncate max-w-50">{displayName}</p>
                             {displaySize && <p className="text-xs text-muted-foreground mt-0.5">{displaySize}</p>}
                             <div className="mt-2.5 h-1.5 w-full rounded-full bg-muted overflow-hidden">
                                 <div
-                                    className="h-full rounded-full bg-[#C4A84C] transition-all duration-100 ease-linear"
+                                    className="h-full rounded-full bg-[#214079] transition-all duration-100 ease-linear"
                                     style={{ width: `${Math.min(progress, 100)}%` }}
                                 />
                             </div>
@@ -183,13 +183,13 @@ const Uploader = ({
             )}
 
             {isDone && value && (
-                <div className="w-full rounded-xl border border-[#C4A84C]/30 bg-[#C4A84C]/5 px-5 py-4">
+                <div className="w-full styled-shape rounded-lg border border-[#214079]/30 bg-[#214079]/5 px-5 py-4">
                     <div className="flex items-center gap-4">
-                        <div className="relative w-15 h-15 rounded-lg shrink-0 overflow-hidden bg-[#C4A84C]/15 flex items-center justify-center">
+                        <div className="relative w-15 h-15 rounded-lg shrink-0 overflow-hidden bg-[#214079]/15 flex items-center justify-center">
                             <FilePreviewIcon
                                 file={value instanceof File ? value : null}
                                 preview={preview}
-                                className="h-15 w-15 text-[#C4A84C]"
+                                className="h-10 w-10 text-[#214079]"
                             />
                         </div>
                         <div className="flex-1 min-w-0">

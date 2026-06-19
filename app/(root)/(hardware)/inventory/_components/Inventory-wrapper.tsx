@@ -19,12 +19,17 @@ import ItemForm from "@/app/(root)/(hardware)/inventory/_components/item-form";
 import InfoCard from "@/app/(root)/_components/info-card";
 import SearchInput from "@/components/search-input";
 import FilterPills from "@/components/filter-pills";
+import {useOrg} from "@/lib/context/org-context";
+import {InventorySkeleton} from "@/components/global-skeletons";
+import {useNetwork} from "@/components/providers/network-provider";
 
 const InventoryWrapper = () => {
     const [search, setSearch] = useState("");
     const [filter, setFilter] = useState("all");
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
+    const {isOrgSwitching} = useOrg()
+    const {isOnline} = useNetwork()
 
     const filtered = INVENTORY_ITEMS.filter(item => {
         const matchSearch = item.name.toLowerCase().includes(search.toLowerCase()) || item.sku.toLowerCase().includes(search.toLowerCase()) || item.category.toLowerCase().includes(search.toLowerCase());
@@ -35,6 +40,12 @@ const InventoryWrapper = () => {
     const totalPages = Math.ceil(filtered.length / pageSize);
     const paginatedItems = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
+    if (isOrgSwitching) {
+        return (
+            <InventorySkeleton/>
+        )
+    }
+
     return (
         <div>
             <div className="flex flex-col md:flex-row gap-3 mb-5 items-stretch md:items-center">
@@ -43,15 +54,15 @@ const InventoryWrapper = () => {
                 <Dialog>
                     <DialogTrigger
                         render={
-                            <Button className="flex items-center justify-center gap-2 px-4 py-2 bg-[#C4A84C] hover:bg-[#B89840] text-[#1A1815] rounded-xl text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer">
+                            <Button disabled={!isOnline} className="flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] rounded-lg text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
                                 <Plus size={14} /> <span className="md:inline">Add Item</span>
                             </Button>
                         }
                     />
                     <DialogContent>
                         <DialogHeader className="flex flex-row gap-3 pt-3">
-                            <div className="w-10 h-10 bg-[#C4A84C]/15 rounded-xl flex items-center justify-center">
-                                <Boxes size={18} className="text-[#C4A84C]" />
+                            <div className="w-10 h-10 bg-[#214079]/15 rounded-lg flex items-center justify-center">
+                                <Boxes size={18} className="text-[#214079]" />
                             </div>
                             <div className="leading-2">
                                 <DialogTitle>Add Item</DialogTitle>

@@ -1,7 +1,7 @@
 import {getSessionCookie} from "better-auth/cookies";
 import {NextRequest, NextResponse} from "next/server";
 
-const authRoutes = ["/sign-in", "/sign-up", "/forgot-password", "/password-reset"];
+const authRoutes = ["/sign-in", "/sign-up", "/forgot-password", "/password-reset", "/two-factor"];
 const onboardingRoute = "/onboarding";
 const protectedRoutes = [
     "/", "/expenses", "/inventory", "/invoices",

@@ -1,0 +1,6 @@
+reviews:
+  path_filters:
+    - "!drizzle/migrations/**"
+    - "!**/*.sql"
+    - "!pnpm-lock.yaml"
+    - "!**/.next/**"

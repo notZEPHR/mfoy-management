@@ -29,13 +29,13 @@ const Pagination = ({
                 <p className="text-xs text-muted-foreground whitespace-nowrap">
                     Showing <span className="font-semibold text-foreground">{totalItems === 0 ? 0 : startItem}</span> to <span className="font-semibold text-foreground">{endItem}</span> of <span className="font-semibold text-foreground">{totalItems}</span> items
                 </p>
-                <div className="h-4 w-[1px] bg-border mx-1 hidden sm:block" />
+                <div className="h-4 w-px bg-border mx-1 hidden sm:block" />
                 <div className="flex items-center gap-2">
                     <p className="text-xs text-muted-foreground whitespace-nowrap hidden sm:block">Rows per page</p>
                     <select
                         value={pageSize}
                         onChange={(e) => onPageSizeChange(Number(e.target.value))}
-                        className="bg-muted/50 border border-border rounded-lg text-xs font-medium px-2 py-1 outline-none cursor-pointer hover:bg-muted transition-colors"
+                        className="bg-muted/50 border border-border styled-shape rounded-lg text-xs font-medium px-2 py-1 outline-none cursor-pointer hover:bg-muted transition-colors"
                     >
                         {[10, 20, 30, 40, 50].map((size) => (
                             <option key={size} value={size}>
@@ -65,7 +65,7 @@ const Pagination = ({
                     <ChevronLeft size={14} />
                 </Button>
                 
-                <div className="flex items-center px-3 py-1 bg-muted/50 border border-border rounded-lg mx-1">
+                <div className="flex items-center px-3 py-1 bg-muted/50 border border-border styled-shape rounded-lg mx-1">
                     <span className="text-xs font-bold text-foreground">
                         {currentPage} <span className="text-muted-foreground font-normal mx-1">of</span> {totalPages || 1}
                     </span>

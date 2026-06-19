@@ -17,6 +17,7 @@ import {Button} from "@/components/ui/button";
 import {Spinner} from "@/components/ui/spinner";
 import {SUPPLIERS, TEAM_MEMBERS} from "@/constants/utils";
 import { Textarea } from "@/components/ui/textarea";
+import {useNetwork} from "@/components/providers/network-provider";
 
 type ExpensesValues = z.input<typeof ExpenseSchema>
 
@@ -26,9 +27,10 @@ interface ExpenseFormProps {
 }
 
 const ExpenseForm = ({ mode, defaultValues }: ExpenseFormProps) => {
+    const {isOnline} = useNetwork()
+
     const { control, formState: {isSubmitting, isValid}, handleSubmit } = useForm<ExpensesValues>({
         resolver: zodResolver(ExpenseSchema),
-        mode: "onTouched",
         defaultValues: defaultValues ?? {
             type: "",
             receiver: "",
@@ -86,7 +88,7 @@ const ExpenseForm = ({ mode, defaultValues }: ExpenseFormProps) => {
                                             <SelectTrigger
                                                 id="type-trigger"
                                                 aria-invalid={fieldState.invalid}
-                                                className="cursor-pointer w-full p-5 h-13 rounded-xl border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                                className="cursor-pointer w-full p-5 h-13 styled-shape rounded-lg border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#214079]/40 focus:border-[#214079] transition-all"
                                             >
                                                 <SelectValue placeholder="Select type"/>
                                             </SelectTrigger>
@@ -126,7 +128,7 @@ const ExpenseForm = ({ mode, defaultValues }: ExpenseFormProps) => {
                                                 <SelectTrigger
                                                     id="receiver-trigger"
                                                     aria-invalid={fieldState.invalid}
-                                                    className="cursor-pointer w-full p-5 h-13 rounded-xl border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                                    className="cursor-pointer w-full p-5 h-13 styled-shape rounded-lg border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#214079]/40 focus:border-[#214079] transition-all"
                                                 >
                                                     <SelectValue placeholder="Select supplier"/>
                                                 </SelectTrigger>
@@ -149,7 +151,7 @@ const ExpenseForm = ({ mode, defaultValues }: ExpenseFormProps) => {
                                                     <SelectTrigger
                                                         id="receiver-trigger"
                                                         aria-invalid={fieldState.invalid}
-                                                        className="cursor-pointer w-full p-5 h-13 rounded-xl border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                                        className="cursor-pointer w-full p-5 h-13 styled-shape rounded-lg border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#214079]/40 focus:border-[#214079] transition-all"
                                                     >
                                                         <SelectValue placeholder="Select supplier"/>
                                                     </SelectTrigger>
@@ -167,7 +169,7 @@ const ExpenseForm = ({ mode, defaultValues }: ExpenseFormProps) => {
                                                 {...field}
                                                 type="text"
                                                 id="receiver"
-                                                className="w-full p-5 rounded-xl border border-border bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                                className="w-full p-5 styled-shape rounded-lg border border-border bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#214079]/40 focus:border-[#214079] transition-all"
                                                 placeholder="Enter receiver name"
                                                 disabled={isSubmitting}
                                                 aria-label="receiver"
@@ -201,7 +203,7 @@ const ExpenseForm = ({ mode, defaultValues }: ExpenseFormProps) => {
                                             value={(field.value as number) ?? ""}
                                             onChange={(e) => field.onChange(Number(e.target.value))}
                                             id="amount"
-                                            className="w-full p-5 rounded-xl border border-border bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                            className="w-full p-5 styled-shape rounded-lg border border-border bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#214079]/40 focus:border-[#214079] transition-all"
                                             placeholder="10000"
                                             disabled={isSubmitting}
                                             aria-label="amount"
@@ -230,7 +232,7 @@ const ExpenseForm = ({ mode, defaultValues }: ExpenseFormProps) => {
                                             {...field}
                                             type="date"
                                             id="date"
-                                            className="w-full p-5 rounded-xl border border-border bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                            className="w-full p-5 styled-shape rounded-lg border border-border bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#214079]/40 focus:border-[#214079] transition-all"
                                             placeholder="select date"
                                             disabled={isSubmitting}
                                             aria-label="date"
@@ -256,6 +258,7 @@ const ExpenseForm = ({ mode, defaultValues }: ExpenseFormProps) => {
                                         Description <span className="italic text-muted-foreground/90 font-medium lowercase">(Optional)</span>
                                     </FieldLabel>
                                     <Textarea
+                                        noRing
                                         value={field.value ?? ""}
                                         onChange={field.onChange}
                                         placeholder="Describe the expense"
@@ -274,14 +277,19 @@ const ExpenseForm = ({ mode, defaultValues }: ExpenseFormProps) => {
                         />
                     </FieldSet>
                 </FieldGroup>
-                <Field>
+                <Field className="flex flex-col items-end gap-3 pt-4">
                     <Button
                         type="submit"
-                        disabled={isSubmitting || !isValid}
-                        className="w-full py-3 mt-6 bg-[#C4A84C] hover:bg-[#B89840] text-[#1A1815] font-bold text-sm transition-colors shadow-md shadow-[#C4A84C]/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none"
+                        disabled={isSubmitting || !isValid || !isOnline}
+                        className="styled-shape rounded-lg w-full py-5 mt-6 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] font-bold text-sm transition-colors shadow-md shadow-[#214079]/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none active:scale-95 active:translate-y-0.5 active:shadow-sm"
                     >
                         {isSubmitting ? <Spinner className="h-5 w-5"/> : mode === "edit" ? "Save changes" : "Add expense"}
                     </Button>
+                    {!isOnline && (
+                        <p className="text-xs text-yellow-600 font-medium">
+                            You must be online to perform this action
+                        </p>
+                    )}
                 </Field>
             </form>
         </div>

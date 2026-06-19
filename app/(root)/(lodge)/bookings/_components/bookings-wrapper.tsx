@@ -14,12 +14,11 @@ import {
 import {Button} from "@/components/ui/button";
 import ImportForm from "@/app/(root)/_components/import-form";
 import ExportButton from "@/components/export-button";
-import {BOOKINGS} from "@/constants/utils";
 import {ArrowUpRight, Calendar, ArrowDownLeft, Edit2, Eye, MoreHorizontal, Plus, Upload, XCircle } from "lucide-react";
 import InfoCard from "@/app/(root)/_components/info-card";
 import DataTable from "@/app/(root)/_components/data-table";
 import BookingStatusBadge from "@/app/(root)/_components/booking-status-badge";
-import {formatCurrency, formatDate, getMonthName} from "@/lib/utils";
+import {capitalizeFirstLetter, formatCurrency, formatDate, getMonthName, toDateInputValue} from "@/lib/utils";
 import Pagination from "@/app/(root)/_components/pagination";
 import {DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, DropdownMenuItem} from "@/components/ui/dropdown-menu";
 import {
@@ -31,27 +30,82 @@ import {
 } from "@/components/ui/alert-dialog";
 import BookingForm from "@/app/(root)/(lodge)/bookings/_components/booking-form";
 import {Booking, BookingStatus, PaymentMethod} from "@/types/utils";
+import {useOrg} from "@/lib/context/org-context";
+import {BookingSkeleton} from "@/components/global-skeletons";
+import {useNetwork} from "@/components/providers/network-provider";
+import {listBookings} from "@/lib/actions/bookings/queries";
+import {useQuery} from "@tanstack/react-query";
+import {Skeleton} from "@/components/ui/skeleton";
+import {BOOKING_STATUS, PAYMENT_METHODS} from "@/constants/utils";
+import {listRooms} from "@/lib/actions/rooms/queries";
+import {cancelBooking, checkIn, checkOut} from "@/lib/actions/bookings/mutations";
+import {useBookingStatusMutation} from "@/lib/hooks/use-booking-status-mutation";
 
 const BookingsWrapper = () => {
     const [months, setMonths] = useState<string[]>([]);
     const [search, setSearch] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
-    const [cancelBooking, setCancelBooking] = useState<boolean>(false)
+    const [cancelBookingDialog, setCancelBookingDialog] = useState<boolean>(false)
     const [booking, setBooking] = useState<Booking | null>(null)
+    const [addBooking, setAddBooking] = useState<boolean>(false)
     const [bookingId, setBookingId] = useState<string | null>(null);
     const [editBookingId, setEditBookingId] = useState<string | null>(null);
+    const [isBookingFormComplete, setIsBookingFormComplete] = useState<boolean>(false);
+    const [isEditBookingFormComplete, setIsEditBookingFormComplete] = useState<boolean>(false);
+    const {isOrgSwitching, isOrgLoading, activeOrganization} = useOrg()
+    const {isOnline} = useNetwork()
 
-    const filtered = BOOKINGS.filter(b => {
+    const orgId = activeOrganization?.id
+
+    const { data: roomData = [], isLoading: loadingRooms } = useQuery({
+        queryKey: ['rooms', orgId],
+        queryFn: listRooms,
+        enabled: !!orgId,
+        staleTime: 24 * 60 * 60 * 1000,
+    })
+
+    const roomOptions = roomData.map((r) => ({ number: r.number, price: Number(r.price) }))
+
+    const {data: bookings = [], isLoading: isBookingsLoading} = useQuery({
+        queryKey: ['bookings', orgId],
+        queryFn: listBookings,
+        enabled: !!orgId,
+        staleTime: 24 * 60 * 60 * 1000,
+    })
+
+    const isLoading = isOrgLoading || isBookingsLoading;
+
+    const { mutate: checkInGuest, isPending: checkingInGuest } = useBookingStatusMutation(
+        ({ bookingId, roomId, guestName }) => checkIn(bookingId, roomId, guestName),
+        "checked-in",
+        "Guest checked in",
+        "Failed to check in guest",
+    )
+
+    const { mutate: checkOutGuest, isPending: checkingOutGuest } = useBookingStatusMutation(
+        ({ bookingId, roomId, guestName }) => checkOut(bookingId, roomId, guestName),
+        "checked-out",
+        "Guest checked out",
+        "Failed to check out guest",
+    )
+
+    const { mutate: cancelReservation, isPending: cancellingReservation } = useBookingStatusMutation(
+        ({ bookingId, roomId, guestName }) => cancelBooking(bookingId, roomId, guestName),
+        "cancelled",
+        "Reservation cancelled",
+        "Failed to cancel reservation",
+    )
+
+    const filtered = bookings.filter(b => {
         const matchSearch =
-            b.guest.toLowerCase().includes(search.toLowerCase()) ||
-            b.room.toLowerCase().includes(search.toLowerCase());
+            b.guestName.toLowerCase().includes(search.toLowerCase()) ||
+            b.roomNumber?.toLowerCase().includes(search.toLowerCase());
         const matchMonth =
             months.length === 0 ||
             months.includes(getMonthName(new Date(b.checkIn).getMonth()));
         return matchSearch && matchMonth;
     });
-
 
     const handleMonthChange = (value: string[]) => {
         setMonths(value);
@@ -61,25 +115,30 @@ const BookingsWrapper = () => {
     const totalPages = Math.ceil(filtered.length / pageSize);
     const paginatedItems = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
+    if (isOrgSwitching) {
+        return (
+            <BookingSkeleton/>
+        )
+    }
 
     return (
         <div>
-            <div className="flex items-center gap-3 mb-5 flex-wrap">
+            <div className="flex flex-col md:flex-row gap-3 mb-5 items-stretch md:items-center">
                 <SearchInput search={search} setSearch={setSearch} placeholder="Search guest or room"/>
                 <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 no-scrollbar">
                     <FilterButton value={months} onChange={handleMonthChange} />
                     <Dialog>
                         <DialogTrigger
                             render={
-                                <Button className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground rounded-xl text-sm font-bold transition-colors cursor-pointer">
+                                <Button disabled className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground styled-shape rounded-lg text-sm font-bold transition-colors cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
                                     <Upload size={14} /> Import
                                 </Button>
                             }
                         />
-                        <DialogContent>
+                        <DialogContent className="styled-shape styled-shape rounded-lg">
                             <DialogHeader className="flex flex-row gap-3 pt-3">
-                                <div className="w-10 h-10 bg-[#C4A84C]/15 rounded-xl flex items-center justify-center">
-                                    <Upload size={18} className="text-[#C4A84C]" />
+                                <div className="w-10 h-10 bg-[#214079]/15 styled-shape rounded-lg flex items-center justify-center">
+                                    <Upload size={18} className="text-[#214079]" />
                                 </div>
                                 <div className="leading-2">
                                     <DialogTitle>Import Bookings</DialogTitle>
@@ -87,21 +146,33 @@ const BookingsWrapper = () => {
                                 </div>
                             </DialogHeader>
                             <ImportForm
-                                headers={["Guest", "Phone", "From", "To", "Room", "Check In", "Check Out", "Nights", "Amount", "status", ""]}
+                                headers={["Guest", "Phone", "From", "To", "Room", "Check In", "Check Out", "Nights", "Amount", "Payment Method", "Status"]}
                                 fileName="bookings_import_template"
                                 sheetName="bookings"
+                                rooms={roomOptions}
+                                roomColumn={5}
+                                checkInColumn={6}
+                                checkOutColumn={7}
+                                nightsColumn={8}
+                                amountColumn={9}
+                                validations={[
+                                    { column: 6, type: "date" },
+                                    { column: 7, type: "date" },
+                                    { column: 10, type: "list", options: PAYMENT_METHODS.map((m) => m.value) },
+                                    { column: 11, type: "list", options: BOOKING_STATUS.map((s) => s.value) },
+                                ]}
                             />
                         </DialogContent>
                     </Dialog>
 
                     <ExportButton
                         headers={["Guest", "Phone", "From", "To", "Room", "Check In", "Check Out", "Nights", "Amount", "status"]}
-                        rows={BOOKINGS.map((s) => [
-                            s.guest,
-                            s.phone,
+                        rows={bookings.map((s) => [
+                            s.guestName,
+                            s.guestPhone,
                             s.from,
                             s.to,
-                            s.room,
+                            s.roomNumber ?? "",
                             s.checkIn,
                             s.checkOut,
                             s.nights,
@@ -112,33 +183,43 @@ const BookingsWrapper = () => {
                         sheetName="bookings"
                     />
                 </div>
-                <Dialog>
+                <Dialog open={addBooking} onOpenChange={(open) => {
+                    setAddBooking(open)
+                    if (!open) setIsBookingFormComplete(false)
+                }}>
                     <DialogTrigger
                         render={
-                            <Button className="flex items-center justify-center gap-2 px-4 py-2 bg-[#C4A84C] hover:bg-[#B89840] text-[#1A1815] rounded-xl text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer">
+                            <Button disabled={!isOnline} className="flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] styled-shape rounded-lg text-sm font-bold transition-colors shadow-md md:ml-auto cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
                                 <Plus size={14} /> <span className="md:inline">New Booking</span>
                             </Button>
                         }
                     />
-                    <DialogContent>
-                        <DialogHeader className="flex flex-row gap-3 pt-3">
-                            <div className="w-10 h-10 bg-[#C4A84C]/15 rounded-xl flex items-center justify-center">
-                                <Calendar size={18} className="text-[#C4A84C]" />
-                            </div>
-                            <div className="leading-2">
-                                <DialogTitle>New Booking</DialogTitle>
-                                <DialogDescription>Add and manage bookings in your organization</DialogDescription>
-                            </div>
-                        </DialogHeader>
-                        <BookingForm mode="add"/>
+                    <DialogContent className="styled-shape styled-shape rounded-lg">
+                        {!isBookingFormComplete && (
+                            <DialogHeader className="flex flex-row gap-3 pt-3">
+                                <div className="w-10 h-10 bg-[#214079]/15 styled-shape rounded-lg flex items-center justify-center">
+                                    <Calendar size={18} className="text-[#214079]" />
+                                </div>
+                                <div className="leading-2">
+                                    <DialogTitle>New Booking</DialogTitle>
+                                    <DialogDescription>Add and manage bookings in your organization</DialogDescription>
+                                </div>
+                            </DialogHeader>
+                        )}
+                        <BookingForm
+                            mode="add"
+                            roomData={roomData}
+                            loadingRooms={loadingRooms}
+                            onCompleteChange={setIsBookingFormComplete}
+                        />
                     </DialogContent>
                 </Dialog>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
-                <InfoCard label="Total Bookings" value={BOOKINGS.length}/>
-                <InfoCard label="Active Stays" value={BOOKINGS.filter(b => b.status === "active").length}/>
-                <InfoCard label="Upcoming" value={BOOKINGS.filter(b => b.status === "upcoming").length}/>
+                <InfoCard label="Total Bookings" value={bookings.length} loading={isLoading}/>
+                <InfoCard label="Active Stays" value={bookings.filter(b => b.status === "checked-in").length} loading={isLoading}/>
+                <InfoCard label="Upcoming" value={bookings.filter(b => b.status === "reserved").length} loading={isLoading}/>
             </div>
 
             <DataTable
@@ -156,69 +237,98 @@ const BookingsWrapper = () => {
                     )
                 }
             >
-                {paginatedItems.map((b) => (
-                    <tr key={b.id} className="hover:bg-muted/20 transition-colors group">
-                        <td className="px-4 py-3.5">
-                            <div className="text-sm font-semibold text-foreground whitespace-nowrap">{b.guest}</div>
-                        </td>
-                        <td className="px-4 py-3.5 text-xs text-muted-foreground max-w-40 truncate">{b.room}</td>
-                        <td className="px-4 py-3.5 text-xs text-muted-foreground whitespace-nowrap">{formatDate(new Date(b.checkIn))}</td>
-                        <td className="px-4 py-3.5 text-xs text-muted-foreground whitespace-nowrap">{formatDate(new Date(b.checkOut))}</td>
-                        <td className="px-4 py-3.5 text-sm font-bold text-foreground font-mono">{b.nights}</td>
-                        <td className="px-4 py-3.5 text-sm font-bold text-foreground font-mono">{formatCurrency(b.amount)}</td>
-                        <td className="px-4 py-3.5"><BookingStatusBadge status={b.status} /></td>
-                        <td className="px-4 py-3.5">
-                            <div className="relative">
-                                <DropdownMenu>
-                                    <DropdownMenuTrigger render={
-                                        <Button
-                                            variant="ghost"
-                                            className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors opacity-0 group-hover:opacity-100 cursor-pointer"
-                                        >
-                                            <MoreHorizontal size={14} />
-                                        </Button>
-                                    }/>
-                                    <DropdownMenuContent>
-                                        <DropdownMenuItem className="cursor-pointer" onClick={() => setBookingId(bookingId === b.id ? null : b.id)}>
-                                            <Eye size={10} className="mr-2" />
-                                            <span className="text-xs text-foreground">View Details</span>
-                                        </DropdownMenuItem>
-                                        <DropdownMenuItem
-                                            className="cursor-pointer"
-                                            onClick={() => {
-                                                setEditBookingId(editBookingId === b.id ? null : b.id)
-                                                setBooking(b)
-                                            }}
-                                        >
-                                            <Edit2 size={10} className="mr-2" />
-                                            <span className="text-xs text-foreground">Edit Booking</span>
-                                        </DropdownMenuItem>
-                                        {b.status === "upcoming" && (
-                                            <>
-                                                <DropdownMenuItem className="cursor-pointer">
-                                                    <ArrowDownLeft size={10} className="mr-2" />
-                                                    <span className="text-xs text-foreground">Check In</span>
-                                                </DropdownMenuItem>
-                                                <DropdownMenuItem className="cursor-pointer" onClick={() => setCancelBooking(true)}>
-                                                    <XCircle size={10} className="mr-2" />
-                                                    <span className="text-xs text-foreground">Cancel</span>
-                                                </DropdownMenuItem>
-                                            </>
-                                        )}
-                                        {b.status === "active" && (
-                                            <DropdownMenuItem className="cursor-pointer">
-                                                <ArrowUpRight size={10} className="mr-2" />
-                                                <span className="text-xs text-foreground">Check Out</span>
+                {isLoading ? (
+                    Array.from({ length: pageSize }).map((_, index) => (
+                        <tr key={index}>
+                            <td className="px-4 py-3.5"><Skeleton className="h-5 w-28" /></td>
+                            <td className="px-4 py-3.5"><Skeleton className="h-5 w-20" /></td>
+                            <td className="px-4 py-3.5"><Skeleton className="h-5 w-24" /></td>
+                            <td className="px-4 py-3.5"><Skeleton className="h-5 w-24" /></td>
+                            <td className="px-4 py-3.5"><Skeleton className="h-5 w-10" /></td>
+                            <td className="px-4 py-3.5"><Skeleton className="h-5 w-20" /></td>
+                            <td className="px-4 py-3.5"><Skeleton className="h-6 w-16 rounded-full" /></td>
+                            <td className="px-4 py-3.5"><Skeleton className="h-5 w-5" /></td>
+                        </tr>
+                    ))
+                ) : (
+                    paginatedItems.map((b) => (
+                        <tr key={b.id} className="hover:bg-muted/20 transition-colors group">
+                            <td className="px-4 py-3.5">
+                                <div className="text-sm font-semibold text-foreground whitespace-nowrap">{b.guestName}</div>
+                            </td>
+                            <td className="px-4 py-3.5 text-xs text-muted-foreground max-w-40 truncate">{b.roomNumber}</td>
+                            <td className="px-4 py-3.5 text-xs text-muted-foreground whitespace-nowrap">{formatDate(new Date(b.checkIn))}</td>
+                            <td className="px-4 py-3.5 text-xs text-muted-foreground whitespace-nowrap">{formatDate(new Date(b.checkOut))}</td>
+                            <td className="px-4 py-3.5 text-sm font-bold text-foreground font-mono">{b.nights}</td>
+                            <td className="px-4 py-3.5 text-sm font-bold text-foreground font-mono">{formatCurrency(b.amount)}</td>
+                            <td className="px-4 py-3.5"><BookingStatusBadge status={b.status} /></td>
+                            <td className="px-4 py-3.5">
+                                <div className="relative">
+                                    <DropdownMenu>
+                                        <DropdownMenuTrigger render={
+                                            <Button
+                                                variant="ghost"
+                                                className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors opacity-0 group-hover:opacity-100 cursor-pointer"
+                                            >
+                                                <MoreHorizontal size={14} />
+                                            </Button>
+                                        }/>
+                                        <DropdownMenuContent>
+                                            <DropdownMenuItem className="cursor-pointer" onClick={() => setBookingId(bookingId === b.id ? null : b.id)}>
+                                                <Eye size={10} className="mr-2" />
+                                                <span className="text-xs text-foreground">View Details</span>
                                             </DropdownMenuItem>
-                                        )}
-                                    </DropdownMenuContent>
-                                </DropdownMenu>
-                            </div>
-                        </td>
-                    </tr>
-                ))}
+                                            {b.status !== "checked-out" && (
+                                                <DropdownMenuItem
+                                                    className="cursor-pointer"
+                                                    onClick={() => {
+                                                        setEditBookingId(editBookingId === b.id ? null : b.id)
+                                                        setBooking(b)
+                                                    }}
+                                                >
+                                                    <Edit2 size={10} className="mr-2" />
+                                                    <span className="text-xs text-foreground">Edit Booking</span>
+                                                </DropdownMenuItem>
+                                            )}
+                                            {b.status === "reserved" && (
+                                                <>
+                                                    <DropdownMenuItem
+                                                        onClick={() => checkInGuest({ bookingId: b.id, roomId: b.roomId, guestName: b.guestName })}
+                                                        disabled={!isOnline || checkingInGuest}
+                                                        className="cursor-pointer"
+                                                    >
+                                                        <ArrowDownLeft size={10} className="mr-2" />
+                                                        <span className="text-xs text-foreground">Check In</span>
+                                                    </DropdownMenuItem>
+                                                    <DropdownMenuItem disabled={!isOnline || checkingInGuest} className="cursor-pointer" onClick={() => {
+                                                        setCancelBookingDialog(true)
+                                                        setBooking(b)
+                                                    }}>
+                                                        <XCircle size={10} className="mr-2" />
+                                                        <span className="text-xs text-foreground">Cancel</span>
+                                                    </DropdownMenuItem>
+                                                </>
+                                            )}
+                                            {b.status === "checked-in" && (
+                                                <DropdownMenuItem
+                                                    onClick={() => checkOutGuest({ bookingId: b.id, roomId: b.roomId, guestName: b.guestName })}
+                                                    disabled={!isOnline || checkingOutGuest}
+                                                    className="cursor-pointer"
+                                                >
+                                                    <ArrowUpRight size={10} className="mr-2" />
+                                                    <span className="text-xs text-foreground">Check Out</span>
+                                                </DropdownMenuItem>
+                                            )}
+                                        </DropdownMenuContent>
+                                    </DropdownMenu>
+                                </div>
+                            </td>
+                        </tr>
+                    ))
+                )}
             </DataTable>
-            {filtered.length === 0 && (
+
+            {(filtered.length === 0 && !isLoading) && (
                 <div className="text-center py-20">
                     <div className="w-14 h-14 bg-muted rounded-2xl flex items-center justify-center mx-auto mb-4">
                         <Calendar size={22} className="text-muted-foreground" />
@@ -227,52 +337,116 @@ const BookingsWrapper = () => {
                     <p className="text-xs text-muted-foreground">Try adjusting your search or filters</p>
                 </div>
             )}
+
             <Dialog open={!!bookingId} onOpenChange={() => setBookingId(null)}>
                 <DialogTrigger className="hidden" />
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>View Details</DialogTitle>
-                        <DialogDescription>Follow up on important booking information</DialogDescription>
-                    </DialogHeader>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                            <p className="text-sm font-semibold text-foreground mb-1">Guest</p>
-                            <p className="text-xs text-muted-foreground">
-                                {BOOKINGS.find((b) => b.id === bookingId)?.guest}
-                            </p>
-                        </div>
-                    </div>
+                <DialogContent className="styled-shape rounded-lg">
+                    {(() => {
+                        const b = bookings.find((b) => b.id === bookingId)
+                        if (!b) return null
+                        return (
+                            <>
+                                <DialogHeader className="flex flex-row gap-3 pt-3">
+                                    <div className="w-10 h-10 bg-[#214079]/15 styled-shape rounded-lg flex items-center justify-center shrink-0">
+                                        <Calendar size={18} className="text-[#214079]" />
+                                    </div>
+                                    <div className="leading-2">
+                                        <DialogTitle>Booking Details</DialogTitle>
+                                        <DialogDescription>{b.guestName} — {b.roomNumber}</DialogDescription>
+                                    </div>
+                                </DialogHeader>
+
+                                <div className="space-y-4">
+                                    {/* Guest block */}
+                                    <div className="bg-[#214079]/8 border border-[#214079]/15 styled-shape rounded-lg p-3.5">
+                                        <div className="flex items-center justify-between mb-1.5">
+                                            <p className="text-sm font-bold text-foreground">{b.guestName}</p>
+                                            <BookingStatusBadge status={b.status} />
+                                        </div>
+                                        <p className="text-xs text-muted-foreground">{b.guestPhone}</p>
+                                        {(b.from || b.to) && (
+                                            <p className="text-[11px] text-muted-foreground mt-1">
+                                                {b.from} {b.to && `→ ${b.to}`}
+                                            </p>
+                                        )}
+                                    </div>
+
+                                    {/* Stay details */}
+                                    <div className="grid grid-cols-2 gap-3 bg-muted/40 styled-shape rounded-lg p-3.5">
+                                        <div>
+                                            <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold mb-0.5">Room</p>
+                                            <p className="text-sm font-semibold text-foreground">{b.roomNumber}</p>
+                                        </div>
+                                        <div>
+                                            <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold mb-0.5">Nights</p>
+                                            <p className="text-sm font-semibold text-foreground font-mono">{b.nights}</p>
+                                        </div>
+                                        <div>
+                                            <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold mb-0.5">Check In</p>
+                                            <p className="text-sm font-semibold text-foreground">{formatDate(new Date(b.checkIn))}</p>
+                                        </div>
+                                        <div>
+                                            <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold mb-0.5">Check Out</p>
+                                            <p className="text-sm font-semibold text-foreground">{formatDate(new Date(b.checkOut))}</p>
+                                        </div>
+                                    </div>
+
+                                    {/* Payment */}
+                                    <div className="flex items-center justify-between bg-muted/40 styled-shape rounded-lg p-3.5">
+                                        <div>
+                                            <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold mb-0.5">Payment Method</p>
+                                            <p className="text-sm font-semibold text-foreground">{capitalizeFirstLetter(b.paymentMethod ?? "—")}</p>
+                                        </div>
+                                        <div className="text-right">
+                                            <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold mb-0.5">Amount</p>
+                                            <p className="text-base font-bold text-[#214079] font-mono">{formatCurrency(b.amount)}</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </>
+                        )
+                    })()}
                 </DialogContent>
             </Dialog>
-            <Dialog open={!!editBookingId} onOpenChange={() => setEditBookingId(null)}>
+            <Dialog open={!!editBookingId} onOpenChange={(open) => {
+                if (!open) {
+                    setEditBookingId(null)
+                    setIsEditBookingFormComplete(false)
+                }
+            }}>
                 <DialogTrigger className="hidden" />
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>Edit Booking</DialogTitle>
-                        <DialogDescription>Update booking details</DialogDescription>
-                    </DialogHeader>
+                <DialogContent className="styled-shape styled-shape rounded-lg">
+                    {!isEditBookingFormComplete && (
+                        <DialogHeader>
+                            <DialogTitle>Edit Booking</DialogTitle>
+                            <DialogDescription>Update booking details</DialogDescription>
+                        </DialogHeader>
+                    )}
                     <BookingForm
                         mode="edit"
+                        roomData={roomData}
+                        onCompleteChange={setIsEditBookingFormComplete}
+                        onClose={() => setEditBookingId(null)}
                         defaultValues={
                             {
                                 id: booking?.id,
-                                name: booking?.guest ?? "",
-                                phone: booking?.phone ?? "",
+                                guestName: booking?.guestName ?? "",
+                                guestPhone: booking?.guestPhone ?? "",
                                 from: booking?.from ?? "",
                                 to: booking?.to ?? "",
-                                room: booking?.room ?? "",
+                                roomId: booking?.roomId ?? "",
                                 status: booking?.status as BookingStatus,
-                                checkIn: booking?.checkIn ?? "",
-                                checkOut: booking?.checkOut ?? "",
-                                method: booking?.method as PaymentMethod,
-                                amount: booking?.amount,
-                                nights: booking?.nights,
+                                checkIn: toDateInputValue(booking?.checkIn),
+                                checkOut: toDateInputValue(booking?.checkOut),
+                                paymentMethod: booking?.paymentMethod as PaymentMethod,
+                                amount: Number(booking?.amount) ?? 0,
+                                nights: Number(booking?.nights) ?? 0,
                             }
                         }
                     />
                 </DialogContent>
             </Dialog>
-            <AlertDialog open={cancelBooking} onOpenChange={setCancelBooking}>
+            <AlertDialog open={cancelBookingDialog} onOpenChange={setCancelBookingDialog}>
                 <AlertDialogTrigger className="hidden" />
                 <AlertDialogContent>
                     <AlertDialogHeader>
@@ -281,14 +455,26 @@ const BookingsWrapper = () => {
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                         <AlertDialogCancel
+                            disabled={cancellingReservation}
                             className="cursor-pointer"
                         >
-                            Cancel
+                            Close
                         </AlertDialogCancel>
                         <Button
+                            disabled={cancellingReservation}
+                            onClick={() => {
+                                if (!booking?.id || !booking.roomId) return
+                                cancelReservation(
+                                    { bookingId: booking.id, roomId: booking.roomId, guestName: booking.guestName },
+                                    { onSuccess: () => {
+                                        setCancelBookingDialog(false)
+                                        setBooking(null)
+                                    }}
+                                )
+                            }}
                             className="bg-destructive text-white hover:bg-destructive/90 cursor-pointer"
                         >
-                            Cancel
+                            Cancel Booking
                         </Button>
                     </AlertDialogFooter>
                 </AlertDialogContent>

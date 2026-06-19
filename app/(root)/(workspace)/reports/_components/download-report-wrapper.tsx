@@ -2,7 +2,7 @@ import SectionHeader from "@/components/section-header";
 
 const DownloadReportWrapper = () => {
     return (
-        <div className="bg-card border border-border rounded-xl p-5">
+        <div className="bg-card shadow-md styled-shape rounded-lg p-5">
             <SectionHeader title="Downloadable Reports" subtitle="Export business data in various formats" />
             <div className="text-center font-semibold tracking-wider">Coming Soon</div>
             {/*<div className="grid grid-cols-2 sm:grid-cols-4 gap-3">*/}

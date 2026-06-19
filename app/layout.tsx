@@ -5,6 +5,9 @@ import {Toaster} from "sonner";
 import {ThemeProvider} from "@/components/providers/theme-provider";
 import { cn } from "@/lib/utils";
 import {AuthProvider} from "@/lib/context/auth-context";
+import {NetworkProvider} from "@/components/providers/network-provider";
+import {OfflineBanner} from "@/components/network/offiline-banner";
+import TanstackProvider from "@/components/providers/tanstack-provider";
 
 const inter = Inter({
   subsets:['latin'],
@@ -28,26 +31,32 @@ const bebasNeue = Bebas_Neue({
 })
 
 export const metadata: Metadata = {
-  title: "Babanse Management",
-  description: "Management web application",
+  title: "Archispace Management",
+  description: "A Management web application for hotels and hardware stores",
 };
 
 export default function RootLayout(props: LayoutProps<"/">) {
   return (
-      <AuthProvider>
-        <html lang="en" suppressHydrationWarning className={cn("font-sans", inter.variable)}>
-          <body className={`${geistSans.variable} ${geistMono.variable} ${bebasNeue.variable} antialiased`}>
-            <ThemeProvider
-              attribute="class"
-              defaultTheme="light"
-              enableSystem={false}
-              disableTransitionOnChange
-            >
-              {props.children}
-              <Toaster position="top-right" duration={1500}/>
-            </ThemeProvider>
-          </body>
-        </html>
-      </AuthProvider>
+          <html lang="en" className={cn("font-sans", inter.variable)} suppressHydrationWarning={true}>
+            <head />
+            <body className={`${geistSans.variable} ${geistMono.variable} ${bebasNeue.variable} antialiased`}>
+                <NetworkProvider>
+                    <TanstackProvider>
+                        <AuthProvider>
+                            <ThemeProvider
+                                attribute="class"
+                                defaultTheme="system"
+                                enableSystem
+                                disableTransitionOnChange
+                            >
+                                <OfflineBanner/>
+                                {props.children}
+                                <Toaster position="top-right" duration={1500}/>
+                            </ThemeProvider>
+                        </AuthProvider>
+                    </TanstackProvider>
+                </NetworkProvider>
+            </body>
+          </html>
   );
 }

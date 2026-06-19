@@ -18,14 +18,14 @@ const StatCard = ({ title, value, change, changeLabel, icon: Icon, type, accent}
     const up = change >= 0;
     return (
         <div className={cn(
-            "rounded-xl border border-border p-5 relative overflow-hidden hover:shadow-lg transition-all duration-200 cursor-default",
+            "styled-shape rounded-lg shadow-md p-5 relative overflow-hidden hover:shadow-lg transition-all duration-200 cursor-default",
             accent ? "bg-[#C4A84C]" : "bg-card"
         )}>
             {accent && <div className="absolute inset-0 bg-linear-to-br from-[#C4A84C] via-[#B89840] to-[#8B6B2A]" />}
             <div className="relative">
                 <div className="flex items-start justify-between mb-4">
                     <p className={cn("text-[10px] font-bold uppercase tracking-widest", accent ? "text-[#1A1815]/60" : "text-muted-foreground")}>{title}</p>
-                    <div className={cn("p-2 rounded-lg", accent ? "bg-[#1A1815]/12" : "bg-muted")}>
+                    <div className={cn("p-2 styled-shape rounded-lg", accent ? "bg-[#1A1815]/12" : "bg-muted")}>
                         <Icon size={15} className={accent ? "text-[#1A1815]/70" : "text-muted-foreground"} />
                     </div>
                 </div>

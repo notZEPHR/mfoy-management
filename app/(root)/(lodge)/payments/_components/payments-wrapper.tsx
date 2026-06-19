@@ -21,12 +21,15 @@ import DataTable from "@/app/(root)/_components/data-table";
 import Pagination from "@/app/(root)/_components/pagination";
 import { Badge } from "@/components/ui/badge";
 import PaymentDialog from "@/app/(root)/(lodge)/payments/_components/payment-dialog";
+import {useOrg} from "@/lib/context/org-context";
+import {PaymentSkeleton} from "@/components/global-skeletons";
 
 const PaymentsWrapper = () => {
     const [search, setSearch]           = useState("");
     const [months, setMonths]           = useState<string[]>([]);
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize, setPageSize]       = useState(10);
+    const {isOrgSwitching} = useOrg()
 
     const filtered = PAYMENTS_DATA.filter((item) => {
         const matchSearch =
@@ -49,6 +52,12 @@ const PaymentsWrapper = () => {
         setCurrentPage(1);
     };
 
+    if (isOrgSwitching) {
+        return (
+            <PaymentSkeleton />
+        )
+    }
+
     return (
         <div>
             <div className="flex flex-col md:flex-row gap-3 mb-5 items-stretch md:items-center">
@@ -69,7 +78,7 @@ const PaymentsWrapper = () => {
                 </div>
             </div>
 
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+            <div className="grid sm:grid-cols-2 gap-3 mb-5">
                 <InfoCard label="Total Collected" value={formatCurrency(PAYMENTS_DATA.reduce((sum, p) => sum + p.amount, 0))} color="text-emerald-500"/>
                 <InfoCard label="Transactions" value={PAYMENTS_DATA.length} color="text-foreground"/>
             </div>

@@ -501,7 +501,7 @@ export const notification = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    type: text("type").notNull(), // "booking" | "payment" | "alert" | "checkout" | "staff" | "maintenance"
+    type: text("type").notNull(), // "booking" | "payment" | "alert" | "checkout" | "staffSchema" | "maintenance"
     message: text("message").notNull(),
     read: boolean("read").default(false).notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
