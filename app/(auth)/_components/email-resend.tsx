@@ -83,8 +83,8 @@ const EmailResend = ({ type, text, email, organizationName, organizationType }: 
     }
     return (
         <div className="min-h-screen flex justify-center items-center gap-5">
-            <div className="bg-card border border-border rounded-2xl p-8 shadow-xl text-center">
-                <div className="w-14 h-14 bg-emerald-500/10 rounded-2xl flex items-center justify-center mx-auto mb-4">
+            <div className="bg-card border border-border styled-shape rounded-lg p-8 shadow-xl text-center">
+                <div className="w-14 h-14 bg-emerald-500/10 styled-shape rounded-lg flex items-center justify-center mx-auto mb-4">
                     <CheckCircle size={26} className="text-emerald-500" />
                 </div>
                 <h2 className="text-lg font-bold text-foreground mb-2">Check your inbox</h2>
@@ -97,7 +97,7 @@ const EmailResend = ({ type, text, email, organizationName, organizationType }: 
                             "bg-transparent hover:bg-transparent border-none shadow-none p-0 h-auto font-normal text-sm",
                             timeToNextResend > 0
                                 ? "cursor-not-allowed text-muted-foreground"
-                                : "underline cursor-pointer text-[#C4A84C] hover:text-[#B89840]"
+                                : "underline cursor-pointer text-[#214079] hover:text-[#1A3260]"
                         )}
                         disabled={timeToNextResend > 0}
                         onClick={handleResend}

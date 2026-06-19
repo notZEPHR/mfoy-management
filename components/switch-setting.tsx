@@ -1,4 +1,5 @@
 import { Switch } from "@/components/ui/switch";
+import {useNetwork} from "@/components/providers/network-provider";
 
 interface SwitchSettingProps {
     id: string;
@@ -9,6 +10,8 @@ interface SwitchSettingProps {
 }
 
 const SwitchSetting = ({ id, title, description, isSwitched, onToggle }: SwitchSettingProps) => {
+    const isOnline = useNetwork();
+
     return (
         <div key={id} className="flex items-center justify-between py-3.5 first:pt-0 last:pb-0">
             <div>
@@ -16,6 +19,7 @@ const SwitchSetting = ({ id, title, description, isSwitched, onToggle }: SwitchS
                 <p className="text-xs text-muted-foreground">{description}</p>
             </div>
             <Switch
+                disabled={!isOnline}
                 checked={isSwitched}
                 onCheckedChange={(value) => onToggle(id, value)}
                 className="cursor-pointer"

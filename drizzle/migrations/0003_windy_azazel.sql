@@ -1,1 +1,0 @@
-ALTER TABLE "organization" ADD COLUMN "type" text NOT NULL;

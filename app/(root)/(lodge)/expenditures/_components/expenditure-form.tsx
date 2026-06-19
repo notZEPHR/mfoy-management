@@ -17,6 +17,7 @@ import {Button} from "@/components/ui/button";
 import {Spinner} from "@/components/ui/spinner";
 import {TEAM_MEMBERS} from "@/constants/utils";
 import { Textarea } from "@/components/ui/textarea";
+import {useNetwork} from "@/components/providers/network-provider";
 
 type ExpensesValues = z.input<typeof ExpenseSchema>
 
@@ -26,6 +27,8 @@ interface PurchaseFormProps {
 }
 
 const ExpenditureForm = ({ mode, defaultValues }: PurchaseFormProps) => {
+    const {isOnline} = useNetwork()
+
     const { control, formState: {isSubmitting, isValid}, handleSubmit } = useForm<ExpensesValues>({
         resolver: zodResolver(ExpenseSchema),
         mode: "onTouched",
@@ -246,14 +249,19 @@ const ExpenditureForm = ({ mode, defaultValues }: PurchaseFormProps) => {
                         />
                     </FieldSet>
                 </FieldGroup>
-                <Field>
+                <Field className="flex flex-col items-end gap-3 pt-4">
                     <Button
                         type="submit"
-                        disabled={isSubmitting || !isValid}
+                        disabled={isSubmitting || !isValid || !isOnline}
                         className="w-full py-3 mt-6 bg-[#C4A84C] hover:bg-[#B89840] text-[#1A1815] font-bold text-sm transition-colors shadow-md shadow-[#C4A84C]/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none"
                     >
                         {isSubmitting ? <Spinner className="h-5 w-5"/> : mode === "edit" ? "Save changes" : "Add expense"}
                     </Button>
+                    {!isOnline && (
+                        <p className="text-xs text-yellow-600 font-medium">
+                            You must be online to perform this action
+                        </p>
+                    )}
                 </Field>
             </form>
         </div>

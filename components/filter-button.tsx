@@ -24,7 +24,7 @@ const MonthFilter = ({ value, onChange }: MonthFilterProps) => {
                 render={
                     <Button
                         variant="outline"
-                        className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground rounded-xl text-sm font-bold transition-colors cursor-pointer"
+                        className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground styled-shape rounded-lg text-sm font-bold transition-colors cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm"
                     >
                         <CalendarDays size={14} />
                         {value.length === 0 ? "All months" : value.length === 1 ? value : `${value.length} months`}
@@ -32,12 +32,12 @@ const MonthFilter = ({ value, onChange }: MonthFilterProps) => {
                     </Button>
                 }
             />
-            <PopoverContent className="w-48 p-0">
+            <PopoverContent className="w-48 p-0 styled-shape rounded-lg">
                 {value.length > 0 && (
                     <div className="px-2 pt-2">
                         <Button
                             onClick={() => onChange([])}
-                            className="w-full justify-start px-3 py-1.5 h-auto rounded-lg text-xs font-medium text-muted-foreground bg-transparent hover:bg-muted transition-colors cursor-pointer"
+                            className="w-full justify-start px-3 py-1.5 h-auto styled-shape rounded-lg text-xs font-medium text-muted-foreground bg-transparent hover:bg-muted transition-colors cursor-pointer"
                         >
                             Clear selection
                         </Button>
@@ -50,7 +50,7 @@ const MonthFilter = ({ value, onChange }: MonthFilterProps) => {
                             key={m}
                             onClick={() => handleToggle(m)}
                             className={cn(
-                                "w-full flex items-center justify-start gap-3 px-3 py-2 h-auto rounded-lg text-sm font-medium transition-colors bg-transparent",
+                                "w-full flex items-center justify-start gap-3 px-3 py-2 h-auto styled-shape rounded-lg text-sm font-medium transition-colors bg-transparent",
                                 value.includes(m)
                                     ? "text-foreground hover:bg-muted"
                                     : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -58,9 +58,9 @@ const MonthFilter = ({ value, onChange }: MonthFilterProps) => {
                         >
                             <div className={cn(
                                 "w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-colors",
-                                value.includes(m) ? "bg-[#C4A84C] border-[#C4A84C]" : "border-border bg-background"
+                                value.includes(m) ? "bg-[#214079] border-[#214079]" : "border-border bg-background"
                             )}>
-                                {value.includes(m) && <Check size={10} className="text-[#1A1815]" strokeWidth={3} />}
+                                {value.includes(m) && <Check size={10} className="text-[#FFFFFF]" strokeWidth={3} />}
                             </div>
                             <span>{m}</span>
                         </Button>

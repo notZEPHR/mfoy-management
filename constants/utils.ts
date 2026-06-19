@@ -38,6 +38,8 @@ export const ROOM_FILTERS = [
     {label: "Available", value: "available"},
     {label: "Occupied", value: "occupied"},
     {label: "Maintenance", value: "maintenance"},
+    {label: "Self Contained", value: "self-contained"},
+    {label: "Single", value: "single"},
 ]
 
 export const ROOM_TYPES = [
@@ -47,6 +49,7 @@ export const ROOM_TYPES = [
 
 export const ROOM_STATUS = [
     {label: "Available", value: "available"},
+    {label: "Occupied", value: "occupied"},
     {label: "Maintenance", value: "maintenance"},
 ]
 
@@ -102,8 +105,7 @@ export const NOTIFICATIONS: Notification[] = [
     { id: "2", type: "payment", message: "Payment of $2,250 received from James Worthington", time: "18 min ago", read: true },
     { id: "3", type: "alert", message: "Low stock alert: 3/4\" Copper Pipe below reorder point", time: "1 hr ago", read: true },
     { id: "4", type: "checkout", message: "William Ashby checked out from Forest View Double 202", time: "3 hr ago", read: false },
-    { id: "5", type: "staff", message: "Tom Nguyen updated shift schedule for next week", time: "5 hr ago", read: true },
-    { id: "6", type: "maintenance", message: "Room 202 marked for maintenance by Marcus Webb", time: "Yesterday", read: false },
+    { id: "5", type: "maintenance", message: "Room 202 marked for maintenance by Marcus Webb", time: "Yesterday", read: false },
 ];
 
 export const REVENUE_DATA: RevenueExpenseData[] = [
@@ -194,7 +196,7 @@ export const activityIcons: Record<string, React.ElementType> = {
     checkout: CheckCircle, staff: Users, maintenance: Wrench,
 };
 export const activityColors: Record<string, string> = {
-    booking: "bg-[#C4A84C]/15 text-[#C4A84C]",
+    booking: "bg-[#214079]/15 text-[#214079]",
     payment: "bg-emerald-500/10 text-emerald-500",
     alert: "bg-red-500/10 text-red-500",
     checkout: "bg-blue-500/10 text-blue-500",
@@ -268,13 +270,13 @@ export const LODGE_EXPENSES_TRANSACTION: ExpenseTransaction[] = [
 ];
 
 export const CATEGORIES = [
-    { id: 1, name: "Bulk Materials" },
-    { id: 2, name: "Finishing Materials" },
-    { id: 3, name: "Electrical Materials" },
-    { id: 4, name: "Plumbing Materials" },
-    { id: 5, name: "Plumbing Materials" },
-    { id: 6, name: "Plumbing Materials" },
-    { id: 7, name: "Tools" },
+    { label: "Bulk Materials", value: "bulk" },
+    { label: "Finishing Materials", value: "finishing" },
+    { label: "Electrical Materials", value: "electrical" },
+    { label: "Plumbing Materials", value: "plumbing" },
+    { label: "Fitting Materials", value: "fittings" },
+    { label: "Tools", value: "tools" },
+    { label: "Others", value: "others" },
 ]
 
 export const MEASUREMENTS = [
@@ -286,12 +288,12 @@ export const MEASUREMENTS = [
 ]
 
 export const TEAM_MEMBERS: Member[] = [
-    { id: "1", organization: "Name of organization", name: "Sarah Mitchell", email: "s.mitchell@nexus.com", phone: "0712345678", role: "administrator", status: "active", joined: "Jan 2022", lastActive: "2 min ago" },
-    { id: "2", organization: "Name of organization", name: "David Okafor", email: "d.okafor@nexus.com", phone: "0712345678", role: "manager", status: "active", joined: "Mar 2023", lastActive: "5 min ago", image: "/images/aisha-mwenda.png" },
-    { id: "3", organization: "Name of organization", name: "Elena Petrov", email: "e.petrov@nexus.com", phone: "0712345678", role: "manager", status: "active", joined: "Jun 2023", lastActive: "1 hr ago", image: "/images/aisha-mwenda.png" },
-    { id: "4", organization: "Name of organization", name: "Marcus Webb", email: "m.webb@nexus.com", phone: "0712345678", role: "manager", status: "active", joined: "Aug 2023", lastActive: "3 hr ago", image: "/images/aisha-mwenda.png" },
-    { id: "5", organization: "Name of organization", name: "Priya Sharma", email: "p.sharma@nexus.com", phone: "0712345678", role: "member", status: "active", joined: "Feb 2024", lastActive: "Yesterday", image: "/images/aisha-mwenda.png" },
-    { id: "6", organization: "Name of organization", name: "Tom Nguyen", email: "t.nguyen@nexus.com", phone: "0712345678", role: "member", status: "pending", joined: "May 2026", lastActive: "Never", image: "/images/aisha-mwenda.png" },
+    { id: "1", organization: "Name of organization", isUser: true, name: "Sarah Mitchell", email: "s.mitchell@archispace.com", phone: "0712345678", role: "owner", status: "active", joined: "Jan 2022", lastActive: "2 min ago" },
+    { id: "2", organization: "Name of organization", isUser: false, name: "David Okafor", email: "d.okafor@archispace.com", phone: "0712345678", role: "administrator", status: "active", joined: "Mar 2023", lastActive: "5 min ago", image: "/images/aisha-mwenda.png" },
+    { id: "3", organization: "Name of organization", isUser: false, name: "Elena Petrov", email: "e.petrov@archispace.com", phone: "0712345678", role: "administrator", status: "active", joined: "Jun 2023", lastActive: "1 hr ago", image: "/images/aisha-mwenda.png" },
+    { id: "4", organization: "Name of organization", isUser: false, name: "Marcus Webb", email: "m.webb@archispace.com", phone: "0712345678", role: "member", status: "active", joined: "Aug 2023", lastActive: "3 hr ago", image: "/images/aisha-mwenda.png" },
+    { id: "5", organization: "Name of organization", isUser: false, name: "Priya Sharma", email: "p.sharma@archispace.com", phone: "0712345678", role: "member", status: "active", joined: "Feb 2024", lastActive: "Yesterday", image: "/images/aisha-mwenda.png" },
+    { id: "6", organization: "Name of organization", isUser: false, name: "Tom Nguyen", email: "t.nguyen@archispace.com", phone: "0712345678", role: "member", status: "pending", joined: "May 2026", lastActive: "Never", image: "/images/aisha-mwenda.png" },
 ];
 
 export const NOTIFICATION_SETTINGS: NotificationSetting[] = [
@@ -300,14 +302,14 @@ export const NOTIFICATION_SETTINGS: NotificationSetting[] = [
 ]
 
 export const ROOMS: Room[] = [
-    { id: "111", number: "101", type: "self-contained", price: "450", status: "occupied", guest: "James Worthington", checkIn: "May 20", checkOut: "May 25" },
-    { id: "112", number: "102", type: "single", price: "220", status: "available" },
-    { id: "113", number: "201", type: "self-contained", price: "580", status: "occupied", guest: "Amelia Rosewood", checkIn: "May 22", checkOut: "May 28" },
-    { id: "114", number: "202", type: "single", price: "280", status: "maintenance" },
-    { id: "115", number: "301", type: "self-contained", price: "950", status: "occupied", guest: "Victor Harrington", checkIn: "May 19", checkOut: "May 26" },
-    { id: "116", number: "302", type: "self-contained", price: "520", status: "available" },
-    { id: "117", number: "401", type: "self-contained", price: "1400", status: "occupied", guest: "Catherine Blackwell", checkIn: "May 21", checkOut: "May 30" },
-    { id: "118", number: "402", type: "single", price: "380", status: "available" },
+    { id: "111", organizationId: "1", number: "101", type: "self-contained", price: 450, status: "occupied", guest: "James Worthington", checkIn: "May 20", checkOut: "May 25" },
+    { id: "112", organizationId: "1", number: "102", type: "single", price: 220, status: "available" },
+    { id: "113", organizationId: "1", number: "201", type: "self-contained", price: 580, status: "occupied", guest: "Amelia Rosewood", checkIn: "May 22", checkOut: "May 28" },
+    { id: "114", organizationId: "1", number: "202", type: "single", price: 280, status: "maintenance" },
+    { id: "115", organizationId: "1", number: "301", type: "self-contained", price: 950, status: "occupied", guest: "Victor Harrington", checkIn: "May 19", checkOut: "May 26" },
+    { id: "116", organizationId: "1", number: "302", type: "self-contained", price: 520, status: "available" },
+    { id: "117", organizationId: "1", number: "401", type: "self-contained", price: 1400, status: "occupied", guest: "Catherine Blackwell", checkIn: "May 21", checkOut: "May 30" },
+    { id: "118", organizationId: "1", number: "402", type: "single", price: 380, status: "available" },
 ];
 
 export const PAYMENTS_DATA: Payment[] = [

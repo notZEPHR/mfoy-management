@@ -2,55 +2,65 @@
 
 import React from 'react'
 import {Button} from "@/components/ui/button";
-// import {authClient} from "@/lib/auth/auth-client";
-// import {useRouter} from "next/navigation";
-// import {toast} from "sonner";
-import {KeySquare} from "lucide-react";
+import {authClient} from "@/lib/auth/auth-client";
+import {useRouter} from "next/navigation";
+import {toast} from "sonner";
+import {FingerprintPattern} from "lucide-react";
 import {Spinner} from "@/components/ui/spinner";
+import {useAuth} from "@/lib/context/auth-context";
 
 interface PasskeyButtonProps {
     disabled?: boolean;
 }
 
 const PasskeyButton = ({disabled}: PasskeyButtonProps) => {
-    // const router = useRouter()
-    // const {refetch} = authClient.useSession()
+    const {passkeySignIn} = useAuth()
+    const {push} = useRouter()
+    const {refetch} = authClient.useSession()
     const [loading, setLoading] = React.useState(false);
 
-    // React.useEffect(() => {
-    //     authClient.signIn.passkey({
-    //         autoFill: true,
-    //     }, {
-    //         onSuccess: () => {
-    //             refetch()
-    //             router.push("/")
-    //         }
-    //     })
-    // }, [refetch, router]);
+    React.useEffect(() => {
+        authClient.signIn.passkey({
+            autoFill: true,
+        }, {
+            onSuccess: () => {
+                refetch()
+                push("/")
+            }
+        })
+    }, [refetch, push]);
+
+    const handlePasskeySignIn = async () => {
+        setLoading(true);
+        try {
+            await passkeySignIn(undefined, {
+                onSuccess: () => {
+                    toast.success("Sign in successfully")
+                    refetch()
+                    push("/")
+                }
+            })
+        } catch (error) {
+            console.error(error)
+            toast.error("Failed to sign in with passkey")
+        } finally {
+            setLoading(false);
+        }
+    }
 
     return (
         <Button
             variant="outline"
             type="button"
             disabled={loading || disabled}
-            className="cursor-pointer"
-            onClick={() => {
-                setLoading(true);
-                // authClient.signIn.passkey(undefined, {
-                //     onSuccess: () => {
-                //         toast.success("Welcome back to Academiq!")
-                //         setLoading(false);
-                //         refetch()
-                //         router.push("/")
-                //     }
-                // })
-            }}
+            className="mt-4 w-full py-5 border border-border styled-shape rounded-lg text-sm text-foreground hover:bg-muted/50 transition-colors flex items-center justify-center gap-2.5 cursor-pointer"
+            onClick={handlePasskeySignIn}
         >
             {loading ? (
                 <Spinner className="h-4 w-4 border-primary"/>
             ) : (
                 <>
-                    <KeySquare/> Passkey
+                    <FingerprintPattern  size={20}/> Use Passkey
                 </>
             )}
         </Button>

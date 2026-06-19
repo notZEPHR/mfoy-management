@@ -63,7 +63,7 @@ export const TeamSkeleton = () => {
                         aria-label="Search all members"
                     />
                 </div>
-                <Button disabled className="flex items-center justify-center gap-2 px-4 py-2 bg-[#C4A84C] hover:bg-[#B89840] text-[#1A1815] rounded-xl text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer">
+                <Button disabled className="flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] rounded-xl text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer">
                     <UserPlus size={14} /> Invite Member
                 </Button>
             </div>
@@ -104,7 +104,7 @@ export const ProfileSkeleton = () => {
                         disabled
                         type="button"
                         variant="outline"
-                        className="group flex h-auto w-full bg-card hover:bg-card cursor-pointer items-center justify-between rounded-xl border-border p-4 hover:border-[#C4A84C]/40"
+                        className="group flex h-auto w-full bg-card hover:bg-card cursor-pointer items-center justify-between rounded-xl border-border p-4 hover:border-[#214079]/40"
                     >
                         <div className="flex items-center gap-3">
                             <div className="flex items-center gap-3">
@@ -113,14 +113,14 @@ export const ProfileSkeleton = () => {
                                 </div>
                                 <div className="text-left">
                                     <p className="text-sm font-semibold text-foreground">Change password</p>
-                                    <p className="text-xs text-muted-foreground">Last changed 3 months ago</p>
+                                    <Skeleton className="h-2 w-25 mt-1"/>
                                 </div>
                             </div>
                         </div>
 
                         <ChevronRight
                             size={14}
-                            className="text-muted-foreground transition-colors group-hover:text-[#C4A84C]"
+                            className="text-muted-foreground transition-colors group-hover:text-[#214079]"
                         />
                     </Button>
 
@@ -128,7 +128,7 @@ export const ProfileSkeleton = () => {
                         type="button"
                         variant="outline"
                         disabled
-                        className="group flex h-auto w-full bg-card hover:bg-card cursor-pointer items-center justify-between rounded-xl border-border p-4 hover:border-[#C4A84C]/40"
+                        className="group flex h-auto w-full bg-card hover:bg-card cursor-pointer items-center justify-between rounded-xl border-border p-4 hover:border-[#214079]/40"
                     >
                         <div className="flex items-center gap-3">
                             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-muted">
@@ -139,14 +139,12 @@ export const ProfileSkeleton = () => {
                                 <p className="text-sm font-semibold text-foreground">
                                     Two-factor authentication
                                 </p>
-                                <p className="text-xs text-muted-foreground">
-                                    Not enabled
-                                </p>
+                                <Skeleton className="h-2 w-25 mt-1"/>
                             </div>
                         </div>
                         <ChevronRight
                             size={14}
-                            className="text-muted-foreground transition-colors group-hover:text-[#C4A84C]"
+                            className="text-muted-foreground transition-colors group-hover:text-[#214079]"
                         />
                     </Button>
 
@@ -154,7 +152,7 @@ export const ProfileSkeleton = () => {
                         type="button"
                         variant="outline"
                         disabled
-                        className="group flex h-auto w-full bg-card hover:bg-card cursor-pointer items-center justify-between rounded-xl border-border p-4 hover:border-[#C4A84C]/40"
+                        className="group flex h-auto w-full bg-card hover:bg-card cursor-pointer items-center justify-between rounded-xl border-border p-4 hover:border-[#214079]/40"
                     >
                         <div className="flex items-center gap-3">
                             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-muted">
@@ -165,14 +163,12 @@ export const ProfileSkeleton = () => {
                                 <p className="text-sm font-semibold text-foreground">
                                     Passkeys
                                 </p>
-                                <p className="text-xs text-muted-foreground">
-                                    0 passkeys configured
-                                </p>
+                                <Skeleton className="h-2 w-25 mt-1"/>
                             </div>
                         </div>
                         <ChevronRight
                             size={14}
-                            className="text-muted-foreground transition-colors group-hover:text-[#C4A84C]"
+                            className="text-muted-foreground transition-colors group-hover:text-[#214079]"
                         />
                     </Button>
                 </div>
@@ -205,7 +201,7 @@ export const InventorySkeleton = () => {
                         {f.label}
                     </Button>
                 ))}
-                <Button disabled className="flex items-center justify-center gap-2 px-4 py-2 bg-[#C4A84C] hover:bg-[#B89840] text-[#1A1815] rounded-xl text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer">
+                <Button disabled className="flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] rounded-xl text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer">
                     <Plus size={14} /> <span className="md:inline">Add Item</span>
                 </Button>
             </div>
@@ -244,7 +240,7 @@ export const SupplierSkeleton = () => {
                         <Download className="h-4 w-4" />Export
                     </Button>
                 </div>
-                <Button disabled className="flex items-center justify-center gap-2 px-4 py-2 bg-[#C4A84C] hover:bg-[#B89840] text-[#1A1815] rounded-xl text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer">
+                <Button disabled className="flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] rounded-xl text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer">
                     <Plus size={14} /> New Supplier
                 </Button>
             </div>
@@ -292,7 +288,7 @@ export const SalesSkeleton = () => {
                         <Download className="h-4 w-4" />Export
                     </Button>
                 </div>
-                <Button disabled className="flex items-center justify-center gap-2 px-4 py-2 bg-[#C4A84C] hover:bg-[#B89840] text-[#1A1815] rounded-xl text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer">
+                <Button disabled className="flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] rounded-xl text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer">
                     <Plus size={14} /> New Sale
                 </Button>
             </div>
@@ -340,7 +336,7 @@ export const ExpensesSkeleton = () => {
                         <Download className="h-4 w-4" />Export
                     </Button>
                 </div>
-                <Button disabled className="flex items-center justify-center gap-2 px-4 py-2 bg-[#C4A84C] hover:bg-[#B89840] text-[#1A1815] rounded-xl text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer">
+                <Button disabled className="flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] rounded-xl text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer">
                     <Plus size={14} /> New Expense
                 </Button>
             </div>
@@ -397,12 +393,12 @@ export const RoomsSkeleton = () => {
                     <Button
                         disabled
                         key={f.value}
-                        className="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors capitalize cursor-pointer whitespace-nowrap bg-muted text-muted-foreground hover:text-foreground hover:bg-muted"
+                        className="px-3 py-1.5 styled-shape rounded-lg text-xs font-semibold transition-colors capitalize cursor-pointer whitespace-nowrap"
                     >
                         {f.label}
                     </Button>
                 ))}
-                <Button disabled className="flex items-center justify-center gap-2 px-4 py-2 bg-[#C4A84C] hover:bg-[#B89840] text-[#1A1815] rounded-xl text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer">
+                <Button disabled className="styled-shape rounded-lg flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] text-sm font-bold transition-colors">
                     <Plus size={14} /> <span className="md:inline">Add Room</span>
                 </Button>
             </div>
@@ -460,7 +456,7 @@ export const BookingSkeleton = () => {
                         Export
                     </Button>
                 </div>
-                <Button disabled className="flex items-center justify-center gap-2 px-4 py-2 bg-[#C4A84C] hover:bg-[#B89840] text-[#1A1815] rounded-xl text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer">
+                <Button disabled className="flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] rounded-xl text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer">
                     <Plus size={14} /> <span className="md:inline">New Booking</span>
                 </Button>
             </div>
@@ -560,7 +556,7 @@ export const ExpenditureSkeleton = () => {
                         Export
                     </Button>
                 </div>
-                <Button disabled className="flex items-center justify-center gap-2 px-4 py-2 bg-[#C4A84C] hover:bg-[#B89840] text-[#1A1815] rounded-xl text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer">
+                <Button disabled className="flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] rounded-xl text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer">
                     <Plus size={14} /> New Expense
                 </Button>
             </div>

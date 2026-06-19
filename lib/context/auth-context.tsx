@@ -15,6 +15,16 @@ interface AuthContextType {
     resetPassword: typeof authClient.resetPassword,
     checkSlug: typeof authClient.organization.checkSlug,
     organizationCreate: typeof authClient.organization.create,
+    passkeySignIn: typeof authClient.signIn.passkey,
+    addUserPasskey: typeof authClient.passkey.addPasskey,
+    removeUserPasskey: typeof authClient.passkey.deletePasskey,
+    changePassword : typeof authClient.changePassword,
+    enableTwoFactor: typeof authClient.twoFactor.enable,
+    disableTwoFactor: typeof authClient.twoFactor.disable,
+    verifyTwoFactor: typeof authClient.twoFactor.verifyTotp,
+    verifyBackupCode: typeof authClient.twoFactor.verifyBackupCode,
+    updateUser: typeof authClient.updateUser,
+    changeEmail: typeof authClient.changeEmail,
     signOut: () => Promise<void>
 }
 
@@ -38,6 +48,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             resetPassword: authClient.resetPassword,
             checkSlug: authClient.organization.checkSlug,
             organizationCreate: authClient.organization.create,
+            passkeySignIn: authClient.signIn.passkey,
+            addUserPasskey: authClient.passkey.addPasskey,
+            removeUserPasskey: authClient.passkey.deletePasskey,
+            changePassword: authClient.changePassword,
+            enableTwoFactor: authClient.twoFactor.enable,
+            disableTwoFactor: authClient.twoFactor.disable,
+            verifyTwoFactor: authClient.twoFactor.verifyTotp,
+            verifyBackupCode: authClient.twoFactor.verifyBackupCode,
+            updateUser: authClient.updateUser,
+            changeEmail: authClient.changeEmail,
             signOut,
         }}>
             {children}

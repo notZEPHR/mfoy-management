@@ -22,12 +22,17 @@ import {useState} from "react";
 import DataTable from "@/app/(root)/_components/data-table";
 import ExpenseForm from "@/app/(root)/(hardware)/expenses/_components/expense-form";
 import {Textarea} from "@/components/ui/textarea";
+import {useOrg} from "@/lib/context/org-context";
+import {ExpensesSkeleton} from "@/components/global-skeletons";
+import {useNetwork} from "@/components/providers/network-provider";
 
 const ExpensesWrapper = () => {
     const [search, setSearch] = useState("");
     const [months, setMonths] = useState<string[]>([]);
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
+    const {isOrgSwitching} = useOrg()
+    const {isOnline} = useNetwork()
 
     const filtered = HARDWARE_EXPENSES_TRANSACTION.filter(item => {
         const matchSearch =
@@ -45,6 +50,12 @@ const ExpensesWrapper = () => {
         setCurrentPage(1)
     }
 
+    if (isOrgSwitching) {
+        return (
+            <ExpensesSkeleton/>
+        )
+    }
+
     return (
         <div>
             <div className="flex flex-col md:flex-row gap-3 mb-5 items-stretch md:items-center">
@@ -54,15 +65,15 @@ const ExpensesWrapper = () => {
                     <Dialog>
                         <DialogTrigger
                             render={
-                                <Button className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground rounded-xl text-sm font-bold transition-colors cursor-pointer">
+                                <Button disabled className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground rounded-lg text-sm font-bold transition-colors cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
                                     <Upload size={14} /> Import
                                 </Button>
                             }
                         />
                         <DialogContent>
                             <DialogHeader className="flex flex-row gap-3 pt-3">
-                                <div className="w-10 h-10 bg-[#C4A84C]/15 rounded-xl flex items-center justify-center">
-                                    <Upload size={18} className="text-[#C4A84C]" />
+                                <div className="w-10 h-10 bg-[#214079]/15 rounded-lg flex items-center justify-center">
+                                    <Upload size={18} className="text-[#214079]" />
                                 </div>
                                 <div className="leading-2">
                                     <DialogTitle>Import Expenses</DialogTitle>
@@ -92,15 +103,15 @@ const ExpensesWrapper = () => {
                 <Dialog>
                     <DialogTrigger
                         render={
-                            <Button className="flex items-center justify-center gap-2 px-4 py-2 bg-[#C4A84C] hover:bg-[#B89840] text-[#1A1815] rounded-xl text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer">
+                            <Button disabled={!isOnline} className="flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] rounded-lg text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
                                 <Plus size={14} /> New Expense
                             </Button>
                         }
                     />
                     <DialogContent>
                         <DialogHeader className="flex flex-row gap-3 pt-3">
-                            <div className="w-10 h-10 bg-[#C4A84C]/15 rounded-xl flex items-center justify-center">
-                                <Receipt size={18} className="text-[#C4A84C]" />
+                            <div className="w-10 h-10 bg-[#214079]/15 rounded-lg flex items-center justify-center">
+                                <Receipt size={18} className="text-[#214079]" />
                             </div>
                             <div className="leading-2">
                                 <DialogTitle>Add Expense</DialogTitle>

@@ -6,82 +6,82 @@
 
 :root {
   --font-size: 16px;
-  --background: #F7F2E9;
-  --foreground: #1A1815;
-  --card: #FEFCF8;
-  --card-foreground: #1A1815;
-  --popover: #FEFCF8;
-  --popover-foreground: #1A1815;
-  --primary: #1A1815;
-  --primary-foreground: #F7F2E9;
-  --secondary: #EDE7D9;
-  --secondary-foreground: #1A1815;
-  --muted: #E8E1D4;
-  --muted-foreground: #7A7060;
-  --accent: #EDE7D9;
-  --accent-foreground: #1A1815;
+  --background: #F0F3F8;
+  --foreground: #14213D;
+  --card: #FAFBFD;
+  --card-foreground: #14213D;
+  --popover: #FAFBFD;
+  --popover-foreground: #14213D;
+  --primary: #14213D;
+  --primary-foreground: #F0F3F8;
+  --secondary: #E1E7F0;
+  --secondary-foreground: #14213D;
+  --muted: #DCE3EE;
+  --muted-foreground: #60708A;
+  --accent: #E1E7F0;
+  --accent-foreground: #14213D;
   --destructive: #c0392b;
   --destructive-foreground: #ffffff;
-  --border: rgba(26, 24, 21, 0.12);
+  --border: rgba(20, 33, 61, 0.22);
   --input: transparent;
-  --input-background: #EDE7D9;
-  --switch-background: #C4B89A;
+  --input-background: #E1E7F0;
+  --switch-background: #A8B7CC;
   --font-weight-medium: 500;
   --font-weight-normal: 400;
-  --ring: #C4A84C;
-  --chart-1: #C4A84C;
+  --ring: #214079;
+  --chart-1: #214079;
   --chart-2: #5C7A58;
-  --chart-3: #C4A882;
-  --chart-4: #8B6B3D;
+  --chart-3: #6E8FBF;
+  --chart-4: #3D5A8B;
   --chart-5: #7A9476;
   --radius: 0.625rem;
-  --sidebar: #F0EAE0;
-  --sidebar-foreground: #1A1815;
-  --sidebar-primary: #1A1815;
-  --sidebar-primary-foreground: #F7F2E9;
-  --sidebar-accent: #E4DDD0;
-  --sidebar-accent-foreground: #1A1815;
-  --sidebar-border: rgba(26, 24, 21, 0.08);
-  --sidebar-ring: #C4A84C;
+  --sidebar: #E9EEF6;
+  --sidebar-foreground: #14213D;
+  --sidebar-primary: #14213D;
+  --sidebar-primary-foreground: #F0F3F8;
+  --sidebar-accent: #D9E1EE;
+  --sidebar-accent-foreground: #14213D;
+  --sidebar-border: rgba(20, 33, 61, 0.08);
+  --sidebar-ring: #214079;
 }
 
 .dark {
-  --background: #100F0D;
-  --foreground: #EDE7DB;
-  --card: #181612;
-  --card-foreground: #EDE7DB;
-  --popover: #1E1C16;
-  --popover-foreground: #EDE7DB;
-  --primary: #C4A84C;
-  --primary-foreground: #100F0D;
-  --secondary: #252219;
-  --secondary-foreground: #EDE7DB;
-  --muted: #1E1C15;
-  --muted-foreground: #8C7E6A;
-  --accent: #252219;
-  --accent-foreground: #EDE7DB;
+  --background: #0D1018;
+  --foreground: #E2E8F2;
+  --card: #131724;
+  --card-foreground: #E2E8F2;
+  --popover: #161B29;
+  --popover-foreground: #E2E8F2;
+  --primary: #4A6FB5;
+  --primary-foreground: #0D1018;
+  --secondary: #1B2230;
+  --secondary-foreground: #E2E8F2;
+  --muted: #161B27;
+  --muted-foreground: #7E8CA6;
+  --accent: #1B2230;
+  --accent-foreground: #E2E8F2;
   --destructive: #7f1d1d;
   --destructive-foreground: #fca5a5;
-  --border: rgba(237, 231, 219, 0.08);
-  --input: rgba(237, 231, 219, 0.06);
-  --input-background: #252219;
-  --switch-background: #3A3526;
-  --ring: #C4A84C;
+  --border: rgba(226, 232, 242, 0.08);
+  --input: rgba(226, 232, 242, 0.06);
+  --input-background: #1B2230;
+  --switch-background: #2C3548;
+  --ring: #4A6FB5;
   --font-weight-medium: 500;
   --font-weight-normal: 400;
-  --chart-1: #C4A84C;
+  --chart-1: #4A6FB5;
   --chart-2: #6E9B6A;
-  --chart-3: #C4A882;
-  --chart-4: #A07840;
+  --chart-3: #8FA9D6;
+  --chart-4: #6E8FBF;
   --chart-5: #8AAB84;
-  --sidebar: #0C0B09;
-  --sidebar-foreground: #EDE7DB;
-  --sidebar-primary: #C4A84C;
-  --sidebar-primary-foreground: #100F0D;
-  --sidebar-accent: #1E1C15;
-  --sidebar-accent-foreground: #EDE7DB;
-  --sidebar-border: rgba(237, 231, 219, 0.06);
-  --sidebar-ring: #C4A84C;
+  --sidebar: #0A0D14;
+  --sidebar-foreground: #E2E8F2;
+  --sidebar-primary: #4A6FB5;
+  --sidebar-primary-foreground: #0D1018;
+  --sidebar-accent: #161B27;
+  --sidebar-accent-foreground: #E2E8F2;
+  --sidebar-border: rgba(226, 232, 242, 0.06);
+  --sidebar-ring: #4A6FB5;
 }
 
 @theme inline {
@@ -131,6 +131,18 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+@utility offline-banner {
+  @apply fixed top-0 left-0 right-0 z-100 bg-yellow-500 text-yellow-950 py-1.5 px-4 flex items-center justify-center gap-2 text-sm font-medium animate-in slide-in-from-top duration-300 max-sm:text-center
+}
+
+@utility online-banner {
+  @apply fixed top-0 left-0 right-0 z-100 bg-emerald-500 text-emerald-950 py-1.5 px-4 flex items-center justify-center gap-2 text-sm font-medium animate-in slide-in-from-top duration-300 max-sm:text-center
+}
+
+.styled-shape {
+  corner-shape: squircle;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -139,11 +151,6 @@
   body {
     @apply bg-background text-foreground;
   }
-
-  /**
-  * Default typography styles for HTML elements (h1-h4, p, label, button, input).
-  * These are in @layer base, so Tailwind utility classes (like text-sm, text-lg) automatically override them.
-  */
 
   html {
     font-size: var(--font-size);

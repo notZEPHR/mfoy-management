@@ -15,7 +15,7 @@ const OccupancyChart = () => {
                     <XAxis dataKey="day" tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} axisLine={false} tickLine={false} />
                     <YAxis tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} axisLine={false} tickLine={false} tickFormatter={(v: number) => `${v}%`} />
                     <Tooltip content={<CustomTooltip />} />
-                    <Bar dataKey="rate" name="rate" fill="#C4A84C" radius={[3, 3, 0, 0]} />
+                    <Bar dataKey="rate" name="rate" fill="#214079" radius={[3, 3, 0, 0]} />
                 </BarChart>
             </ResponsiveContainer>
         </>

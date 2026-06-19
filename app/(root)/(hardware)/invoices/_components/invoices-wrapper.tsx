@@ -17,6 +17,7 @@ import {formatCurrency, getMonthName} from "@/lib/utils";
 import DataTable from "@/app/(root)/_components/data-table";
 import Pagination from "@/app/(root)/_components/pagination";
 import {useState} from "react";
+import {useOrg} from "@/lib/context/org-context";
 import {InvoicesSkeleton} from "@/components/global-skeletons";
 
 const InvoicesWrapper = () => {
@@ -24,6 +25,7 @@ const InvoicesWrapper = () => {
     const [months, setMonths] = useState<string[]>([]);
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
+    const {isOrgSwitching} = useOrg()
 
     const filtered = INVOICES.filter(item => {
         const matchSearch = item.client.toLowerCase().includes(search.toLowerCase())
@@ -37,6 +39,12 @@ const InvoicesWrapper = () => {
     const handleMonthChange = (value: string[]) => {
         setMonths(value)
         setCurrentPage(1)
+    }
+
+    if (isOrgSwitching) {
+        return (
+            <InvoicesSkeleton/>
+        )
     }
 
     return (

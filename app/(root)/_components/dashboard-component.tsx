@@ -31,7 +31,7 @@ const DashboardComponent = () => {
             </div>
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                 <ProfitChart orgType={activeOrganization.type} />
-                <div className="bg-card border border-border rounded-xl p-5">
+                <div className="bg-card shadow-md styled-shape rounded-lg p-5">
                     {isHardware ? (
                         <SalesCategories />
                     ) : (
@@ -43,7 +43,7 @@ const DashboardComponent = () => {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <ActivityCard/>
 
-                <div className="bg-card border border-border rounded-xl p-5">
+                <div className="bg-card shadow-md styled-shape rounded-lg p-5">
                     {isHardware ? (
                         <LowStockCard/>
                     ) : (

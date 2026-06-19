@@ -25,6 +25,7 @@ const SidebarWrapper = ({ children }: { children: React.ReactNode }) => {
     }, [pathname, activeView, setActiveView])
 
     const pageTitle = VIEW_META[activeView] || "Dashboard";
+
     return (
         <div className="min-h-screen bg-background transition-colors duration-200">
             <Sidebar

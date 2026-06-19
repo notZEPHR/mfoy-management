@@ -11,6 +11,7 @@ import {Button} from "@/components/ui/button";
 import {Spinner} from "@/components/ui/spinner";
 import {INVENTORY_ITEMS} from "@/constants/utils";
 import { useEffect } from "react";
+import {useNetwork} from "@/components/providers/network-provider";
 
 type SalesValues = z.input<typeof SalesSchema>
 
@@ -20,7 +21,8 @@ interface SalesFormProps {
 }
 
 const SalesForm = ({ mode, defaultValues }: SalesFormProps) => {
-    console.log({defaultValues})
+    const {isOnline} = useNetwork()
+
     const { control, formState: {isSubmitting, isValid}, handleSubmit, setValue } = useForm<SalesValues>({
         resolver: zodResolver(SalesSchema),
         mode: "onTouched",
@@ -93,7 +95,7 @@ const SalesForm = ({ mode, defaultValues }: SalesFormProps) => {
                                         <SelectTrigger
                                             id="product-trigger"
                                             aria-invalid={fieldState.invalid}
-                                            className="cursor-pointer w-full p-5 h-13 rounded-xl border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                            className="cursor-pointer w-full p-5 h-13 rounded-lg border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#214079]/40 focus:border-[#214079] transition-all"
                                         >
                                             <SelectValue placeholder="Select product"/>
                                         </SelectTrigger>
@@ -130,7 +132,7 @@ const SalesForm = ({ mode, defaultValues }: SalesFormProps) => {
                                             value={(field.value as number) ?? ""}
                                             onChange={(e) => field.onChange(Number(e.target.value))}
                                             id="quantity"
-                                            className="w-full p-5 rounded-xl border border-border bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                            className="w-full p-5 rounded-lg border border-border bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#214079]/40 focus:border-[#214079] transition-all"
                                             placeholder="10"
                                             disabled={isSubmitting}
                                             aria-label="product quantity"
@@ -164,7 +166,7 @@ const SalesForm = ({ mode, defaultValues }: SalesFormProps) => {
                                             <SelectTrigger
                                                 id="measurement-trigger"
                                                 aria-invalid={fieldState.invalid}
-                                                className="cursor-pointer w-full p-5 h-13 rounded-xl border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                                className="cursor-pointer w-full p-5 h-13 rounded-lg border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#214079]/40 focus:border-[#214079] transition-all"
                                             >
                                                 <SelectValue placeholder="Select measurement"/>
                                             </SelectTrigger>
@@ -202,7 +204,7 @@ const SalesForm = ({ mode, defaultValues }: SalesFormProps) => {
                                         onChange={(e) => field.onChange(Number(e.target.value))}
                                         type="number"
                                         id="total"
-                                        className="w-full p-5 rounded-xl border border-border bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                        className="w-full p-5 rounded-lg border border-border bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#214079]/40 focus:border-[#214079] transition-all"
                                         placeholder="10000"
                                         disabled={isSubmitting}
                                         aria-label="total"
@@ -232,7 +234,7 @@ const SalesForm = ({ mode, defaultValues }: SalesFormProps) => {
                                             {...field}
                                             type="date"
                                             id="date"
-                                            className="w-full p-5 rounded-xl border border-border bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                            className="w-full p-5 rounded-lg border border-border bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#214079]/40 focus:border-[#214079] transition-all"
                                             placeholder="select date"
                                             disabled={isSubmitting}
                                             aria-label="date"
@@ -265,7 +267,7 @@ const SalesForm = ({ mode, defaultValues }: SalesFormProps) => {
                                             <SelectTrigger
                                                 id="status-trigger"
                                                 aria-invalid={fieldState.invalid}
-                                                className="cursor-pointer w-full p-5 h-13 rounded-xl border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                                className="cursor-pointer w-full p-5 h-13 rounded-lg border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#214079]/40 focus:border-[#214079] transition-all"
                                             >
                                                 <SelectValue placeholder="Select status"/>
                                             </SelectTrigger>
@@ -285,14 +287,19 @@ const SalesForm = ({ mode, defaultValues }: SalesFormProps) => {
                         </div>
                     </FieldSet>
                 </FieldGroup>
-                <Field>
+                <Field className="flex flex-col items-end gap-3 pt-4">
                     <Button
                         type="submit"
-                        disabled={isSubmitting || !isValid}
-                        className="w-full py-3 mt-6 bg-[#C4A84C] hover:bg-[#B89840] text-[#1A1815] font-bold text-sm transition-colors shadow-md shadow-[#C4A84C]/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none"
+                        disabled={isSubmitting || !isValid || !isOnline}
+                        className="w-full py-5 mt-6 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] font-bold text-sm transition-colors shadow-md shadow-[#214079]/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none active:scale-95 active:translate-y-0.5 active:shadow-sm"
                     >
                         {isSubmitting ? <Spinner className="h-5 w-5"/> : mode === "edit" ? "Save changes" : "Add sale"}
                     </Button>
+                    {!isOnline && (
+                        <p className="text-xs text-yellow-600 font-medium">
+                            You must be online to perform this action
+                        </p>
+                    )}
                 </Field>
             </form>
         </div>

@@ -1,4 +1,8 @@
-export type Status = 'active' | 'inactive'
+import {room} from "@/drizzle/schema/room-schema";
+import {maintenanceLog} from "@/drizzle/schema/maintenance-log-schema";
+import {booking} from "@/drizzle/schema/booking-schema";
+
+export type Status = 'active' | 'on-leave'
 
 export type SaleStatus = 'completed' | 'pending'
 
@@ -12,7 +16,7 @@ export type Categories = "bulk" | "finishing" | "electrical" | "plumbing" | "too
 
 export type ExpenseType = "purchase" | "expense" | "salary"
 
-export type Roles = "administrator" | "manager" | "member"
+export type Roles = "administrator" | "owner" | "member"
 
 export type RoomStatus = "occupied" | "available" | "maintenance"
 
@@ -123,6 +127,7 @@ export interface Invoice {
 export type Member = {
     id: string;
     organization: string;
+    isUser: boolean;
     name: string;
     email?: string;
     phone: string;
@@ -140,30 +145,14 @@ export type NotificationSetting = {
     isSwitched: boolean;
 }
 
-export type Room = {
-    id: string;
-    number: string;
-    type: RoomType;
-    price: string;
-    status: RoomStatus;
-    guest?: string;
-    checkIn?: string;
-    checkOut?: string;
+export type Room = typeof room.$inferSelect & {
+    currentBooking:{ guestName: string; checkIn: Date | null; checkOut: Date | null } | null;
+    currentMaintenance: (typeof maintenanceLog.$inferSelect & { loggedBy: string | null}) | null;
+    upcomingReservations: { guestName: string; checkIn: Date | null; checkOut: Date | null }[];
 }
 
-export type Booking = {
-    id: string
-    guest: string;
-    phone: string;
-    from: string;
-    to: string;
-    room: string;
-    checkIn: string;
-    checkOut: string;
-    nights: number;
-    amount: number;
-    status: string;
-    method: PaymentMethod
+export type Booking = typeof booking.$inferSelect & {
+    roomNumber: string | null
 }
 
 export type Payment = {

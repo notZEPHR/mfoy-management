@@ -13,11 +13,11 @@ const BookingCard = () => {
             <SectionHeader
                 title="Upcoming Arrivals"
                 subtitle="Today's check-ins"
-                action={true}
+                action="bookings"
             />
             <div className="space-y-2">
                 {BOOKINGS.filter(b => b.status !== "checked-out").slice(0, 5).map((b) => (
-                    <div key={b.id} className="flex items-center gap-3 p-3 rounded-xl bg-muted/30 hover:bg-muted/50 transition-colors">
+                    <div key={b.id} className="flex items-center gap-3 p-3 styled-shape rounded-lg bg-muted/30 hover:bg-muted/50 transition-colors">
                         <div className="w-7 h-7 rounded-full bg-muted shrink-0 overflow-hidden">
                             <Image
                                 src="/images/aisha-mwenda.png"

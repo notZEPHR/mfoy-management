@@ -6,7 +6,7 @@ import ExcelJS from "exceljs"
 
 interface ExportButtonProps {
     headers: string[]
-    rows: (string | number)[][]
+    rows: (string | number | Date)[][]
     filename: string
     sheetName?: string
 }
@@ -42,7 +42,7 @@ const ExportButton = ({ headers, rows, filename, sheetName = "sheet1" }: ExportB
         <Button
             type="button"
             onClick={handleExport}
-            className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground rounded-xl text-sm font-bold transition-colors cursor-pointer"
+            className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground styled-shape rounded-lg text-sm font-bold transition-colors cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm"
         >
             <Download className="h-4 w-4" />
             Export

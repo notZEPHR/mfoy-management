@@ -12,16 +12,20 @@ import {Spinner} from "@/components/ui/spinner";
 import Rule from "@/app/(auth)/_components/rule";
 import {EyeOff, Eye} from 'lucide-react'
 import {getPasswordStrength} from "@/lib/utils";
+import {useAuth} from "@/lib/context/auth-context";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 
 type UserPasswordValues = z.input<typeof UpdatePasswordSchema>
 
 
 const UserUpdateForm = () => {
+    const {changePassword} = useAuth()
     const [showCurrentPassword, setShowCurrentPassword] = useState(false)
     const [showNewPassword, setShowNewPassword] = useState(false)
     const [showConfirmPassword, setShowConfirmPassword] = useState(false)
 
-    const { control, formState: {isSubmitting}, handleSubmit } = useForm<UserPasswordValues>({
+    const { control, handleSubmit, reset } = useForm<UserPasswordValues>({
         resolver: zodResolver(UpdatePasswordSchema),
         defaultValues: {
             currentPassword: "",
@@ -45,9 +49,23 @@ const UserUpdateForm = () => {
         newPassword.length &&
         confirmPassword.length
 
+    const queryClient = useQueryClient()
+    const {mutate, isPending} = useMutation({
+        mutationKey: ["update-password"],
+        mutationFn: ({newPassword, currentPassword}: {newPassword: string, currentPassword: string}) =>
+            changePassword({ newPassword, currentPassword, revokeOtherSessions: true }),
+        onSuccess: async () => {
+            toast.success("Password updated successfully.")
+            queryClient.invalidateQueries({ queryKey: ["password-last-changed"] })
+            reset()
+        },
+        onError: async (error) => {
+            toast.error(error.message || "Failed to update password")
+        }
+    })
+
     const onSubmit = (values: UserPasswordValues) => {
-        // values.id will be present when mode === "edit"
-        console.log(values)
+        mutate({ newPassword: values.newPassword, currentPassword: values.currentPassword})
     }
 
     return (
@@ -68,12 +86,13 @@ const UserUpdateForm = () => {
                                     </FieldLabel>
                                     <div className="relative">
                                         <Input
+                                            noRing
                                             {...field}
                                             type={showCurrentPassword ? "text" : "password"}
                                             id="current-password"
-                                            className="w-full p-5 rounded-xl border border-border bg-card text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                            className="w-full p-5 styled-shape rounded-lg border border-border bg-card text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#214079]/40 focus:border-[#214079] transition-all"
                                             placeholder="••••••••"
-                                            disabled={isSubmitting}
+                                            disabled={isPending}
                                             aria-label="current password"
                                             aria-invalid={fieldState.invalid}
                                             aria-describedby={
@@ -118,12 +137,13 @@ const UserUpdateForm = () => {
                                     </FieldLabel>
                                     <div className="relative">
                                         <Input
+                                            noRing
                                             {...field}
                                             type={showNewPassword ? "text" : "password"}
                                             id="new-password"
-                                            className="w-full p-5 rounded-xl border border-border bg-card text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                            className="w-full p-5 styled-shape rounded-lg border border-border bg-card text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#214079]/40 focus:border-[#214079] transition-all"
                                             placeholder="••••••••"
-                                            disabled={isSubmitting}
+                                            disabled={isPending}
                                             aria-label="new password"
                                             aria-invalid={fieldState.invalid}
                                             aria-describedby={
@@ -180,12 +200,13 @@ const UserUpdateForm = () => {
                                     </FieldLabel>
                                     <div className="relative">
                                         <Input
+                                            noRing
                                             {...field}
                                             type={showConfirmPassword ? "text" : "password"}
                                             id="new-password"
-                                            className="w-full p-5 rounded-xl border border-border bg-card text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#C4A84C]/40 focus:border-[#C4A84C] transition-all"
+                                            className="w-full p-5 styled-shape rounded-lg border border-border bg-card text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#214079]/40 focus:border-[#214079] transition-all"
                                             placeholder="••••••••"
-                                            disabled={isSubmitting}
+                                            disabled={isPending}
                                             aria-label="confirm password"
                                             aria-invalid={fieldState.invalid}
                                             aria-describedby={
@@ -222,10 +243,10 @@ const UserUpdateForm = () => {
                 <Field>
                     <Button
                         type="submit"
-                        disabled={isSubmitting || !rulesMet}
-                        className="w-full py-3 mt-6 bg-[#C4A84C] hover:bg-[#B89840] text-[#1A1815] font-bold text-sm transition-colors shadow-md shadow-[#C4A84C]/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none"
+                        disabled={isPending || !rulesMet}
+                        className="styled-shape rounded-lg w-full py-5 mt-6 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] font-bold text-sm transition-colors shadow-md shadow-[#214079]/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none active:scale-95 active:translate-y-0.5 active:shadow-sm"
                     >
-                        {isSubmitting ? <Spinner className="h-5 w-5"/> : "Save profile"}
+                        {isPending ? <Spinner className="h-5 w-5"/> : "Update password"}
                     </Button>
                 </Field>
             </form>

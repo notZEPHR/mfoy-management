@@ -9,7 +9,7 @@ interface SearchInputProps {
 
 const SearchInput = ({ search, setSearch, placeholder }: SearchInputProps) => {
     return (
-        <div className="flex items-center gap-2 bg-muted/50 rounded-xl px-3.5 py-0.5 border border-border flex-1 max-w-sm">
+        <div className="flex items-center gap-2 bg-muted/50 styled-shape rounded-lg px-3.5 py-0.5 border border-border shadow-md flex-1 max-w-sm">
             <Search size={14} className="text-muted-foreground" />
             <Input
                 noRing

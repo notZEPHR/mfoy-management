@@ -1,7 +1,8 @@
 import {betterAuth, User} from "better-auth";
 import {drizzleAdapter} from "better-auth/adapters/drizzle";
 import {db} from "@/drizzle";
-import {organization} from "better-auth/plugins"
+import {organization, twoFactor} from "better-auth/plugins"
+import {passkey} from "@better-auth/passkey"
 import {sendEmailVerification} from "@/lib/emails/send-email-verification";
 import {sendPasswordResetEmail} from "@/lib/emails/send-password-reset";
 import {sendPasswordChangedEmail} from "@/lib/emails/send-password-changed-email";
@@ -10,7 +11,7 @@ import {desc, eq } from "drizzle-orm";
 // import {sendWelcomeEmail} from "@/lib/emails/welcome-email";
 
 export const auth = betterAuth({
-    appName: "Babanse Management",
+    appName: "Archispace Management",
     emailAndPassword: {
         enabled: true,
         requireEmailVerification: true,
@@ -33,7 +34,7 @@ export const auth = betterAuth({
         // }
     },
     session: {
-        expiresIn: 30 * 60,
+        expiresIn: 60 * 60,
         updateAge: 5 * 60,
         cookieCache: {
             enabled: true,
@@ -41,6 +42,9 @@ export const auth = betterAuth({
         }
     },
     user: {
+        changeEmail: {
+            enabled: true,
+        },
         additionalFields: {
             phone: {
                 type: "string",
@@ -84,6 +88,8 @@ export const auth = betterAuth({
                     }
                 }
             }
-        })
+        }),
+        passkey(),
+        twoFactor(),
     ],
 });

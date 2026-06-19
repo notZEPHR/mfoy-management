@@ -16,8 +16,8 @@ const FilterPills = ({ filters, active, onClick }: FilterPillProps) => {
                     key={f.value}
                     onClick={() => onClick(f.value)}
                     className={cn(
-                        "px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors capitalize cursor-pointer whitespace-nowrap",
-                        active === f.value ? "bg-[#C4A84C] text-[#1A1815] shadow-sm hover:bg-[#C4A84C]" : "bg-muted text-muted-foreground hover:text-foreground hover:bg-muted"
+                        "px-3 py-1.5 styled-shape rounded-lg text-xs font-semibold transition-colors capitalize cursor-pointer whitespace-nowrap",
+                        active === f.value ? "bg-[#214079] text-[#FFFFFF] shadow-sm hover:bg-[#214079]" : "bg-muted text-muted-foreground hover:text-foreground hover:bg-muted"
                     )}
                 >
                     {f.label}
