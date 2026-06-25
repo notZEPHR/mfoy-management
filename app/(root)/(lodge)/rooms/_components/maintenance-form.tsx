@@ -11,7 +11,7 @@ import {Spinner} from "@/components/ui/spinner";
 import {MAINTENANCE_TYPES} from "@/constants/utils";
 import {Textarea} from "@/components/ui/textarea";
 import {useNetwork} from "@/components/providers/network-provider";
-import {setMaintenance} from "@/lib/actions/rooms/mutations";
+import {setMaintenance} from "@/lib/actions/lodge/rooms/mutations";
 import {useMutation, useQueryClient } from "@tanstack/react-query";
 import {useOrg} from "@/lib/context/org-context";
 import { toast } from "sonner";

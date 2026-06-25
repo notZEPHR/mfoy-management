@@ -11,7 +11,7 @@ import {Button} from "@/components/ui/button";
 import {Spinner} from "@/components/ui/spinner";
 import {ROOM_STATUS, ROOM_TYPES} from "@/constants/utils";
 import {useNetwork} from "@/components/providers/network-provider";
-import {addRoom, updateRoom} from "@/lib/actions/rooms/mutations";
+import {addRoom, updateRoom} from "@/lib/actions/lodge/rooms/mutations";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";

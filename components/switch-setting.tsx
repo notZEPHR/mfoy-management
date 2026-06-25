@@ -1,16 +1,19 @@
 import { Switch } from "@/components/ui/switch";
 import {useNetwork} from "@/components/providers/network-provider";
+import {NotificationSettings} from "@/types/utils";
 
 interface SwitchSettingProps {
-    id: string;
+    id: NotificationSettings;
     title: string;
     description: string;
     isSwitched: boolean;
-    onToggle: (id: string, value: boolean) => void;
+    onToggle: (id: NotificationSettings, value: boolean) => void;
 }
 
 const SwitchSetting = ({ id, title, description, isSwitched, onToggle }: SwitchSettingProps) => {
     const isOnline = useNetwork();
+
+
 
     return (
         <div key={id} className="flex items-center justify-between py-3.5 first:pt-0 last:pb-0">

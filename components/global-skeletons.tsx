@@ -9,21 +9,21 @@ export const DashboardSkeleton = () => {
         <div className="space-y-5">
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 {Array.from({ length: 4 }).map((_, i) => (
-                    <Skeleton key={i} className="h-36 rounded-xl p-5" />
+                    <Skeleton key={i} className="h-36 styled-shape rounded-lg p-5" />
                 ))}
             </div>
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                <Skeleton className="h-68 lg:col-span-2 rounded-xl p-5" />
-                <Skeleton className="h-68 rounded-xl p-5" />
+                <Skeleton className="h-68 lg:col-span-2 styled-shape rounded-lg p-5" />
+                <Skeleton className="h-68 styled-shape rounded-lg p-5" />
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <div className="rounded-xl">
-                    <Skeleton className="h-125 w-full rounded-xl" />
+                <div className="styled-shape rounded-lg">
+                    <Skeleton className="h-125 w-full styled-shape rounded-lg" />
                 </div>
 
-                <div className="rounded-xl">
-                    <Skeleton className="h-125 w-full rounded-xl" />
+                <div className="styled-shape rounded-lg">
+                    <Skeleton className="h-125 w-full styled-shape rounded-lg" />
                 </div>
             </div>
         </div>
@@ -35,13 +35,13 @@ export const ReportSkeleton = () => {
         <div className="space-y-4">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 {Array.from({ length: 2 }).map((_, index) => (
-                    <div key={index} className="rounded-xl">
+                    <div key={index} className="styled-shape rounded-lg">
                         <Skeleton className="h-80"/>
                     </div>
                 ))}
             </div>
 
-            <div className="rounded-xl">
+            <div className="styled-shape rounded-lg">
                 <Skeleton className="h-35"/>
             </div>
         </div>
@@ -52,7 +52,7 @@ export const TeamSkeleton = () => {
     return (
         <div>
             <div className="flex items-center justify-between mb-5 flex-wrap gap-3">
-                <div className="flex items-center gap-2 bg-muted/50 rounded-xl px-3.5 py-0.5 border border-border flex-1 max-w-sm">
+                <div className="flex items-center gap-2 bg-muted/50 styled-shape rounded-lg px-3.5 py-0.5 border border-border flex-1 max-w-sm">
                     <Search size={14} className="text-muted-foreground" />
                     <Input
                         disabled
@@ -63,14 +63,14 @@ export const TeamSkeleton = () => {
                         aria-label="Search all members"
                     />
                 </div>
-                <Button disabled className="flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] rounded-xl text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer">
+                <Button disabled className="flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] styled-shape rounded-lg text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer">
                     <UserPlus size={14} /> Invite Member
                 </Button>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {Array.from({ length: 6 }).map((_, index) => (
-                    <Skeleton key={index} className="h-83 rounded-xl group"/>
+                    <Skeleton key={index} className="h-83 styled-shape rounded-lg group"/>
                 ))}
             </div>
         </div>
@@ -80,9 +80,9 @@ export const TeamSkeleton = () => {
 export const SettingSkeleton = () => {
     return (
         <div className="space-y-4">
-            <Skeleton className="h-50 rounded-xl p-6" />
+            <Skeleton className="h-50 styled-shape rounded-lg p-6" />
 
-            <div className="bg-card border border-red-500/15 rounded-xl p-6">
+            <div className="bg-card border border-red-500/15 styled-shape rounded-lg p-6">
                 <h3 className="text-sm font-bold text-foreground mb-1">Danger Zone</h3>
                 <p className="text-xs text-muted-foreground mb-4">Permanently delete this organization and all its data.</p>
                 <Button disabled className="w-full py-3 bg-card border border-red-500/30 text-red-500 hover:bg-red-500/8 font-bold text-sm transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none">
@@ -96,15 +96,15 @@ export const SettingSkeleton = () => {
 export const ProfileSkeleton = () => {
     return (
         <div className="max-w-2xl space-y-4">
-            <Skeleton className="h-130 rounded-xl"/>
-            <div className="bg-card border border-border rounded-xl p-6">
+            <Skeleton className="h-130 styled-shape rounded-lg"/>
+            <div className="bg-card border border-border styled-shape rounded-lg p-6">
                 <h3 className="text-sm font-bold text-foreground mb-5">Security</h3>
                 <div className="space-y-3">
                     <Button
                         disabled
                         type="button"
                         variant="outline"
-                        className="group flex h-auto w-full bg-card hover:bg-card cursor-pointer items-center justify-between rounded-xl border-border p-4 hover:border-[#214079]/40"
+                        className="group flex h-auto w-full bg-card hover:bg-card cursor-pointer items-center justify-between styled-shape rounded-lg border-border p-4 hover:border-[#214079]/40"
                     >
                         <div className="flex items-center gap-3">
                             <div className="flex items-center gap-3">
@@ -128,7 +128,7 @@ export const ProfileSkeleton = () => {
                         type="button"
                         variant="outline"
                         disabled
-                        className="group flex h-auto w-full bg-card hover:bg-card cursor-pointer items-center justify-between rounded-xl border-border p-4 hover:border-[#214079]/40"
+                        className="group flex h-auto w-full bg-card hover:bg-card cursor-pointer items-center justify-between styled-shape rounded-lg border-border p-4 hover:border-[#214079]/40"
                     >
                         <div className="flex items-center gap-3">
                             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-muted">
@@ -152,7 +152,7 @@ export const ProfileSkeleton = () => {
                         type="button"
                         variant="outline"
                         disabled
-                        className="group flex h-auto w-full bg-card hover:bg-card cursor-pointer items-center justify-between rounded-xl border-border p-4 hover:border-[#214079]/40"
+                        className="group flex h-auto w-full bg-card hover:bg-card cursor-pointer items-center justify-between styled-shape rounded-lg border-border p-4 hover:border-[#214079]/40"
                     >
                         <div className="flex items-center gap-3">
                             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-muted">
@@ -181,7 +181,7 @@ export const InventorySkeleton = () => {
     return (
         <div>
             <div className="flex flex-col md:flex-row gap-3 mb-5 items-stretch md:items-center">
-                <div className="flex items-center gap-2 bg-muted/50 rounded-xl px-3.5 py-0.5 border border-border flex-1 max-w-sm">
+                <div className="flex items-center gap-2 bg-muted/50 styled-shape rounded-lg px-3.5 py-0.5 border border-border flex-1 max-w-sm">
                     <Search size={14} className="text-muted-foreground" />
                     <Input
                         disabled
@@ -201,14 +201,14 @@ export const InventorySkeleton = () => {
                         {f.label}
                     </Button>
                 ))}
-                <Button disabled className="flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] rounded-xl text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer">
+                <Button disabled className="flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] styled-shape rounded-lg text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer">
                     <Plus size={14} /> <span className="md:inline">Add Item</span>
                 </Button>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
                 {Array.from({ length: 3 }).map((_, index) => (
-                    <Skeleton key={index} className="h-20 rounded-xl p-4"/>
+                    <Skeleton key={index} className="h-20 styled-shape rounded-lg p-4"/>
                 ))}
             </div>
 
@@ -221,7 +221,7 @@ export const SupplierSkeleton = () => {
     return (
         <div>
             <div className="flex flex-col md:flex-row gap-3 mb-5 items-stretch md:items-center">
-                <div className="flex items-center gap-2 bg-muted/50 rounded-xl px-3.5 py-0.5 border border-border flex-1 max-w-sm">
+                <div className="flex items-center gap-2 bg-muted/50 styled-shape rounded-lg px-3.5 py-0.5 border border-border flex-1 max-w-sm">
                     <Search size={14} className="text-muted-foreground" />
                     <Input
                         disabled
@@ -233,21 +233,21 @@ export const SupplierSkeleton = () => {
                     />
                 </div>
                 <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 no-scrollbar">
-                    <Button disabled className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground rounded-xl text-sm font-bold transition-colors cursor-pointer">
+                    <Button disabled className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground styled-shape rounded-lg text-sm font-bold transition-colors cursor-pointer">
                         <Upload size={14} /> Import
                     </Button>
-                    <Button disabled className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground rounded-xl text-sm font-bold transition-colors cursor-pointer">
+                    <Button disabled className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground styled-shape rounded-lg text-sm font-bold transition-colors cursor-pointer">
                         <Download className="h-4 w-4" />Export
                     </Button>
                 </div>
-                <Button disabled className="flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] rounded-xl text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer">
+                <Button disabled className="flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] styled-shape rounded-lg text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer">
                     <Plus size={14} /> New Supplier
                 </Button>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
                 {Array.from({ length: 3 }).map((_, index) => (
-                    <Skeleton key={index} className="h-20 rounded-xl p-4"/>
+                    <Skeleton key={index} className="h-20 styled-shape rounded-lg p-4"/>
                 ))}
             </div>
 
@@ -260,7 +260,7 @@ export const SalesSkeleton = () => {
     return (
         <div>
             <div className="flex flex-col md:flex-row gap-3 mb-5 items-stretch md:items-center">
-                <div className="flex items-center gap-2 bg-muted/50 rounded-xl px-3.5 py-0.5 border border-border flex-1 max-w-sm">
+                <div className="flex items-center gap-2 bg-muted/50 styled-shape rounded-lg px-3.5 py-0.5 border border-border flex-1 max-w-sm">
                     <Search size={14} className="text-muted-foreground" />
                     <Input
                         disabled
@@ -275,27 +275,27 @@ export const SalesSkeleton = () => {
                     <Button
                         disabled
                         variant="outline"
-                        className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground rounded-xl text-sm font-bold transition-colors cursor-pointer"
+                        className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground styled-shape rounded-lg text-sm font-bold transition-colors cursor-pointer"
                     >
                         <CalendarDays size={14} />
                         All months
                         <ChevronDown size={12} className="text-muted-foreground" />
                     </Button>
-                    <Button disabled className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground rounded-xl text-sm font-bold transition-colors cursor-pointer">
+                    <Button disabled className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground styled-shape rounded-lg text-sm font-bold transition-colors cursor-pointer">
                         <Upload size={14} /> Import
                     </Button>
-                    <Button disabled className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground rounded-xl text-sm font-bold transition-colors cursor-pointer">
+                    <Button disabled className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground styled-shape rounded-lg text-sm font-bold transition-colors cursor-pointer">
                         <Download className="h-4 w-4" />Export
                     </Button>
                 </div>
-                <Button disabled className="flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] rounded-xl text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer">
+                <Button disabled className="flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] styled-shape rounded-lg text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer">
                     <Plus size={14} /> New Sale
                 </Button>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
                 {Array.from({ length: 3 }).map((_, index) => (
-                    <Skeleton key={index} className="h-20 rounded-xl p-4"/>
+                    <Skeleton key={index} className="h-20 styled-shape rounded-lg p-4"/>
                 ))}
             </div>
 
@@ -308,7 +308,7 @@ export const ExpensesSkeleton = () => {
     return (
         <div>
             <div className="flex flex-col md:flex-row gap-3 mb-5 items-stretch md:items-center">
-                <div className="flex items-center gap-2 bg-muted/50 rounded-xl px-3.5 py-0.5 border border-border flex-1 max-w-sm">
+                <div className="flex items-center gap-2 bg-muted/50 styled-shape rounded-lg px-3.5 py-0.5 border border-border flex-1 max-w-sm">
                     <Search size={14} className="text-muted-foreground" />
                     <Input
                         disabled
@@ -323,27 +323,27 @@ export const ExpensesSkeleton = () => {
                     <Button
                         disabled
                         variant="outline"
-                        className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground rounded-xl text-sm font-bold transition-colors cursor-pointer"
+                        className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground styled-shape rounded-lg text-sm font-bold transition-colors cursor-pointer"
                     >
                         <CalendarDays size={14} />
                         All months
                         <ChevronDown size={12} className="text-muted-foreground" />
                     </Button>
-                    <Button disabled className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground rounded-xl text-sm font-bold transition-colors cursor-pointer">
+                    <Button disabled className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground styled-shape rounded-lg text-sm font-bold transition-colors cursor-pointer">
                         <Upload size={14} /> Import
                     </Button>
-                    <Button disabled className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground rounded-xl text-sm font-bold transition-colors cursor-pointer">
+                    <Button disabled className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground styled-shape rounded-lg text-sm font-bold transition-colors cursor-pointer">
                         <Download className="h-4 w-4" />Export
                     </Button>
                 </div>
-                <Button disabled className="flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] rounded-xl text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer">
+                <Button disabled className="flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] styled-shape rounded-lg text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer">
                     <Plus size={14} /> New Expense
                 </Button>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 mb-5">
                 {Array.from({ length: 4 }).map((_, index) => (
-                    <Skeleton key={index} className="h-20 rounded-xl p-4"/>
+                    <Skeleton key={index} className="h-20 styled-shape rounded-lg p-4"/>
                 ))}
             </div>
 
@@ -356,7 +356,7 @@ export const InvoicesSkeleton = () => {
     return (
         <div>
             <div className="flex flex-col md:flex-row gap-3 mb-5 items-stretch md:items-center">
-                <div className="flex items-center gap-2 bg-muted/50 rounded-xl px-3.5 py-0.5 border border-border flex-1 max-w-sm">
+                <div className="flex items-center gap-2 bg-muted/50 styled-shape rounded-lg px-3.5 py-0.5 border border-border flex-1 max-w-sm">
                     <Search size={14} className="text-muted-foreground" />
                     <Input
                         disabled
@@ -371,7 +371,7 @@ export const InvoicesSkeleton = () => {
                     <Button
                         disabled
                         variant="outline"
-                        className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground rounded-xl text-sm font-bold transition-colors cursor-pointer"
+                        className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground styled-shape rounded-lg text-sm font-bold transition-colors cursor-pointer"
                     >
                         <CalendarDays size={14} />
                         All months
@@ -405,13 +405,13 @@ export const RoomsSkeleton = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 mb-5">
                 {Array.from({ length: 4 }).map((_, index) => (
-                    <Skeleton key={index} className="h-20 rounded-xl p-4"/>
+                    <Skeleton key={index} className="h-20 styled-shape rounded-lg p-4"/>
                 ))}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {Array.from({ length: 6 }).map((_, index) => (
-                    <Skeleton key={index} className="h-83 rounded-xl group"/>
+                    <Skeleton key={index} className="h-83 styled-shape rounded-lg group"/>
                 ))}
             </div>
         </div>
@@ -422,7 +422,7 @@ export const BookingSkeleton = () => {
     return (
         <div>
             <div className="flex items-center gap-3 mb-5 flex-wrap">
-                <div className="flex items-center gap-2 bg-muted/50 rounded-xl px-3.5 py-0.5 border border-border flex-1 max-w-sm">
+                <div className="flex items-center gap-2 bg-muted/50 styled-shape rounded-lg px-3.5 py-0.5 border border-border flex-1 max-w-sm">
                     <Search size={14} className="text-muted-foreground" />
                     <Input
                         disabled
@@ -437,33 +437,33 @@ export const BookingSkeleton = () => {
                     <Button
                         disabled
                         variant="outline"
-                        className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground rounded-xl text-sm font-bold transition-colors cursor-pointer"
+                        className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground styled-shape rounded-lg text-sm font-bold transition-colors cursor-pointer"
                     >
                         <CalendarDays size={14} />
                         All months
                         <ChevronDown size={12} className="text-muted-foreground" />
                     </Button>
-                    <Button className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground rounded-xl text-sm font-bold transition-colors cursor-pointer">
+                    <Button className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground styled-shape rounded-lg text-sm font-bold transition-colors cursor-pointer">
                         <Upload size={14} /> Import
                     </Button>
 
                     <Button
                         disabled
                         type="button"
-                        className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground rounded-xl text-sm font-bold transition-colors cursor-pointer"
+                        className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground styled-shape rounded-lg text-sm font-bold transition-colors cursor-pointer"
                     >
                         <Download className="h-4 w-4" />
                         Export
                     </Button>
                 </div>
-                <Button disabled className="flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] rounded-xl text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer">
+                <Button disabled className="flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] styled-shape rounded-lg text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer">
                     <Plus size={14} /> <span className="md:inline">New Booking</span>
                 </Button>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
                 {Array.from({ length: 3 }).map((_, index) => (
-                    <Skeleton key={index} className="h-20 rounded-xl p-4"/>
+                    <Skeleton key={index} className="h-20 styled-shape rounded-lg p-4"/>
                 ))}
             </div>
 
@@ -476,7 +476,7 @@ export const PaymentSkeleton = () => {
     return (
         <div>
             <div className="flex flex-col md:flex-row gap-3 mb-5 items-stretch md:items-center">
-                <div className="flex items-center gap-2 bg-muted/50 rounded-xl px-3.5 py-0.5 border border-border flex-1 max-w-sm">
+                <div className="flex items-center gap-2 bg-muted/50 styled-shape rounded-lg px-3.5 py-0.5 border border-border flex-1 max-w-sm">
                     <Search size={14} className="text-muted-foreground" />
                     <Input
                         disabled
@@ -491,7 +491,7 @@ export const PaymentSkeleton = () => {
                     <Button
                         disabled
                         variant="outline"
-                        className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground rounded-xl text-sm font-bold transition-colors cursor-pointer"
+                        className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground styled-shape rounded-lg text-sm font-bold transition-colors cursor-pointer"
                     >
                         <CalendarDays size={14} />
                         All months
@@ -500,7 +500,7 @@ export const PaymentSkeleton = () => {
                     <Button
                         disabled
                         type="button"
-                        className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground rounded-xl text-sm font-bold transition-colors cursor-pointer"
+                        className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground styled-shape rounded-lg text-sm font-bold transition-colors cursor-pointer"
                     >
                         <Download className="h-4 w-4" />
                         Export
@@ -510,7 +510,7 @@ export const PaymentSkeleton = () => {
 
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
                 {Array.from({ length: 2 }).map((_, index) => (
-                    <Skeleton key={index} className="h-20 rounded-xl p-4"/>
+                    <Skeleton key={index} className="h-20 styled-shape rounded-lg p-4"/>
                 ))}
             </div>
 
@@ -523,7 +523,7 @@ export const ExpenditureSkeleton = () => {
     return (
         <div>
             <div className="flex flex-col md:flex-row gap-3 mb-5 items-stretch md:items-center">
-                <div className="flex items-center gap-2 bg-muted/50 rounded-xl px-3.5 py-0.5 border border-border flex-1 max-w-sm">
+                <div className="flex items-center gap-2 bg-muted/50 styled-shape rounded-lg px-3.5 py-0.5 border border-border flex-1 max-w-sm">
                     <Search size={14} className="text-muted-foreground" />
                     <Input
                         disabled
@@ -538,36 +538,76 @@ export const ExpenditureSkeleton = () => {
                     <Button
                         disabled
                         variant="outline"
-                        className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground rounded-xl text-sm font-bold transition-colors cursor-pointer"
+                        className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground styled-shape rounded-lg text-sm font-bold transition-colors cursor-pointer"
                     >
                         <CalendarDays size={14} />
                         All months
                         <ChevronDown size={12} className="text-muted-foreground" />
                     </Button>
-                    <Button className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground rounded-xl text-sm font-bold transition-colors cursor-pointer">
+                    <Button className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground styled-shape rounded-lg text-sm font-bold transition-colors cursor-pointer">
                         <Upload size={14} /> Import
                     </Button>
                     <Button
                         disabled
                         type="button"
-                        className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground rounded-xl text-sm font-bold transition-colors cursor-pointer"
+                        className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground styled-shape rounded-lg text-sm font-bold transition-colors cursor-pointer"
                     >
                         <Download className="h-4 w-4" />
                         Export
                     </Button>
                 </div>
-                <Button disabled className="flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] rounded-xl text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer">
+                <Button disabled className="flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] styled-shape rounded-lg text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer">
                     <Plus size={14} /> New Expense
                 </Button>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
                 {Array.from({ length: 3 }).map((_, index) => (
-                    <Skeleton key={index} className="h-20 rounded-xl p-4"/>
+                    <Skeleton key={index} className="h-20 styled-shape rounded-lg p-4"/>
                 ))}
             </div>
 
             <Skeleton className="h-150"/>
+        </div>
+    )
+}
+
+export const BarChartSkeleton = () => {
+    return (
+        <div style={{ height: 210 }} className="flex items-end justify-between gap-2 px-2 pt-4">
+            {Array.from({ length: 12 }).map((_, i) => {
+                const heights = [55, 40, 70, 50, 80, 65, 75, 45, 85, 60, 90, 72]
+                return (
+                    <Skeleton
+                        key={i}
+                        className="flex-1 styled-shape rounded-lg"
+                        style={{ height: `${heights[i]}%` }}
+                    />
+                )
+            })}
+        </div>
+    )
+}
+
+export const LineChartSkeleton = () => {
+    return (
+        <div style={{ height: 210 }} className="flex items-center justify-center px-2">
+            <svg width="100%" height="160" viewBox="0 0 400 160" preserveAspectRatio="none" className="animate-pulse">
+                <polyline
+                    points="0,120 36,90 73,100 109,60 145,75 182,40 218,55 255,30 291,50 327,20 364,35 400,15"
+                    fill="none"
+                    stroke="var(--muted-foreground)"
+                    strokeOpacity="0.25"
+                    strokeWidth="3"
+                />
+                <polyline
+                    points="0,140 36,130 73,135 109,115 145,125 182,105 218,118 255,100 291,112 327,95 364,108 400,90"
+                    fill="none"
+                    stroke="var(--muted-foreground)"
+                    strokeOpacity="0.15"
+                    strokeWidth="3"
+                />
+            </svg>
         </div>
     )
 }

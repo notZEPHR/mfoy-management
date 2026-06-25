@@ -40,7 +40,7 @@ const PageHeader = ({ title, sidebarCollapsed, onMenuClick }: PageHeaderProps) =
             <div className="flex-1 min-w-0">
                 <h1 className="text-sm font-semibold text-foreground truncate">
                     {(isOrgSwitching || isPending)
-                        ? <Skeleton className="h-5 w-40"/>
+                        ? <Skeleton className="h-5 w-40 styled-shape rounded-lg"/>
                         : title
                     }
                 </h1>

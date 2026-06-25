@@ -1,9 +1,13 @@
-import ReportsWrapper from "@/app/(root)/(workspace)/reports/_components/reports-wrapper";
+import ComingSoon from "@/components/coming-soon";
 
 const ReportsPage = () => {
     return (
         <div>
-            <ReportsWrapper/>
+            {/*<ReportsWrapper/>*/}
+            <ComingSoon
+                title="Reports coming soon"
+                description="Detailed reports and analytics will be available in a future update."
+            />
         </div>
     )
 }

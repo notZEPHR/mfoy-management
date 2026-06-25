@@ -6,6 +6,7 @@ import {booking} from "@/drizzle/schema/booking-schema";
 import {maintenanceLog} from "@/drizzle/schema/maintenance-log-schema";
 import {user} from "@/drizzle/schema/auth-schema";
 import {Room} from "@/types/utils";
+import {createNotification} from "@/lib/dal/user-notifications";
 
 type QueryRoom = Room;
 type MutateRoom = typeof room.$inferInsert;
@@ -23,12 +24,18 @@ export const createRoomAction = async (data: Omit<MutateRoom, "organizationId" |
            organizationId,
            userId,
            userName,
-           type: "success",
-           title: `Room ${data.number} created by ${userName}`,
+           type: "roomCreated",
+           title: `Created Room ${data.number}`,
        }
         await tx
             .insert(recentActivity)
             .values(newActivity)
+
+        await createNotification(tx, organizationId, {
+            type: "rooms",
+            message: `Room ${data.number} created by ${userName}`,
+            href: "/rooms",
+        }, userId)
     })
 };
 
@@ -155,13 +162,18 @@ export const updateRoomAction = async (roomId: string, organizationId: string, d
             organizationId,
             userId,
             userName,
-            type: "success",
-            title: `Room ${data.number} updated by ${userName}`,
+            type: "roomUpdated",
+            title: `Updated Room ${data.number}`,
         }
         await tx
             .insert(recentActivity)
             .values(newActivity)
 
+        await createNotification(tx, organizationId, {
+            type: "rooms",
+            message: `Room ${data.number} updated by ${userName}`,
+            href: "/rooms",
+        }, userId)
     })
 }
 
@@ -188,12 +200,18 @@ export const maintenanceAction = async (organizationId: string, data: Omit<Maint
             organizationId,
             userId,
             userName,
-            type: "maintenance",
-            title: `Room ${updatedRoom.roomNumber} marked for maintenance by ${userName}`,
+            type: "maintenanceCreated",
+            title: `Marked Room ${updatedRoom.roomNumber} for maintenance`,
         }
         await tx
             .insert(recentActivity)
             .values(newActivity)
+
+        await createNotification(tx, organizationId, {
+            type: "maintenance",
+            message: `Room ${updatedRoom.roomNumber} marked for maintenance by ${userName}`,
+            href: "/rooms",
+        }, userId)
     })
 }
 
@@ -226,11 +244,53 @@ export const resolveMaintenanceAction = async (roomId: string, organizationId: s
             organizationId,
             userId,
             userName,
-            type: "success",
-            title: `Room ${updatedRoom.number} maintenance resolved by ${userName}`,
+            type: "maintenanceResolved",
+            title: `Resolved maintenance for Room ${updatedRoom.number}`,
         }
         await tx
             .insert(recentActivity)
             .values(newActivity)
+
+        await createNotification(tx, organizationId, {
+            type: "maintenance",
+            message: `Room ${updatedRoom.number} maintenance resolved by ${userName}`,
+            href: "/rooms",
+        }, userId)
     })
 }
+
+export const deleteRoomAction = async (roomId: string, organizationId: string, userId: string, userName: string) => {
+    return await db.transaction(async (tx) => {
+
+        const [roomRow] = await tx
+            .update(room)
+            .set({ deletedAt: new Date()})
+            .where(
+                and(
+                    eq(room.organizationId, organizationId),
+                    eq(room.id, roomId),
+                    isNull(room.deletedAt,)
+                )
+            )
+            .returning({ number: room.number})
+
+        if (!roomRow) throw new Error("Failed to delete room")
+
+        const newActivity: NewActivity = {
+            organizationId,
+            userId,
+            userName,
+            type: "roomDeleted",
+            title: `Deleted Room ${roomRow.number}`,
+        }
+        await tx
+            .insert(recentActivity)
+            .values(newActivity)
+
+        await createNotification(tx, organizationId, {
+            type: "rooms",
+            message: `Room ${roomRow.number} deleted by ${userName}`,
+            href: "/rooms",
+        }, userId)
+    })
+};

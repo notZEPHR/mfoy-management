@@ -1,13 +1,14 @@
 import {betterAuth, User} from "better-auth";
 import {drizzleAdapter} from "better-auth/adapters/drizzle";
 import {db} from "@/drizzle";
-import {organization, twoFactor} from "better-auth/plugins"
+import {admin, organization, twoFactor} from "better-auth/plugins"
 import {passkey} from "@better-auth/passkey"
 import {sendEmailVerification} from "@/lib/emails/send-email-verification";
 import {sendPasswordResetEmail} from "@/lib/emails/send-password-reset";
 import {sendPasswordChangedEmail} from "@/lib/emails/send-password-changed-email";
 import {member} from "@/drizzle/schema/auth-schema";
 import {desc, eq } from "drizzle-orm";
+import {sendOrganizationInviteEmail} from "@/lib/emails/send-organization-invite-email";
 // import {sendWelcomeEmail} from "@/lib/emails/welcome-email";
 
 export const auth = betterAuth({
@@ -33,6 +34,7 @@ export const auth = betterAuth({
         //     await sendWelcomeEmail({ user })
         // }
     },
+    baseURL: process.env.BETTER_AUTH_URL,
     session: {
         expiresIn: 60 * 60,
         updateAge: 5 * 60,
@@ -87,8 +89,17 @@ export const auth = betterAuth({
                         }
                     }
                 }
+            },
+            sendInvitationEmail: async (data) => {
+                await sendOrganizationInviteEmail({
+                    email: data.email,
+                    organization: data.organization,
+                    inviter: data.inviter.user,
+                    invitation: data.invitation,
+                })
             }
         }),
+        admin(),
         passkey(),
         twoFactor(),
     ],

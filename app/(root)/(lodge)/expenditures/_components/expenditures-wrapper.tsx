@@ -11,12 +11,11 @@ import {
     DialogTrigger
 } from "@/components/ui/dialog";
 import {Button} from "@/components/ui/button";
-import {Receipt, Eye, Plus, Upload, Edit2} from "lucide-react";
+import {Receipt, Eye, Plus, Upload, Edit2, Trash2} from "lucide-react";
 import ImportForm from "@/app/(root)/_components/import-form";
-import {LODGE_EXPENSES_TRANSACTION} from "@/constants/utils";
 import ExportButton from "@/components/export-button";
 import InfoCard from "@/app/(root)/_components/info-card";
-import {formatCurrency, getMonthName} from "@/lib/utils";
+import {formatCurrency, formatDate, getMonthName, toDateInputValue} from "@/lib/utils";
 import Pagination from "@/app/(root)/_components/pagination";
 import {useState} from "react";
 import DataTable from "@/app/(root)/_components/data-table";
@@ -25,16 +24,60 @@ import {Textarea} from "@/components/ui/textarea";
 import {useOrg} from "@/lib/context/org-context";
 import {ExpenditureSkeleton} from "@/components/global-skeletons";
 import {useNetwork} from "@/components/providers/network-provider";
+import {listExpenses} from "@/lib/actions/expenses/queries";
+import {useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {Skeleton} from "@/components/ui/skeleton";
+import { toast } from "sonner";
+import {deleteExpense} from "@/lib/actions/expenses/mutations";
+import {
+    AlertDialog,
+    AlertDialogCancel,
+    AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+    AlertDialogTrigger
+} from "@/components/ui/alert-dialog";
+import {Spinner} from "@/components/ui/spinner";
 
 const ExpendituresWrapper = () => {
     const [search, setSearch] = useState("");
     const [months, setMonths] = useState<string[]>([]);
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
-    const {isOrgSwitching} = useOrg()
+    const [isFormComplete, setIsFormComplete] = useState<boolean>(false);
+    const [isEditFormComplete, setIsEditFormComplete] = useState<boolean>(false);
+    const [dialog, setDialog] = useState(false);
+    const [editDialog, setEditDialog] = useState(false);
+    const {isOrgSwitching, activeOrganization, isOrgLoading} = useOrg()
+    const [deleteExpenseId, setDeleteExpenseId] = useState<string | undefined>(undefined)
     const {isOnline} = useNetwork()
 
-    const filtered = LODGE_EXPENSES_TRANSACTION.filter(item => {
+    const orgId = activeOrganization?.id
+
+    const {data: expenditures = [], isLoading: loadingExpenditures} = useQuery({
+        queryKey: ["expenses", orgId],
+        queryFn: listExpenses,
+        enabled: !!orgId,
+        staleTime: Infinity,
+    })
+
+    const isLoading = isOrgLoading || loadingExpenditures;
+
+    const queryClient = useQueryClient()
+    const {mutate: deleteExpenseMutation, isPending: deletingExpense} = useMutation({
+        mutationKey: ["delete-expense"],
+        mutationFn: (expenseId?: string) => deleteExpense(expenseId),
+        onSuccess: () => {
+            setDeleteExpenseId(undefined)
+            toast.success("Expense deleted successfully.")
+            queryClient.invalidateQueries({queryKey: ["expenditures", orgId]})
+        },
+        onError: (error: any) => {
+            toast.error(error.message || "Error deleting expense.")
+        },
+    })
+
+    const filtered = expenditures.filter(item => {
         const matchSearch =
             item.receiver.toLowerCase().includes(search.toLowerCase()) ||
             item.type.toLowerCase().includes(search.toLowerCase())
@@ -89,18 +132,21 @@ const ExpendituresWrapper = () => {
                     </Dialog>
                     <ExportButton
                         headers={["Date", "Type", "Receiver", "Amount", "Description"]}
-                        rows={LODGE_EXPENSES_TRANSACTION.map(s => [
+                        rows={expenditures.map(s => [
                             s.date,
                             s.type,
                             s.receiver,
                             s.amount,
-                            s.description,
+                            s.description ?? "No description provided.",
                         ])}
                         filename="all_expenses"
                         sheetName="expenses"
                     />
                 </div>
-                <Dialog>
+                <Dialog open={dialog} onOpenChange={(open) => {
+                    setDialog(open)
+                    if (!open) setIsFormComplete(false)
+                }}>
                     <DialogTrigger
                         render={
                             <Button disabled={!isOnline} className="flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] styled-shape rounded-lg text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
@@ -108,25 +154,32 @@ const ExpendituresWrapper = () => {
                             </Button>
                         }
                     />
-                    <DialogContent className="styled-shape rounded-lg">
-                        <DialogHeader className="flex flex-row gap-3 pt-3">
-                            <div className="w-10 h-10 bg-[#214079]/15 styled-shape rounded-lg flex items-center justify-center">
-                                <Receipt size={18} className="text-[#214079]" />
-                            </div>
-                            <div className="leading-2">
-                                <DialogTitle>Add Expense</DialogTitle>
-                                <DialogDescription>Add and manage expenses</DialogDescription>
-                            </div>
-                        </DialogHeader>
-                        <ExpenseForm mode="add"/>
+                    <DialogContent>
+                        {!isFormComplete && (
+                            <DialogHeader className="flex flex-row gap-3 pt-3">
+                                <div className="w-10 h-10 bg-[#214079]/15 rounded-lg flex items-center justify-center">
+                                    <Receipt size={18} className="text-[#214079]" />
+                                </div>
+                                <div className="leading-2">
+                                    <DialogTitle>Add Expense</DialogTitle>
+                                    <DialogDescription>Add and manage expenses</DialogDescription>
+                                </div>
+                            </DialogHeader>
+                        )}
+                        <ExpenseForm
+                            mode="add"
+                            orgType="lodge"
+                            onCompleteChange={setIsFormComplete}
+                            onClose={() => setDialog(false)}
+                        />
                     </DialogContent>
                 </Dialog>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
-                <InfoCard label="Total Expenses" value={formatCurrency(LODGE_EXPENSES_TRANSACTION.reduce((sum, s) => sum + s.amount, 0))}/>
-                <InfoCard label="Transactions" value={LODGE_EXPENSES_TRANSACTION.length}/>
-                <InfoCard label="Avg Transaction" value={formatCurrency(LODGE_EXPENSES_TRANSACTION.reduce((sum, s) => sum + s.amount, 0) / LODGE_EXPENSES_TRANSACTION.length)}/>
+                <InfoCard label="Total Expenses" value={formatCurrency(expenditures.reduce((sum, s) => sum + s.amount, 0))} loading={isLoading}/>
+                <InfoCard label="Transactions" value={expenditures.length} loading={isLoading}/>
+                <InfoCard label="Avg Transaction" value={formatCurrency(expenditures.reduce((sum, s) => sum + s.amount, 0) / expenditures.length)} loading={isLoading}/>
             </div>
 
             <DataTable
@@ -144,68 +197,120 @@ const ExpendituresWrapper = () => {
                     )
                 }
             >
-                {paginatedItems.map((purchase) => (
-                    <tr key={purchase.id} className="hover:bg-muted/20 transition-colors group">
-                        <td className="px-4 py-3.5 text-xs text-muted-foreground whitespace-nowrap">{purchase.date}</td>
-                        <td className="px-4 py-3.5 text-xs text-muted-foreground whitespace-nowrap">{purchase.type}</td>
-                        <td className="px-4 py-3.5 text-sm font-semibold text-foreground">{purchase.receiver}</td>
-                        <td className="px-4 py-3.5 text-sm font-bold text-foreground">{formatCurrency(purchase.amount)}</td>
-                        <td className="px-4 py-3.5">
-                            <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                                <Dialog>
-                                    <DialogTrigger
-                                        render={
-                                            <Button variant="ghost" size="icon-sm" title="Edit" className="dark:hover:bg-foreground/10 cursor-pointer">
-                                                <Edit2 size={12} />
-                                            </Button>
-                                        }
-                                    />
-                                    <DialogContent className="styled-shape rounded-lg">
-                                        <DialogHeader>
-                                            <DialogTitle>Edit Expense</DialogTitle>
-                                            <DialogDescription>Update expense details</DialogDescription>
-                                        </DialogHeader>
-                                        <ExpenseForm
-                                            mode="edit"
-                                            defaultValues={
-                                                {
-                                                    type: purchase.type,
-                                                    receiver: purchase.receiver,
-                                                    amount: purchase.amount,
-                                                    date: purchase.date,
-                                                    description: purchase.description && purchase.description,
-                                                }
-                                            }
-                                        />
-                                    </DialogContent>
-                                </Dialog>
-                                {purchase.description && (
-                                    <Dialog>
+                {isLoading ? (
+                    Array.from({ length: pageSize }).map((_, index) => (
+                        <tr key={index}>
+                            <td className="px-4 py-3.5"><Skeleton className="h-5 w-28" /></td>
+                            <td className="px-4 py-3.5"><Skeleton className="h-5 w-20" /></td>
+                            <td className="px-4 py-3.5"><Skeleton className="h-5 w-24" /></td>
+                            <td className="px-4 py-3.5"><Skeleton className="h-6 w-16 rounded-full" /></td>
+                            <td className="px-4 py-3.5"><Skeleton className="h-5 w-5" /></td>
+                        </tr>
+                    ))
+                ) : (
+                    paginatedItems.map((expense) => (
+                        <tr key={expense.id} className="hover:bg-muted/20 transition-colors group">
+                            <td className="px-4 py-3.5 text-xs text-muted-foreground whitespace-nowrap">{formatDate(expense.date)}</td>
+                            <td className="px-4 py-3.5 text-xs text-muted-foreground whitespace-nowrap">{expense.type}</td>
+                            <td className="px-4 py-3.5 text-sm font-semibold text-foreground">{expense.receiver}</td>
+                            <td className="px-4 py-3.5 text-sm font-bold text-foreground">{formatCurrency(expense.amount)}</td>
+                            <td className="px-4 py-3.5">
+                                <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <Dialog open={editDialog} onOpenChange={(open) => {
+                                        setEditDialog(open)
+                                        if (!open) setIsEditFormComplete(false)
+                                    }}>
                                         <DialogTrigger
                                             render={
-                                                <Button variant="ghost" size="icon-sm" title="View Description" className="dark:hover:bg-foreground/10 cursor-pointer">
-                                                    <Eye size={12} />
+                                                <Button variant="ghost" size="icon-sm" title="Edit" className="dark:hover:bg-foreground/10 cursor-pointer">
+                                                    <Edit2 size={12} />
                                                 </Button>
                                             }
                                         />
-                                        <DialogContent className="styled-shape styled-shape rounded-lg">
-                                            <DialogHeader>
-                                                <DialogTitle>Expense Description</DialogTitle>
-                                                <DialogDescription></DialogDescription>
-                                            </DialogHeader>
-                                            <Textarea
-                                                value={purchase.description}
-                                                className="min-h-30 border-border"
-                                                aria-label="description"
-                                                disabled
+                                        <DialogContent>
+                                            {!isEditFormComplete && (
+                                                <DialogHeader>
+                                                    <DialogTitle>Expense Description</DialogTitle>
+                                                    <DialogDescription>Update expense record details</DialogDescription>
+                                                </DialogHeader>
+                                            )}
+                                            <ExpenseForm
+                                                mode="edit"
+                                                orgType="lodge"
+                                                onCompleteChange={setIsEditFormComplete}
+                                                onClose={() => setEditDialog(false)}
+                                                defaultValues={
+                                                    {
+                                                        type: expense.type,
+                                                        receiver: expense.receiver,
+                                                        amount: expense.amount,
+                                                        date: toDateInputValue(expense.date),
+                                                        description: expense.description ? expense.description : "No description provided.",
+                                                    }
+                                                }
                                             />
                                         </DialogContent>
                                     </Dialog>
-                                )}
-                            </div>
-                        </td>
-                    </tr>
-                ))}
+                                    {expense.description && (
+                                        <Dialog>
+                                            <DialogTrigger
+                                                render={
+                                                    <Button variant="ghost" size="icon-sm" title="View Description" className="dark:hover:bg-foreground/10 cursor-pointer">
+                                                        <Eye size={12} />
+                                                    </Button>
+                                                }
+                                            />
+                                            <DialogContent className="styled-shape styled-shape rounded-lg">
+                                                <DialogHeader>
+                                                    <DialogTitle>Expense Description</DialogTitle>
+                                                    <DialogDescription></DialogDescription>
+                                                </DialogHeader>
+                                                <Textarea
+                                                    value={expense.description}
+                                                    className="min-h-30 border-border"
+                                                    aria-label="description"
+                                                    disabled
+                                                />
+                                            </DialogContent>
+                                        </Dialog>
+                                    )}
+                                    <AlertDialog
+                                        open={deleteExpenseId === expense.id}
+                                        onOpenChange={(open) => setDeleteExpenseId(open ? expense.id : undefined)}
+                                    >
+                                        <AlertDialogTrigger
+                                            render={
+                                                <Button
+
+                                                    variant="destructive" size="icon-sm" title="Delete" className="dark:hover:bg-destructive/10 cursor-pointer">
+                                                    <Trash2 size={12} />
+                                                </Button>
+                                            }
+                                        />
+                                        <AlertDialogContent>
+                                            <AlertDialogHeader>
+                                                <AlertDialogTitle>Delete Expense?</AlertDialogTitle>
+                                                <AlertDialogDescription>
+                                                    This permanently removes the expense and cannot be undone.
+                                                </AlertDialogDescription>
+                                            </AlertDialogHeader>
+                                            <AlertDialogFooter>
+                                                <AlertDialogCancel className="cursor-pointer">Cancel</AlertDialogCancel>
+                                                <Button
+                                                    disabled={deletingExpense}
+                                                    onClick={() => deleteExpenseMutation(expense.id)}
+                                                    className="bg-destructive text-white hover:bg-destructive/90 cursor-pointer"
+                                                >
+                                                    {deletingExpense ? <Spinner className="h-4 w-4" /> : "Delete Expense"}
+                                                </Button>
+                                            </AlertDialogFooter>
+                                        </AlertDialogContent>
+                                    </AlertDialog>
+                                </div>
+                            </td>
+                        </tr>
+                    ))
+                )}
             </DataTable>
             {filtered.length === 0 && (
                 <div className="text-center py-20">

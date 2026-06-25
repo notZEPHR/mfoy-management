@@ -19,7 +19,7 @@ import RoomForm from "./room-form";
 import {useOrg} from "@/lib/context/org-context";
 import {RoomsSkeleton} from "@/components/global-skeletons";
 import {useNetwork} from "@/components/providers/network-provider";
-import {listRooms} from "@/lib/actions/rooms/queries";
+import {listRooms} from "@/lib/actions/lodge/rooms/queries";
 import { useQuery } from "@tanstack/react-query";
 import {Skeleton} from "@/components/ui/skeleton";
 

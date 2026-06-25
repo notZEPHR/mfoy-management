@@ -51,7 +51,7 @@ export default function RootLayout(props: LayoutProps<"/">) {
                             >
                                 <OfflineBanner/>
                                 {props.children}
-                                <Toaster position="top-right" duration={1500}/>
+                                <Toaster position="top-right" duration={3000} richColors/>
                             </ThemeProvider>
                         </AuthProvider>
                     </TanstackProvider>

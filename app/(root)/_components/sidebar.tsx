@@ -174,7 +174,7 @@ const Sidebar = ({ activeView, collapsed, onToggle, mobileOpen, onCloseMobile }:
                             <>
                                 {image ? (
                                     <Image
-                                        src="/images/aisha-mwenda.png"
+                                        src={image}
                                         alt="User"
                                         className="w-6 h-6 rounded-full shrink-0 bg-muted object-cover"
                                         width={50}

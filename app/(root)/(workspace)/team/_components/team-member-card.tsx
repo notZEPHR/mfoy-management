@@ -1,7 +1,6 @@
 import {Badge} from "@/components/ui/badge";
-import {Calendar, Clock, Edit2, Mail, Phone, Trash2, UserCheck, UserRoundPen} from "lucide-react";
+import {Calendar, Clock, Edit2, Mail, Mars, Phone, Trash2, UserCheck, UserRoundPen, Venus} from "lucide-react";
 import { Button } from "@/components/ui/button";
-import Image from "next/image";
 import {
     AlertDialog,
     AlertDialogCancel,
@@ -10,8 +9,8 @@ import {
     AlertDialogTitle,
     AlertDialogTrigger
 } from "@/components/ui/alert-dialog";
-import {Member, Roles, Status} from "@/types/utils";
-import {getAvatarFallback} from "@/lib/utils";
+import {Staff, Roles, Status} from "@/types/utils";
+import {formatMonthYear, getAvatarFallback} from "@/lib/utils";
 import {
     Dialog,
     DialogContent,
@@ -22,13 +21,40 @@ import {
 } from "@/components/ui/dialog";
 import MemberForm from "@/app/(root)/(workspace)/team/_components/member-form";
 import {useNetwork} from "@/components/providers/network-provider";
+import Image from "next/image";
+import {Spinner} from "@/components/ui/spinner";
+import { useState } from "react";
+import { toast } from "sonner";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {deleteMember} from "@/lib/actions/staff/mutations";
+import {useOrg} from "@/lib/context/org-context";
 
 interface TeamMemberCardProps {
-    members: Member[]
+    members: Staff[]
+    orgName: string
 }
 
-const TeamMemberCard = ({ members }: TeamMemberCardProps) => {
+const TeamMemberCard = ({ members, orgName }: TeamMemberCardProps) => {
     const {isOnline} = useNetwork()
+    const {activeOrganization} = useOrg()
+    const [deleteMemberId, setDeleteMemberId] = useState<string | null>(null)
+    const [editMemberId, setEditMemberId] = useState<string | null>(null);
+    const [isFormComplete, setIsFormComplete] = useState(false)
+
+    const orgId = activeOrganization?.id
+    const queryClient = useQueryClient()
+    const {mutate: removeMember, isPending: removingMember} = useMutation({
+        mutationKey: ['remove-member'],
+        mutationFn: (memberId: string) => deleteMember(memberId),
+        onSuccess: () => {
+            setDeleteMemberId(null)
+            toast.success('Member deleted')
+            queryClient.invalidateQueries({ queryKey: ['staff', orgId] })
+        },
+        onError: (error: any) => {
+            toast.error(error.message || 'Failed to delete member')
+        }
+    })
 
     return (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -53,34 +79,57 @@ const TeamMemberCard = ({ members }: TeamMemberCardProps) => {
                             </div>
                         )}
                         <div className="flex-1 min-w-0">
-                            <p className="text-sm font-bold text-foreground truncate">{member.name}</p>
-                            <p className="text-xs text-[#214079] font-semibold">{member.role}</p>
-                            <p className="text-xs text-muted-foreground truncate">{member.organization}</p>
+                            <p className="text-sm font-bold text-foreground truncate capitalize">{member.name}</p>
+                            <p className="text-xs text-[#214079] font-semibold capitalize">{member.role}</p>
+                            <p className="text-xs text-muted-foreground truncate capitalize">{orgName}</p>
                         </div>
-                        <Badge className={`mt-1 uppercase text-[11px] ${member.status === "active" ? "bg-emerald-500/10 text-emerald-600" : "bg-amber-500/20 text-amber-600"}`}>
-                            {member.status === "active" ? <UserCheck size={9} /> : <Clock size={9} />}
-                            {member.status === "active" ? "Active" : "On Leave"}
+                        <Badge className={`mt-1 uppercase text-[11px] ${(!member.userId && member.email) ? "bg-amber-500/20 text-amber-600" : member.status === "active" ? "bg-emerald-500/10 text-emerald-600" : "bg-amber-500/20 text-amber-600"}`}>
+                            {(!member.userId && member.email)
+                                ? <Clock size={9} />
+                                : member.status === "active"
+                                    ? <UserCheck size={9} />
+                                    : <Clock size={9} />
+                            }
+                            {(!member.userId && member.email)
+                                ? "Pending invitation"
+                                : member.status === "active"
+                                    ? "Active"
+                                    : "On Leave"
+                            }
                         </Badge>
                     </div>
                     <div className="space-y-2 border-t border-border pt-3.5">
                         <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                            <Phone size={11} className="shrink-0" />
-                            <span className="truncate">{member.phone}</span>
+                            {member.gender === "male"
+                                ? <Mars size={13} className="shrink-0" />
+                                : <Venus size={13} className="shrink-0" />
+                            }
+                            <span className="truncate capitalize">{member.gender}</span>
                         </div>
                         <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                            <Mail size={11} className="shrink-0" />
-                            <span className="truncate">{member.email}</span>
+                            <Phone size={11} className="shrink-0" />
+                            <span className="truncate">{member.phone}</span>
                         </div>
                         <div className="flex items-center justify-between text-xs text-muted-foreground">
                             <div className="flex items-center gap-2">
                                 <Calendar size={11} />
-                                <span>Joined {member.joined}</span>
+                                <span>Joined {formatMonthYear(member.createdAt)}</span>
                             </div>
-                            <span className="text-[10px]">Active {member.lastActive}</span>
                         </div>
+                        {member.email ? (
+                            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                                <Mail size={11} className="shrink-0" />
+                                <span className="truncate">{member.email}</span>
+                            </div>
+                        ) : (
+                            <div className="h-4"></div>
+                        )}
                     </div>
                     <div className="flex gap-2 mt-4 pt-3.5 border-t border-border">
-                        <Dialog>
+                        <Dialog open={editMemberId === member.id} onOpenChange={(open) => {
+                            setEditMemberId(open ? member.id : null)
+                            if (!open) setIsFormComplete(false);
+                        }}>
                             <DialogTrigger
                                 render={
                                     <Button className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 styled-shape rounded-lg shadow-sm bg-card hover:bg-muted text-xs font-semibold text-foreground transition-colors cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
@@ -89,23 +138,28 @@ const TeamMemberCard = ({ members }: TeamMemberCardProps) => {
                                 }
                             />
                             <DialogContent className="styled-shape rounded-lg">
-                                <DialogHeader className="flex flex-row gap-3 pt-3">
-                                    <div className="w-10 h-10 bg-[#214079]/15 styled-shape rounded-lg flex items-center justify-center">
-                                        <UserRoundPen size={18} className="text-[#214079]" />
-                                    </div>
-                                    <div className="leading-2">
-                                        <DialogTitle>Edit Member</DialogTitle>
-                                        <DialogDescription>Update team member information</DialogDescription>
-                                    </div>
-                                </DialogHeader>
+                                {!isFormComplete && (
+                                    <DialogHeader className="flex flex-row gap-3 pt-3">
+                                        <div className="w-10 h-10 bg-[#214079]/15 styled-shape rounded-lg flex items-center justify-center">
+                                            <UserRoundPen size={18} className="text-[#214079]" />
+                                        </div>
+                                        <div className="leading-2">
+                                            <DialogTitle>Edit Member</DialogTitle>
+                                            <DialogDescription>Update team member information</DialogDescription>
+                                        </div>
+                                    </DialogHeader>
+                                )}
                                 <MemberForm
                                     mode="edit"
+                                    onCompleteChange={setIsFormComplete}
+                                    onClose={() => setEditMemberId(null)}
                                     defaultValues={
                                         {
                                             id: member.id,
-                                            organizationId: "",
-                                            isUser: member.isUser,
+                                            organizationId: member.organizationId,
+                                            isUser: !!member.userId,
                                             name: member.name,
+                                            gender: member.gender,
                                             email: member.email ?? "",
                                             phone: member.phone,
                                             role: member.role as Roles,
@@ -116,7 +170,10 @@ const TeamMemberCard = ({ members }: TeamMemberCardProps) => {
                                 />
                             </DialogContent>
                         </Dialog>
-                        <AlertDialog>
+                        <AlertDialog
+                            open={deleteMemberId === member.id}
+                            onOpenChange={(open) => setDeleteMemberId(open ? member.id : null)}
+                        >
                             <AlertDialogTrigger
                                 render={
                                     <Button variant="destructive" size="icon-sm" title="Delete" className="styled-shape rounded-lg cursor-pointer shadow-md transition-all active:scale-95 active:translate-y-0.5 active:shadow-sm">
@@ -131,15 +188,17 @@ const TeamMemberCard = ({ members }: TeamMemberCardProps) => {
                                 </AlertDialogHeader>
                                 <AlertDialogFooter>
                                     <AlertDialogCancel
+                                        disabled={removingMember}
                                         className="cursor-pointer styled-shape rounded-lg"
                                     >
                                         Cancel
                                     </AlertDialogCancel>
                                     <Button
-                                        disabled={!isOnline}
+                                        onClick={() => removeMember(member.id)}
+                                        disabled={!isOnline || removingMember}
                                         className="bg-destructive text-white hover:bg-destructive/90 cursor-pointer styled-shape rounded-lg"
                                     >
-                                        Delete
+                                        {removingMember ? <Spinner className="h-4 w-4" /> : "Delete Member"}
                                     </Button>
                                 </AlertDialogFooter>
                             </AlertDialogContent>

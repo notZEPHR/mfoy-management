@@ -1,7 +1,7 @@
 import {organization, user} from "@/drizzle/schema/auth-schema";
 import {index, integer, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import {supplier} from "@/drizzle/schema/supplier-schema";
-import {inventoryCategories} from "@/drizzle/enums";
+import {inventoryCategories, measurements} from "@/drizzle/enums";
 import {relations, sql } from "drizzle-orm";
 import {sale} from "@/drizzle/schema/sale-schema";
 
@@ -18,6 +18,7 @@ export const inventoryItem = pgTable(
         buyingPrice: integer("buying_price").notNull(),
         sellingPrice: integer("selling_price").notNull(),
         units: integer("units").default(0).notNull(),
+        measurement: measurements("measurement").notNull(),
         supplierId: uuid("supplier_id").references(() => supplier.id, {
             onDelete: "set null",
         }),

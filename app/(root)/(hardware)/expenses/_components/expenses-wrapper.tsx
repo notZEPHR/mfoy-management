@@ -11,7 +11,7 @@ import {
     DialogTrigger
 } from "@/components/ui/dialog";
 import {Button} from "@/components/ui/button";
-import {Receipt, Eye, Plus, Upload, Edit2} from "lucide-react";
+import {Receipt, Eye, Plus, Upload, Edit2, Trash2} from "lucide-react";
 import ImportForm from "@/app/(root)/_components/import-form";
 import {HARDWARE_EXPENSES_TRANSACTION} from "@/constants/utils";
 import ExportButton from "@/components/export-button";
@@ -25,12 +25,17 @@ import {Textarea} from "@/components/ui/textarea";
 import {useOrg} from "@/lib/context/org-context";
 import {ExpensesSkeleton} from "@/components/global-skeletons";
 import {useNetwork} from "@/components/providers/network-provider";
+import {ExpenseType} from "@/types/utils";
 
 const ExpensesWrapper = () => {
     const [search, setSearch] = useState("");
     const [months, setMonths] = useState<string[]>([]);
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
+    const [isFormComplete, setIsFormComplete] = useState<boolean>(false);
+    const [isEditFormComplete, setIsEditFormComplete] = useState<boolean>(false);
+    const [dialog, setDialog] = useState(false);
+    const [editDialog, setEditDialog] = useState(false);
     const {isOrgSwitching} = useOrg()
     const {isOnline} = useNetwork()
 
@@ -100,7 +105,10 @@ const ExpensesWrapper = () => {
                         sheetName="expenses"
                     />
                 </div>
-                <Dialog>
+                <Dialog open={dialog} onOpenChange={(open) => {
+                    setDialog(open)
+                    if (!open) setIsFormComplete(false)
+                }}>
                     <DialogTrigger
                         render={
                             <Button disabled={!isOnline} className="flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] rounded-lg text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
@@ -109,16 +117,23 @@ const ExpensesWrapper = () => {
                         }
                     />
                     <DialogContent>
-                        <DialogHeader className="flex flex-row gap-3 pt-3">
-                            <div className="w-10 h-10 bg-[#214079]/15 rounded-lg flex items-center justify-center">
-                                <Receipt size={18} className="text-[#214079]" />
-                            </div>
-                            <div className="leading-2">
-                                <DialogTitle>Add Expense</DialogTitle>
-                                <DialogDescription>Add and manage expenses</DialogDescription>
-                            </div>
-                        </DialogHeader>
-                        <ExpenseForm mode="add"/>
+                        {!isFormComplete && (
+                            <DialogHeader className="flex flex-row gap-3 pt-3">
+                                <div className="w-10 h-10 bg-[#214079]/15 rounded-lg flex items-center justify-center">
+                                    <Receipt size={18} className="text-[#214079]" />
+                                </div>
+                                <div className="leading-2">
+                                    <DialogTitle>Add Expense</DialogTitle>
+                                    <DialogDescription>Add and manage expenses</DialogDescription>
+                                </div>
+                            </DialogHeader>
+                        )}
+                        <ExpenseForm
+                            mode="add"
+                            orgType="hardware"
+                            onCompleteChange={setIsFormComplete}
+                            onClose={() => setDialog(false)}
+                        />
                     </DialogContent>
                 </Dialog>
             </div>
@@ -153,7 +168,10 @@ const ExpensesWrapper = () => {
                         <td className="px-4 py-3.5 text-sm font-bold text-foreground">{formatCurrency(purchase.amount)}</td>
                         <td className="px-4 py-3.5">
                             <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                                <Dialog>
+                                <Dialog open={editDialog} onOpenChange={(open) => {
+                                    setEditDialog(open)
+                                    if (!open) setIsEditFormComplete(false)
+                                }}>
                                     <DialogTrigger
                                         render={
                                             <Button variant="ghost" size="icon-sm" title="Edit" className="dark:hover:bg-foreground/10 cursor-pointer">
@@ -162,15 +180,20 @@ const ExpensesWrapper = () => {
                                         }
                                     />
                                     <DialogContent>
-                                        <DialogHeader>
-                                            <DialogTitle>Expense Description</DialogTitle>
-                                            <DialogDescription></DialogDescription>
-                                        </DialogHeader>
+                                        {!isEditFormComplete && (
+                                            <DialogHeader>
+                                                <DialogTitle>Expense Description</DialogTitle>
+                                                <DialogDescription>Update expense record details</DialogDescription>
+                                            </DialogHeader>
+                                        )}
                                         <ExpenseForm
                                             mode="edit"
+                                            orgType="hardware"
+                                            onCompleteChange={setIsEditFormComplete}
+                                            onClose={() => setEditDialog(false)}
                                             defaultValues={
                                                 {
-                                                    type: purchase.type,
+                                                    type: purchase.type as ExpenseType,
                                                     receiver: purchase.receiver,
                                                     amount: purchase.amount,
                                                     date: purchase.date,
@@ -203,6 +226,9 @@ const ExpensesWrapper = () => {
                                         </DialogContent>
                                     </Dialog>
                                 )}
+                                <Button variant="destructive" size="icon-sm" title="Delete" className="dark:hover:bg-destructive/10 cursor-pointer">
+                                    <Trash2 size={12} />
+                                </Button>
                             </div>
                         </td>
                     </tr>

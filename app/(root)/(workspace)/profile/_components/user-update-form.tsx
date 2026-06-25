@@ -12,14 +12,16 @@ import { useEffect } from "react";
 import {updateUserData} from "@/lib/actions/user-actions";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
+import AvatarUploader from "@/app/(root)/(workspace)/profile/_components/avatar-uploader";
 
 type UserUpdateValues = z.input<typeof UpdateUserSchema>
 
 interface UserUpdateFormProps {
     defaultValues: UserUpdateValues
+    isLoading?: boolean
 }
 
-const UserUpdateForm = ({ defaultValues }: UserUpdateFormProps) => {
+const UserUpdateForm = ({ defaultValues, isLoading }: UserUpdateFormProps) => {
     const { control, formState: {isValid}, handleSubmit, reset } = useForm<UserUpdateValues>({
         resolver: zodResolver(UpdateUserSchema),
         defaultValues
@@ -33,11 +35,10 @@ const UserUpdateForm = ({ defaultValues }: UserUpdateFormProps) => {
         mutationKey: ["update-user"],
         mutationFn: (values: UserUpdateValues) => updateUserData({ data: values, currentEmail: defaultValues.email}),
         onSuccess: ({ emailChanged }) => {
-            if (emailChanged) {
-                toast.success("Profile updated. Check your email for a verification link.")
-            } else {
-                toast.success("Profile updated successfully")
-            }
+            toast.success(emailChanged
+                ? "Profile updated. Check your email for a verification link."
+                : "Profile updated successfully"
+            )
         },
         onError: (error) => {
             toast.error(error.message || "Failed to update profile. Please try again later.")
@@ -53,6 +54,22 @@ const UserUpdateForm = ({ defaultValues }: UserUpdateFormProps) => {
             <form onSubmit={handleSubmit(onSubmit)}>
                 <FieldGroup>
                     <FieldSet>
+                        <Controller
+                            name="image"
+                            control={control}
+                            render={({ field, fieldState }) => (
+                                <AvatarUploader
+                                    value={field.value}
+                                    onChange={field.onChange}
+                                    name={defaultValues.name ?? ""}
+                                    email={defaultValues.email ?? ""}
+                                    disabled={isPending}
+                                    loading={isLoading}
+                                    invalid={fieldState.invalid}
+                                    error={fieldState.error?.message}
+                                />
+                            )}
+                        />
                         <Controller
                             name="name"
                             control={control}

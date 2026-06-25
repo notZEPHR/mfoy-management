@@ -24,10 +24,9 @@ export const sale = pgTable(
             () => inventoryItem.id,
             { onDelete: "set null" },
         ),
-        productName: text("product_name").notNull(),
         quantity: integer("quantity").notNull(),
         measurement: measurements("measurement").notNull(),
-        unitPrice: integer("unit_price").notNull(), // selling price at time of sale (snapshot)
+        unitPrice: integer("unit_price").notNull(),
         total: integer("total").notNull(),
         status: saleStatus("status").default("completed").notNull(),
         invoiceId: uuid("invoice_id").references(() => invoice.id, {

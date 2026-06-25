@@ -1,7 +1,6 @@
 'use client'
 
 import DataTable from "@/app/(root)/_components/data-table";
-import {SUPPLIERS} from "@/constants/utils";
 import {formatCurrency, formatMonthYear} from "@/lib/utils";
 import {Edit2, Mail, MapPin, Plus, Trash2, Truck, Upload} from "lucide-react";
 import {useState} from 'react'
@@ -18,7 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import ImportForm from "@/app/(root)/_components/import-form";
 import Pagination from "@/app/(root)/_components/pagination";
-import {Countries, Status} from "@/types/utils";
+import {Countries, SupplierStatus} from "@/types/utils";
 import {
     AlertDialog, AlertDialogCancel,
     AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
@@ -32,17 +31,58 @@ import SearchInput from "@/components/search-input";
 import {useOrg} from "@/lib/context/org-context";
 import {SupplierSkeleton} from "@/components/global-skeletons";
 import {useNetwork} from "@/components/providers/network-provider";
+import {listSuppliers} from "@/lib/actions/hardware/suppliers/queries";
+import {useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {Skeleton} from "@/components/ui/skeleton";
+import {removeSupplier} from "@/lib/actions/hardware/suppliers/mutations";
+import { toast } from "sonner";
+import { Spinner } from "@/components/ui/spinner";
 
 const SuppliersWrapper = () => {
     const {isOnline} = useNetwork()
+    const {isOrgSwitching, activeOrganization, isOrgLoading} = useOrg()
     const [search, setSearch] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
-    const {isOrgSwitching} = useOrg()
+    const [isFormComplete, setIsFormComplete] = useState<boolean>(false);
+    const [isEditFormComplete, setIsEditFormComplete] = useState<boolean>(false);
+    const [editSupplierId, setEditSupplierId] = useState<string | null>(null);
+    const [deleteSupplierId, setDeleteSupplierId] = useState<string | null>(null);
+    const [open, setOpen] = useState(false);
 
-    const filtered = SUPPLIERS.filter(s =>
+    const orgId = activeOrganization?.id;
+    const {data: suppliers = [], isLoading: loadingSuppliers} = useQuery({
+        queryKey: ['suppliers', orgId],
+        queryFn: listSuppliers,
+        enabled: !!orgId,
+        staleTime: 7 * 24 * 60 * 60 * 1000,
+    })
+
+    const isLoading = isOrgLoading || loadingSuppliers;
+
+    const queryClient = useQueryClient()
+    const {mutate: removeSupplierMutation, isPending: removingSupplier} = useMutation({
+        mutationKey: ['remove-supplier', orgId],
+        mutationFn: (supplierId: string) => removeSupplier(supplierId),
+        onMutate: () => {
+            const toastId = toast.loading('Removing supplier...')
+            return {toastId}
+        },
+        onSuccess: (_data, _values, context) => {
+            toast.dismiss(context?.toastId)
+            toast.success('Supplier removed successfully')
+            setDeleteSupplierId(null)
+            queryClient.invalidateQueries({ queryKey: ['suppliers', orgId] })
+        },
+        onError: (error, _values, context) => {
+            toast.dismiss(context?.toastId)
+            toast.error(error.message || 'Failed to remove supplier')
+        },
+    })
+
+    const filtered = suppliers.filter(s =>
         s.name.toLowerCase().includes(search.toLowerCase()) ||
-        s.contact.toLowerCase().includes(search.toLowerCase())
+        s.contact?.toLowerCase().includes(search.toLowerCase())
     );
 
     const totalPages = Math.ceil(filtered.length / pageSize);
@@ -62,14 +102,14 @@ const SuppliersWrapper = () => {
                     <Dialog>
                         <DialogTrigger
                             render={
-                                <Button className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground rounded-lg text-sm font-bold transition-colors cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
+                                <Button disabled className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground styled-shape rounded-lg text-sm font-bold transition-colors cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
                                     <Upload size={14} /> Import
                                 </Button>
                             }
                         />
-                        <DialogContent>
+                        <DialogContent className="styled-shape rounded-lg">
                             <DialogHeader className="flex flex-row gap-3 pt-3">
-                                <div className="w-10 h-10 bg-[#214079]/15 rounded-lg flex items-center justify-center transition-all active:scale-95 active:translate-y-0.5 active:shadow-sm">
+                                <div className="w-10 h-10 bg-[#214079]/15 styled-shape rounded-lg flex items-center justify-center transition-all active:scale-95 active:translate-y-0.5 active:shadow-sm">
                                     <Upload size={18} className="text-[#214079]" />
                                 </div>
                                 <div className="leading-2">
@@ -86,11 +126,11 @@ const SuppliersWrapper = () => {
                     </Dialog>
                     <ExportButton
                         headers={["Supplier Name", "Contact Person", "Phone", "Email", "Region", "Country", "Status"]}
-                        rows={SUPPLIERS.map(s => [
+                        rows={suppliers.map(s => [
                             s.name,
-                            s.contact,
-                            s.phone,
-                            s.email,
+                            s.contact ?? "",
+                            s.phone ?? "",
+                            s.email ?? "",
                             s.region,
                             s.country,
                             s.status,
@@ -100,33 +140,43 @@ const SuppliersWrapper = () => {
 
                     />
                 </div>
-                <Dialog>
+                <Dialog open={open} onOpenChange={(open) => {
+                    setOpen(open)
+                    if (!open) {
+                        setIsFormComplete(false)
+                    }
+                }}>
                     <DialogTrigger
                         render={
-                            <Button disabled={!isOnline} className="flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] rounded-lg text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
+                            <Button disabled={!isOnline} className="flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] styled-shape rounded-lg text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
                                 <Plus size={14} /> New Supplier
                             </Button>
                         }
                     />
-                    <DialogContent>
-                        <DialogHeader className="flex flex-row gap-3 pt-3">
-                            <div className="w-10 h-10 bg-[#214079]/15 rounded-lg flex items-center justify-center">
-                                <Truck size={18} className="text-[#214079]" />
-                            </div>
-                            <div className="leading-2">
-                                <DialogTitle>Add Supplier</DialogTitle>
-                                <DialogDescription>Add and manage suppliers</DialogDescription>
-                            </div>
-                        </DialogHeader>
-                        <SupplierForm mode="add"/>
+                    <DialogContent className="styled-shape rounded-lg">
+                        {!isFormComplete && (
+                            <DialogHeader className="flex flex-row gap-3 pt-3">
+                                <div className="w-10 h-10 bg-[#214079]/15 styled-shape rounded-lg flex items-center justify-center">
+                                    <Truck size={18} className="text-[#214079]" />
+                                </div>
+                                <div className="leading-2">
+                                    <DialogTitle>Add Supplier</DialogTitle>
+                                    <DialogDescription>Add and manage suppliers</DialogDescription>
+                                </div>
+                            </DialogHeader>
+                        )}
+                        <SupplierForm
+                            mode="add"
+                            onCompleteChange={setIsFormComplete}
+                        />
                     </DialogContent>
                 </Dialog>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
-                <InfoCard label="Total Suppliers" value={SUPPLIERS.length} color="text-foreground" />
-                <InfoCard label="Active" value={SUPPLIERS.filter(s => s.status === "active").length} color="text-emerald-500" />
-                <InfoCard label="Total Purchased" value={formatCurrency(SUPPLIERS.reduce((sum, s) => sum + s.totalPurchased, 0))} color="text-[#214079]" />
+                <InfoCard label="Total Suppliers" value={suppliers.length} color="text-foreground" loading={isLoading}/>
+                <InfoCard label="Active" value={suppliers.filter(s => s.status === "active").length} color="text-emerald-500" loading={isLoading}/>
+                <InfoCard label="Total Purchased" value={formatCurrency(suppliers.reduce((sum, s) => sum + (s.totalPurchased ?? 0), 0))} color="text-[#214079]" loading={isLoading}/>
             </div>
 
             <DataTable
@@ -144,104 +194,131 @@ const SuppliersWrapper = () => {
                     )
                 }
             >
-                {paginatedItems.map((supplier) => (
-                    <tr key={supplier.id} className="hover:bg-muted/20 transition-colors group">
-                        <td className="px-4 py-3.5">
-                            <div>
-                                <p className="text-sm font-semibold text-foreground max-w-50 truncate">{supplier.name}</p>
-                                <p className="text-xs text-muted-foreground truncate max-w-50">{supplier.contact}</p>
-                            </div>
-                        </td>
-                        <td className="px-4 py-3.5">
-                            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                                <MapPin size={11} className="shrink-0" />
-                                <span className="truncate max-w-37.5">{supplier.region}, {supplier.country}</span>
-                            </div>
-                        </td>
-                        <td className="px-4 py-3.5 text-sm font-bold text-foreground font-mono">{supplier.phone}</td>
-                        <td className="px-4 py-3.5 text-sm font-bold text-foreground font-mono">{formatCurrency(supplier.totalPurchased)}</td>
-                        <td className="px-4 py-3.5 text-xs text-muted-foreground truncate">{formatMonthYear(supplier.since)}</td>
-                        <td className="px-4 py-3.5">
-                            {supplier.status === "active" && <Badge className="bg-emerald-500/10 text-emerald-600">Active</Badge>}
-                            {supplier.status === "inactive" && <Badge className="bg-muted text-muted-foreground">Inactive</Badge>}
-                        </td>
-                        <td className="px-4 py-3.5">
-                            <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                                <Dialog>
-                                    <DialogTrigger
-                                        render={
-                                            <Button variant="ghost" size="icon-sm" title="Edit" className="dark:hover:bg-foreground/10 cursor-pointer">
-                                                <Edit2 size={12} />
-                                            </Button>
+                {isLoading ? (
+                    Array.from({ length: pageSize }).map((_, index) => (
+                        <tr key={index}>
+                            <td className="px-4 py-3.5"><Skeleton className="h-5 w-28" /></td>
+                            <td className="px-4 py-3.5"><Skeleton className="h-5 w-20" /></td>
+                            <td className="px-4 py-3.5"><Skeleton className="h-5 w-24" /></td>
+                            <td className="px-4 py-3.5"><Skeleton className="h-5 w-24" /></td>
+                            <td className="px-4 py-3.5"><Skeleton className="h-5 w-10" /></td>
+                            <td className="px-4 py-3.5"><Skeleton className="h-5 w-20" /></td>
+                            <td className="px-4 py-3.5"><Skeleton className="h-5 w-5" /></td>
+                        </tr>
+                    ))
+                ) : (
+                    paginatedItems.map((supplier) => (
+                        <tr key={supplier.id} className="hover:bg-muted/20 transition-colors group">
+                            <td className="px-4 py-3.5">
+                                <div>
+                                    <p className="text-sm font-semibold text-foreground max-w-50 truncate">{supplier.name}</p>
+                                    <p className="text-xs text-muted-foreground truncate max-w-50">{supplier.contact}</p>
+                                </div>
+                            </td>
+                            <td className="px-4 py-3.5">
+                                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                                    <MapPin size={14} className="shrink-0" />
+                                    <span className="truncate max-w-37.5">{supplier.region}, {supplier.country}</span>
+                                </div>
+                            </td>
+                            <td className="px-4 py-3.5 text-sm font-bold text-foreground font-mono">{supplier.phone}</td>
+                            <td className="px-4 py-3.5 text-sm font-bold text-foreground font-mono">{formatCurrency(supplier.totalPurchased ?? 0)}</td>
+                            <td className="px-4 py-3.5 text-xs text-muted-foreground truncate">{formatMonthYear(supplier.createdAt)}</td>
+                            <td className="px-4 py-3.5">
+                                {supplier.status === "active" && <Badge className="bg-emerald-500/10 text-emerald-600">Active</Badge>}
+                                {supplier.status === "inactive" && <Badge className="bg-muted text-muted-foreground">Inactive</Badge>}
+                            </td>
+                            <td className="px-4 py-3.5">
+                                <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <Dialog open={editSupplierId === supplier.id} onOpenChange={(open) => {
+                                        if (!open) {
+                                            setEditSupplierId(null)
+                                            setIsEditFormComplete(false)
                                         }
-                                    />
-                                    <DialogContent>
-                                        <DialogHeader>
-                                            <DialogTitle>Edit Supplier</DialogTitle>
-                                            <DialogDescription>Update supplier information</DialogDescription>
-                                        </DialogHeader>
-                                        <SupplierForm
-                                            mode="edit"
-                                            defaultValues={
-                                                {
-                                                    id: supplier.id,
-                                                    name: supplier.name,
-                                                    contact: supplier.contact,
-                                                    phone: supplier.phone,
-                                                    email: supplier.email,
-                                                    region: supplier.region,
-                                                    country: supplier.country as Countries,
-                                                    status: supplier.status as Status
-                                                }
+                                    }}>
+                                        <DialogTrigger
+                                            render={
+                                                <Button onClick={() => setEditSupplierId(supplier.id)} variant="ghost" size="icon-sm" title="Edit" className="dark:hover:bg-foreground/10 cursor-pointer">
+                                                    <Edit2 size={12} />
+                                                </Button>
                                             }
                                         />
-                                    </DialogContent>
-                                </Dialog>
+                                        <DialogContent>
+                                            {!isEditFormComplete && (
+                                                <DialogHeader>
+                                                    <DialogTitle>Edit Supplier</DialogTitle>
+                                                    <DialogDescription>Update supplier information</DialogDescription>
+                                                </DialogHeader>
+                                            )}
+                                            <SupplierForm
+                                                mode="edit"
+                                                onCompleteChange={setIsEditFormComplete}
+                                                onClose={() => setEditSupplierId(null)}
+                                                defaultValues={
+                                                    {
+                                                        id: supplier.id,
+                                                        name: supplier.name,
+                                                        contact: supplier.contact ?? "",
+                                                        phone: supplier.phone ?? "",
+                                                        email: supplier.email ?? "",
+                                                        region: supplier.region,
+                                                        country: supplier.country as Countries,
+                                                        status: supplier.status as SupplierStatus
+                                                    }
+                                                }
+                                            />
+                                        </DialogContent>
+                                    </Dialog>
 
-                                <Button
-                                    variant="ghost"
-                                    size="icon-sm"
-                                    title="Mail"
-                                    className="dark:hover:bg-foreground/10 cursor-pointer"
-                                    onClick={() => window.open(`mailto:${supplier.email}`)}
-                                >
-                                    <Mail size={12} />
-                                </Button>
+                                    <Button
+                                        variant="ghost"
+                                        size="icon-sm"
+                                        title="Mail"
+                                        className="dark:hover:bg-foreground/10 cursor-pointer"
+                                        onClick={() => window.open(`mailto:${supplier.email}`)}
+                                    >
+                                        <Mail size={12} />
+                                    </Button>
 
-                                <AlertDialog>
-                                    <AlertDialogTrigger
-                                        render={
-                                            <Button variant="destructive" size="icon-sm" title="Delete" className="cursor-pointer">
-                                                <Trash2 size={12} />
-                                            </Button>
-                                        }
-                                    />
-                                    <AlertDialogContent>
-                                        <AlertDialogHeader>
-                                            <AlertDialogTitle>Delete Supplier</AlertDialogTitle>
-                                            <AlertDialogDescription>Are you sure you want to delete this supplier? This action cannot be undone</AlertDialogDescription>
-                                        </AlertDialogHeader>
-                                        <AlertDialogFooter>
-                                            <AlertDialogCancel
-                                                className="cursor-pointer"
-                                            >
-                                                Cancel
-                                            </AlertDialogCancel>
-                                            <Button
-                                                disabled={!isOnline}
-                                                className="bg-destructive text-white hover:bg-destructive/90 cursor-pointer"
-                                            >
-                                                Delete
-                                            </Button>
-                                        </AlertDialogFooter>
-                                    </AlertDialogContent>
-                                </AlertDialog>
-                            </div>
-                        </td>
-                    </tr>
-                ))}
+                                    <AlertDialog open={deleteSupplierId === supplier.id} onOpenChange={(isOpen) => {
+                                        if (!isOpen) setDeleteSupplierId(null)
+                                    }}>
+                                        <AlertDialogTrigger
+                                            render={
+                                                <Button onClick={() => setDeleteSupplierId(supplier.id)} variant="destructive" size="icon-sm" title="Delete" className="cursor-pointer">
+                                                    <Trash2 size={12} />
+                                                </Button>
+                                            }
+                                        />
+                                        <AlertDialogContent>
+                                            <AlertDialogHeader>
+                                                <AlertDialogTitle>Delete Supplier</AlertDialogTitle>
+                                                <AlertDialogDescription>Are you sure you want to delete this supplier? This action cannot be undone</AlertDialogDescription>
+                                            </AlertDialogHeader>
+                                            <AlertDialogFooter>
+                                                <AlertDialogCancel
+                                                    disabled={removingSupplier}
+                                                    className="cursor-pointer"
+                                                >
+                                                    Cancel
+                                                </AlertDialogCancel>
+                                                <Button
+                                                    onClick={() => removeSupplierMutation(supplier.id)}
+                                                    disabled={!isOnline || removingSupplier}
+                                                    className="bg-destructive text-white hover:bg-destructive/90 cursor-pointer"
+                                                >
+                                                    {removingSupplier ? <Spinner className="h-4 w-4"/> : "Delete"}
+                                                </Button>
+                                            </AlertDialogFooter>
+                                        </AlertDialogContent>
+                                    </AlertDialog>
+                                </div>
+                            </td>
+                        </tr>
+                    ))
+                )}
             </DataTable>
-            {filtered.length === 0 && (
+            {(filtered.length === 0 && !isLoading) && (
                 <div className="text-center py-20">
                     <div className="w-14 h-14 bg-muted rounded-2xl flex items-center justify-center mx-auto mb-4">
                         <Truck size={22} className="text-muted-foreground" />

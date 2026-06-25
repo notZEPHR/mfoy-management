@@ -10,8 +10,7 @@ import {
     Edit2,
 } from "lucide-react";
 import InfoCard from "@/app/(root)/_components/info-card";
-import { formatCurrency, formatDate, getMonthName } from "@/lib/utils";
-import { SALES_TRANSACTIONS } from "@/constants/utils";
+import {formatCurrency, formatDate, getMonthName, toDateInputValue} from "@/lib/utils";
 import DataTable from "@/app/(root)/_components/data-table";
 import { Badge } from "@/components/ui/badge";
 import Pagination from "@/app/(root)/_components/pagination";
@@ -33,6 +32,9 @@ import {Measurements} from "@/types/utils";
 import {useOrg} from "@/lib/context/org-context";
 import {SalesSkeleton} from "@/components/global-skeletons";
 import {useNetwork} from "@/components/providers/network-provider";
+import {listSales} from "@/lib/actions/hardware/sales/queries";
+import { useQuery } from "@tanstack/react-query";
+import {Skeleton} from "@/components/ui/skeleton";
 
 // const BUSINESS_DEFAULTS: Invoice["business"] = {
 //     name:        "Biashara Systems Ltd",
@@ -49,13 +51,26 @@ const SalesWrapper = () => {
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize, setPageSize]       = useState(10);
     const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-    const {isOrgSwitching} = useOrg()
+    const [open, setOpen]               = useState(false);
+    const [isFormComplete, setIsFormComplete] = useState<boolean>(false);
+    const [isEditFormComplete, setIsEditFormComplete] = useState<boolean>(false);
+    const [editSaleId, setEditSaleId] = useState<string | null>(null);
+    const {isOrgSwitching, isOrgLoading, activeOrganization} = useOrg()
     const {isOnline} = useNetwork()
 
-    const filtered = SALES_TRANSACTIONS.filter((item) => {
+    const orgId = activeOrganization?.id
+    const {data: sales = [], isLoading: loadingSales} = useQuery({
+        queryKey: ['sales', orgId],
+        queryFn: listSales,
+        enabled: !!orgId,
+        staleTime: 24 * 60 * 60 * 1000,
+    })
+
+    const isLoading = loadingSales || isOrgLoading
+
+    const filtered = sales.filter((item) => {
         const matchSearch =
-            item.product.toLowerCase().includes(search.toLowerCase()) ||
-            item.payment.toLowerCase().includes(search.toLowerCase()) ||
+            // item.productName.toLowerCase().includes(search.toLowerCase()) ||
             item.status.toLowerCase().includes(search.toLowerCase());
         const matchMonth =
             months.length === 0 ||
@@ -98,7 +113,7 @@ const SalesWrapper = () => {
 
     // const clearSelection = () => setSelectedIds(new Set());
     //
-    // const selectedSales = SALES_TRANSACTIONS.filter((s) => selectedIds.has(s.id));
+    // const selectedSales = sales.filter((s) => selectedIds.has(s.id));
 
     // const buildMultiInvoice = (): Invoice => ({
     //     number:       `INV-${Date.now()}`,
@@ -131,14 +146,14 @@ const SalesWrapper = () => {
                     <Dialog>
                         <DialogTrigger
                             render={
-                                <Button className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground rounded-lg text-sm font-bold transition-colors cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
+                                <Button className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground styled-shape rounded-lg text-sm font-bold transition-colors cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
                                     <Upload size={14} /> Import
                                 </Button>
                             }
                         />
-                        <DialogContent>
+                        <DialogContent className="styled-shape rounded-lg">
                             <DialogHeader className="flex flex-row gap-3 pt-3">
-                                <div className="w-10 h-10 bg-[#214079]/15 rounded-lg flex items-center justify-center">
+                                <div className="w-10 h-10 bg-[#214079]/15 styled-shape rounded-lg flex items-center justify-center">
                                     <Upload size={18} className="text-[#214079]" />
                                 </div>
                                 <div className="leading-2">
@@ -156,9 +171,9 @@ const SalesWrapper = () => {
 
                     <ExportButton
                         headers={["Date", "Product", "Quantity", "Measurement", "Amount", "Status"]}
-                        rows={SALES_TRANSACTIONS.map((s) => [
+                        rows={sales.map((s) => [
                             s.date,
-                            s.product,
+                            s.productName ?? "",
                             s.quantity,
                             s.measurement,
                             s.total,
@@ -182,33 +197,41 @@ const SalesWrapper = () => {
                     {/*)}*/}
                 </div>
 
-                <Dialog>
+                <Dialog open={open} onOpenChange={(open) => {
+                    setOpen(open)
+                    if (!open) return setIsFormComplete(false)
+                }}>
                     <DialogTrigger
                         render={
-                            <Button disabled={!isOnline} className="flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] rounded-lg text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
+                            <Button disabled={!isOnline} className="flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] styled-shape rounded-lg text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
                                 <Plus size={14} /> New Sale
                             </Button>
                         }
                     />
-                    <DialogContent>
-                        <DialogHeader className="flex flex-row gap-3 pt-3">
-                            <div className="w-10 h-10 bg-[#214079]/15 rounded-lg flex items-center justify-center">
-                                <ShoppingCart size={18} className="text-[#214079]" />
-                            </div>
-                            <div className="leading-2">
-                                <DialogTitle>Add Sale</DialogTitle>
-                                <DialogDescription>Add and manage sales</DialogDescription>
-                            </div>
-                        </DialogHeader>
-                        <SalesForm mode="add" />
+                    <DialogContent className="styled-shape rounded-lg">
+                        {!isFormComplete && (
+                            <DialogHeader className="flex flex-row gap-3 pt-3">
+                                <div className="w-10 h-10 bg-[#214079]/15 styled-shape rounded-lg flex items-center justify-center">
+                                    <ShoppingCart size={18} className="text-[#214079]" />
+                                </div>
+                                <div className="leading-2">
+                                    <DialogTitle>Add Sale</DialogTitle>
+                                    <DialogDescription>Add and manage sales</DialogDescription>
+                                </div>
+                            </DialogHeader>
+                        )}
+                        <SalesForm
+                            mode="add"
+                            onCompleteChange={setIsFormComplete}
+                        />
                     </DialogContent>
                 </Dialog>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
-                <InfoCard label="Total Sales"     value={formatCurrency(SALES_TRANSACTIONS.reduce((sum, s) => sum + s.total, 0))} />
-                <InfoCard label="Transactions"    value={SALES_TRANSACTIONS.length} />
-                <InfoCard label="Avg Transaction" value={formatCurrency(SALES_TRANSACTIONS.reduce((sum, s) => sum + s.total, 0) / SALES_TRANSACTIONS.length)} />
+                <InfoCard label="Total Sales"     value={formatCurrency(sales.reduce((sum, s) => sum + s.total, 0))} loading={isLoading}/>
+                <InfoCard label="Transactions"    value={sales.length} loading={isLoading}/>
+                <InfoCard label="Avg Transaction" value={formatCurrency(sales.reduce((sum, s) => sum + s.total, 0) / sales.length)} loading={isLoading}/>
             </div>
 
             <DataTable
@@ -229,85 +252,105 @@ const SalesWrapper = () => {
                     )
                 }
             >
-                {paginatedItems.map((sale) => (
-                    <tr
-                        key={sale.id}
-                        onClick={() => toggleRow(sale.id)}
-                        className={`hover:bg-muted/20 transition-colors group cursor-pointer ${
-                            selectedIds.has(sale.id) ? "bg-muted/30" : ""
-                        }`}
-                    >
-                        <td className="px-4 py-3.5" onClick={(e) => e.stopPropagation()}>
-                            <input
-                                type="checkbox"
-                                checked={selectedIds.has(sale.id)}
-                                onChange={() => toggleRow(sale.id)}
-                                className="accent-[#214079] cursor-pointer"
-                            />
-                        </td>
-                        <td className="px-4 py-3.5 text-xs text-muted-foreground whitespace-nowrap">{formatDate(new Date(sale.date))}</td>
-                        <td className="px-4 py-3.5 text-sm font-semibold text-foreground truncate">{sale.product}</td>
-                        <td className="px-4 py-3.5 text-sm font-mono text-muted-foreground truncate">{sale.quantity} {sale.measurement}</td>
-                        <td className="px-4 py-3.5 text-sm font-bold text-foreground">{formatCurrency(sale.total)}</td>
-                        <td className="px-4 py-3.5">
-                            {sale.status === "completed" && <Badge className="bg-emerald-500/10 text-emerald-600"><CheckCircle size={9} />Completed</Badge>}
-                            {sale.status === "pending"   && <Badge className="bg-amber-500/10 text-amber-600"><Clock size={9} />Pending</Badge>}
-                        </td>
-                        <td className="px-4 py-3.5" onClick={(e) => e.stopPropagation()}>
-                            <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                                <Dialog>
-                                    <DialogTrigger
-                                        render={
-                                            <Button variant="ghost" size="icon-sm" title="Edit" className="dark:hover:bg-foreground/10 cursor-pointer">
-                                                <Edit2 size={12} />
-                                            </Button>
-                                        }
-                                    />
-                                    <DialogContent>
-                                        <DialogHeader>
-                                            <DialogTitle>Add Supplier</DialogTitle>
-                                            <DialogDescription>Add and manage suppliers</DialogDescription>
-                                        </DialogHeader>
-                                        <SalesForm
-                                            mode="edit"
-                                            defaultValues={
-                                                {
-                                                    id: sale.id,
-                                                    product: sale.product,
-                                                    quantity: sale.quantity,
-                                                    measurement: sale.measurement as Measurements,
-                                                    // total: sale.total,
-                                                    date: sale.date,
-                                                    status: sale.status,
-                                                }
+                {isLoading ? (
+                    Array.from({ length: pageSize }).map((_, index) => (
+                        <tr key={index}>
+                            <td className="px-4 py-3.5"><Skeleton className="styled-shape rounded-lg h-5 w-5" /></td>
+                            <td className="px-4 py-3.5"><Skeleton className="styled-shape rounded-lg h-5 w-20" /></td>
+                            <td className="px-4 py-3.5"><Skeleton className="styled-shape rounded-lg h-5 w-24" /></td>
+                            <td className="px-4 py-3.5"><Skeleton className="styled-shape rounded-lg h-5 w-24" /></td>
+                            <td className="px-4 py-3.5"><Skeleton className="styled-shape rounded-lg h-5 w-10" /></td>
+                            <td className="px-4 py-3.5"><Skeleton className="styled-shape rounded-full h-6 w-16" /></td>
+                            <td className="px-4 py-3.5"><Skeleton className="styled-shape rounded-lg h-5 w-5" /></td>
+                        </tr>
+                    ))
+                ) : (
+                    paginatedItems.map((sale) => (
+                        <tr
+                            key={sale.id}
+                            onClick={() => toggleRow(sale.id)}
+                            className={`hover:bg-muted/20 transition-colors group cursor-pointer ${
+                                selectedIds.has(sale.id) ? "bg-muted/30" : ""
+                            }`}
+                        >
+                            <td className="px-4 py-3.5" onClick={(e) => e.stopPropagation()}>
+                                <input
+                                    type="checkbox"
+                                    checked={selectedIds.has(sale.id)}
+                                    onChange={() => toggleRow(sale.id)}
+                                    className="accent-[#214079] cursor-pointer"
+                                />
+                            </td>
+                            <td className="px-4 py-3.5 text-xs text-muted-foreground whitespace-nowrap">{formatDate(new Date(sale.date))}</td>
+                            <td className="px-4 py-3.5 text-sm font-semibold text-foreground truncate">{sale.productName}</td>
+                            <td className="px-4 py-3.5 text-sm font-mono text-muted-foreground truncate">{sale.quantity} {sale.measurement}</td>
+                            <td className="px-4 py-3.5 text-sm font-bold text-foreground">{formatCurrency(sale.total)}</td>
+                            <td className="px-4 py-3.5">
+                                {sale.status === "completed" && <Badge className="bg-emerald-500/10 text-emerald-600"><CheckCircle size={9} />Completed</Badge>}
+                                {sale.status === "pending"   && <Badge className="bg-amber-500/10 text-amber-600"><Clock size={9} />Pending</Badge>}
+                            </td>
+                            <td className="px-4 py-3.5" onClick={(e) => e.stopPropagation()}>
+                                <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <Dialog open={editSaleId === sale.id} onOpenChange={(open) => {
+                                        setEditSaleId(open ? sale.id : null)
+                                        if (!open) setIsEditFormComplete(false)
+                                    }}>
+                                        <DialogTrigger
+                                            render={
+                                                <Button variant="ghost" size="icon-sm" title="Edit" className="dark:hover:bg-foreground/10 cursor-pointer">
+                                                    <Edit2 size={12} />
+                                                </Button>
                                             }
                                         />
-                                    </DialogContent>
-                                </Dialog>
-                                {/*<InvoiceDownloadButton*/}
-                                {/*    invoice={{*/}
-                                {/*        number:       sale.id,*/}
-                                {/*        issueDate:    sale.date,*/}
-                                {/*        dueDate:      sale.date,*/}
-                                {/*        paymentTerms: "Due on receipt",*/}
-                                {/*        status:       sale.status === "completed" ? "Paid" : "Unpaid",*/}
-                                {/*        business:     BUSINESS_DEFAULTS,*/}
-                                {/*        items: [{*/}
-                                {/*            name:      sale.product,*/}
-                                {/*            sku:       sale.sku,*/}
-                                {/*            qty:       sale.quantity,*/}
-                                {/*            unitPrice: sale.total / sale.quantity,*/}
-                                {/*        }],*/}
-                                {/*        taxRate: 0.18,*/}
-                                {/*    }}*/}
-                                {/*/>*/}
-                            </div>
-                        </td>
-                    </tr>
-                ))}
+                                        <DialogContent>
+                                            {!isEditFormComplete && (
+                                                <DialogHeader>
+                                                    <DialogTitle>Add Supplier</DialogTitle>
+                                                    <DialogDescription>Add and manage suppliers</DialogDescription>
+                                                </DialogHeader>
+                                            )}
+                                            <SalesForm
+                                                mode="edit"
+                                                onCompleteChange={setIsEditFormComplete}
+                                                onClose={() => setEditSaleId(null)}
+                                                defaultValues={
+                                                    {
+                                                        id: sale.id,
+                                                        product: sale.inventoryItemId ?? "",
+                                                        quantity: sale.quantity,
+                                                        measurement: sale.measurement as Measurements,
+                                                        date: toDateInputValue(sale.date),
+                                                        status: sale.status,
+                                                    }
+                                                }
+                                            />
+                                        </DialogContent>
+                                    </Dialog>
+                                    {/*<InvoiceDownloadButton*/}
+                                    {/*    invoice={{*/}
+                                    {/*        number:       sale.id,*/}
+                                    {/*        issueDate:    sale.date,*/}
+                                    {/*        dueDate:      sale.date,*/}
+                                    {/*        paymentTerms: "Due on receipt",*/}
+                                    {/*        status:       sale.status === "completed" ? "Paid" : "Unpaid",*/}
+                                    {/*        business:     BUSINESS_DEFAULTS,*/}
+                                    {/*        items: [{*/}
+                                    {/*            name:      sale.product,*/}
+                                    {/*            sku:       sale.sku,*/}
+                                    {/*            qty:       sale.quantity,*/}
+                                    {/*            unitPrice: sale.total / sale.quantity,*/}
+                                    {/*        }],*/}
+                                    {/*        taxRate: 0.18,*/}
+                                    {/*    }}*/}
+                                    {/*/>*/}
+                                </div>
+                            </td>
+                        </tr>
+                    ))
+                )}
             </DataTable>
 
-            {filtered.length === 0 && (
+            {(filtered.length === 0 && !isLoading) && (
                 <div className="text-center py-20">
                     <div className="w-14 h-14 bg-muted rounded-2xl flex items-center justify-center mx-auto mb-4">
                         <ShoppingCart size={22} className="text-muted-foreground" />

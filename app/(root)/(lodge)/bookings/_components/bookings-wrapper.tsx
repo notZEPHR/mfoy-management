@@ -33,12 +33,12 @@ import {Booking, BookingStatus, PaymentMethod} from "@/types/utils";
 import {useOrg} from "@/lib/context/org-context";
 import {BookingSkeleton} from "@/components/global-skeletons";
 import {useNetwork} from "@/components/providers/network-provider";
-import {listBookings} from "@/lib/actions/bookings/queries";
+import {listBookings} from "@/lib/actions/lodge/bookings/queries";
 import {useQuery} from "@tanstack/react-query";
 import {Skeleton} from "@/components/ui/skeleton";
 import {BOOKING_STATUS, PAYMENT_METHODS} from "@/constants/utils";
-import {listRooms} from "@/lib/actions/rooms/queries";
-import {cancelBooking, checkIn, checkOut} from "@/lib/actions/bookings/mutations";
+import {listRooms} from "@/lib/actions/lodge/rooms/queries";
+import {cancelBooking, checkIn, checkOut} from "@/lib/actions/lodge/bookings/mutations";
 import {useBookingStatusMutation} from "@/lib/hooks/use-booking-status-mutation";
 
 const BookingsWrapper = () => {
@@ -240,14 +240,14 @@ const BookingsWrapper = () => {
                 {isLoading ? (
                     Array.from({ length: pageSize }).map((_, index) => (
                         <tr key={index}>
-                            <td className="px-4 py-3.5"><Skeleton className="h-5 w-28" /></td>
-                            <td className="px-4 py-3.5"><Skeleton className="h-5 w-20" /></td>
-                            <td className="px-4 py-3.5"><Skeleton className="h-5 w-24" /></td>
-                            <td className="px-4 py-3.5"><Skeleton className="h-5 w-24" /></td>
-                            <td className="px-4 py-3.5"><Skeleton className="h-5 w-10" /></td>
-                            <td className="px-4 py-3.5"><Skeleton className="h-5 w-20" /></td>
-                            <td className="px-4 py-3.5"><Skeleton className="h-6 w-16 rounded-full" /></td>
-                            <td className="px-4 py-3.5"><Skeleton className="h-5 w-5" /></td>
+                            <td className="px-4 py-3.5"><Skeleton className="styled-shape rounded-lg h-5 w-28" /></td>
+                            <td className="px-4 py-3.5"><Skeleton className="styled-shape rounded-lg h-5 w-20" /></td>
+                            <td className="px-4 py-3.5"><Skeleton className="styled-shape rounded-lg h-5 w-24" /></td>
+                            <td className="px-4 py-3.5"><Skeleton className="styled-shape rounded-lg h-5 w-24" /></td>
+                            <td className="px-4 py-3.5"><Skeleton className="styled-shape rounded-lg h-5 w-10" /></td>
+                            <td className="px-4 py-3.5"><Skeleton className="styled-shape rounded-lg h-5 w-20" /></td>
+                            <td className="px-4 py-3.5"><Skeleton className="styled-shape rounded-full h-6 w-16 " /></td>
+                            <td className="px-4 py-3.5"><Skeleton className="styled-shape rounded-lg h-5 w-5" /></td>
                         </tr>
                     ))
                 ) : (
