@@ -6,12 +6,9 @@ import {
     checkOutAction,
     createBookingAction,
     updateBookingAction
-} from "@/lib/dal/bookings";
+} from "@/lib/dal/lodge/bookings";
 import {apiAuthentication} from "@/lib/server/api-authentication";
-import {booking} from "@/drizzle/schema/booking-schema";
 import {BookingValues} from "@/app/(root)/(lodge)/bookings/_components/booking-form";
-
-type MutateBooking = typeof booking.$inferInsert;
 
 export const addBooking = async (data: BookingValues) => {
     const {organizationId, userId, session} = await apiAuthentication()

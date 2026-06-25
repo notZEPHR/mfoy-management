@@ -2,7 +2,7 @@
 
 import {useState} from "react";
 import {capitalizeFirstLetter, formatCurrency, formatDate, formatTimeAgo, roomGradientColor} from "@/lib/utils";
-import {Calendar, Wrench, CircleCheckBig , Edit2, Pencil, ChevronRight, FileText} from "lucide-react";
+import {Calendar, Wrench, CircleCheckBig , Edit2, Pencil, ChevronRight, FileText, Trash2} from "lucide-react";
 import RoomStatusBadge from "@/app/(root)/(lodge)/rooms/_components/room-status-badge";
 import {
     Dialog,
@@ -17,11 +17,19 @@ import BookingForm from "@/app/(root)/(lodge)/bookings/_components/booking-form"
 import MaintenanceForm from "./maintenance-form";
 import {Room} from "@/types/utils";
 import RoomForm from "./room-form";
-import {resolveMaintenance} from "@/lib/actions/rooms/mutations";
+import {deleteRoom, resolveMaintenance} from "@/lib/actions/lodge/rooms/mutations";
 import { toast } from "sonner";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {useNetwork} from "@/components/providers/network-provider";
 import {Spinner} from "@/components/ui/spinner";
+import {useOrg} from "@/lib/context/org-context";
+import {
+    AlertDialog, AlertDialogCancel,
+    AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+    AlertDialogTrigger
+} from "@/components/ui/alert-dialog";
 
 interface RoomCardProps {
     filtered: Room[]
@@ -33,7 +41,10 @@ const RoomCard = ({ filtered }: RoomCardProps) => {
     const [editFormCompleteRoomId, setEditFormCompleteRoomId] = useState<string | null>(null)
     const [maintenanceFormRoomId, setMaintenanceFormRoomId] = useState<string | null>(null);
     const [maintenanceLogRoomId, setMaintenanceLogRoomId] = useState<string | null>(null);
+    const [deleteRoomId, setDeleteRoomId] = useState<string | null>(null)
     const {isOnline} = useNetwork()
+    const {activeOrganization} = useOrg()
+    const orgId = activeOrganization?.id
 
     const queryClient = useQueryClient()
     const {mutate, isPending} = useMutation({
@@ -46,6 +57,19 @@ const RoomCard = ({ filtered }: RoomCardProps) => {
         },
         onError: (error: any) => {
             toast.error(error.message || 'Failed to resolve maintenance')
+        }
+    })
+
+    const {mutate: removeRoom, isPending: removingRoom} = useMutation({
+        mutationKey: ['remove-room'],
+        mutationFn: (roomId: string) => deleteRoom(roomId),
+        onSuccess: () => {
+            setDeleteRoomId(null)
+            toast.success('Room deleted')
+            queryClient.invalidateQueries({ queryKey: ['rooms', orgId] })
+        },
+        onError: (error: any) => {
+            toast.error(error.message || 'Failed to delete room')
         }
     })
 
@@ -271,6 +295,39 @@ const RoomCard = ({ filtered }: RoomCardProps) => {
                                         </DialogContent>
                                     </Dialog>
                                 )}
+                                <AlertDialog
+                                    open={deleteRoomId === room.id}
+                                    onOpenChange={(open) => setDeleteRoomId(open ? room.id : null)}
+                                >
+                                    <AlertDialogTrigger
+                                        render={
+                                            <Button
+                                                disabled={!isOnline || room.status === "occupied"}
+                                                className="bg-card py-2 px-3 text-xs font-bold styled-shape rounded-lg transition-colors border border-destructive/20 shadow-md text-destructive hover:bg-destructive/8 cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                                            >
+                                                <Trash2 size={12} />
+                                            </Button>
+                                        }
+                                    />
+                                    <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                            <AlertDialogTitle>Delete Room {room.number}?</AlertDialogTitle>
+                                            <AlertDialogDescription>
+                                                This permanently removes the room and cannot be undone.
+                                            </AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <AlertDialogFooter>
+                                            <AlertDialogCancel className="cursor-pointer">Cancel</AlertDialogCancel>
+                                            <Button
+                                                disabled={removingRoom}
+                                                onClick={() => removeRoom(room.id)}
+                                                className="bg-destructive text-white hover:bg-destructive/90 cursor-pointer"
+                                            >
+                                                {removingRoom ? <Spinner className="h-4 w-4" /> : "Delete Room"}
+                                            </Button>
+                                        </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                </AlertDialog>
                             </div>
                         </div>
                     </div>

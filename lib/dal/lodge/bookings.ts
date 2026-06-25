@@ -4,16 +4,23 @@ import {Booking} from "@/types/utils";
 import {recentActivity} from "@/drizzle/schema/recent-activity-schema";
 import {room} from "@/drizzle/schema/room-schema";
 import { and, eq, isNull } from "drizzle-orm";
+import {payment} from "@/drizzle/schema/payment-schema";
+import {formatCurrency} from "@/lib/utils";
+import {createNotification} from "@/lib/dal/user-notifications";
 
 type QueryBooking = Booking;
 type MutateBooking = typeof booking.$inferInsert;
+type NewPayment = typeof payment.$inferInsert;
 type NewActivity = typeof recentActivity.$inferInsert;
 
 export const createBookingAction = async (data: Omit<MutateBooking, "organizationId" | "createdBy">, organizationId: string, userId: string, userName: string) => {
     await db.transaction(async (tx) => {
-        await tx
+        const [bookingRow] = await tx
             .insert(booking)
             .values({...data, organizationId, createdBy: userId})
+            .returning({ id: booking.id })
+
+        if (!bookingRow) throw new Error("Booking not created")
 
         const [roomRow] = await tx
             .select({ number: room.number })
@@ -35,16 +42,45 @@ export const createBookingAction = async (data: Omit<MutateBooking, "organizatio
                 ))
         }
 
+        const newPayment: NewPayment = {
+            organizationId,
+            bookingId: bookingRow.id,
+            date: data.createdAt ?? new Date(),
+            guestName: data.guestName,
+            amount: data.amount,
+            method: data.paymentMethod,
+            createdBy: userId,
+        }
+
+        const [paymentRow] = await tx
+            .insert(payment)
+            .values(newPayment)
+            .returning({ id: payment.id })
+
+        if (!paymentRow) throw new Error("Payments not added")
+
         const newActivity: NewActivity = {
             organizationId,
             userId,
             userName,
-            type: "booking",
-            title: `New Booking confirmed for ${data.guestName} in Room ${roomRow.number}`,
+            type: "bookingCreated",
+            title: `Confirmed new Booking for ${data.guestName} for Room ${roomRow.number}`,
         }
         await tx
             .insert(recentActivity)
             .values(newActivity)
+
+        await createNotification(tx, organizationId, {
+            type: "bookings",
+            message: `New Booking confirmed for ${data.guestName} for Room ${roomRow.number}`,
+            href: "/bookings",
+        }, userId)
+
+        await createNotification(tx, organizationId, {
+            type: "payment",
+            message: `Payment of ${formatCurrency(data.amount)} received from ${data.guestName}`,
+            href: "/payments",
+        }, userId)
     })
 }
 
@@ -96,12 +132,18 @@ export const updateBookingAction = async (bookingId: string, organizationId: str
             organizationId,
             userId,
             userName,
-            type: "success",
-            title: `Booking updated by ${userName}`,
+            type: "bookingUpdated",
+            title: `Updated Booking`,
         }
         await tx
             .insert(recentActivity)
             .values(newActivity)
+
+        await createNotification(tx, organizationId, {
+            type: "bookings",
+            message: `Booking updated by ${userName}`,
+            href: "/bookings",
+        }, userId)
     })
 }
 
@@ -133,7 +175,7 @@ export const checkInAction = async (bookingId: string, roomId: string, organizat
             organizationId,
             userId,
             userName,
-            type: "success",
+            type: "checkIn",
             title: `${guestName} checked in to Room ${roomResults.roomNumber}`,
         }
         await tx
@@ -170,7 +212,7 @@ export const checkOutAction = async (bookingId: string, roomId: string, organiza
             organizationId,
             userId,
             userName,
-            type: "success",
+            type: "checkOut",
             title: `${guestName} checked out from Room ${roomResults.roomNumber}`,
         }
         await tx
@@ -209,7 +251,7 @@ export const cancelBookingAction = async (bookingId: string, roomId: string, org
             organizationId,
             userId,
             userName,
-            type: "success",
+            type: "bookingCancelled",
             title: `Reservation for ${guestName} (Room ${roomResults.number}) cancelled by ${userName}`,
         }
         await tx

@@ -7,7 +7,7 @@ const protectedRoutes = [
     "/", "/expenses", "/inventory", "/invoices",
     "/sales", "/suppliers", "/bookings", "/expenditures",
     "/payments", "/rooms", "/audit", "/profile", "/reports",
-    "/roles", "/settings", "/team"
+    "/roles", "/settings", "/staff"
 ];
 export async function proxy(request: NextRequest) {
     const { pathname } = request.nextUrl;

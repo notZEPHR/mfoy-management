@@ -13,6 +13,11 @@ const nextConfig: NextConfig = {
                 protocol: "https",
                 hostname: "media.licdn.com",
             },
+            {
+                protocol: "https",
+                hostname: "pub-0459d93f155c4ecaa6f1d098a9f59c95.r2.dev",
+                pathname: "/**",
+            },
         ],
     },
     experimental: {

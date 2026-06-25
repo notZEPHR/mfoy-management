@@ -15,7 +15,7 @@ import {useNetwork} from "@/components/providers/network-provider";
 import {useMutation, useQueryClient } from "@tanstack/react-query";
 import {useOrg} from "@/lib/context/org-context";
 import {formatDate} from "@/lib/utils";
-import {addBooking, updateBooking} from "@/lib/actions/bookings/mutations";
+import {addBooking, updateBooking} from "@/lib/actions/lodge/bookings/mutations";
 import { toast } from "sonner";
 import SuccessAnimation from "@/app/(root)/_components/success-animation";
 import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";

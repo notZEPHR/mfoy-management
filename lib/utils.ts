@@ -1,5 +1,6 @@
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
+import {InventoryStatus} from "@/types/utils";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
@@ -51,8 +52,8 @@ export const formatDate = (date: Date | null, options?: FormatDateOptions) => {
   }).format(new Date(date));
 }
 
-export const formatMonthYear = (input: string) => {
-  const date = new Date(input);
+export const formatMonthYear = (input: string | Date) => {
+  const date = typeof input === "string" ? new Date(input) : input;
 
   return date.toLocaleString("en-US", {
     month: "short",
@@ -154,4 +155,88 @@ export const toDateInputValue = (date: Date | string | null | undefined) => {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: "Africa/Dar_es_Salaam",
   }).format(d)
+}
+
+export const getMonthBoundaries = () => {
+  const tz = "Africa/Dar_es_Salaam"
+  const now = new Date()
+
+  // current year/month as seen in Dar es Salaam
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: tz,
+    year: "numeric",
+    month: "numeric",
+  }).formatToParts(now)
+
+  const year = Number(parts.find((p) => p.type === "year")!.value)
+  const month = Number(parts.find((p) => p.type === "month")!.value) // 1-12
+
+  // start of a given year/month (month is 1-based here) as a UTC instant.
+  // Dar es Salaam is UTC+3 with no DST, so subtract 3h from the naive midnight.
+  const startOf = (y: number, m: number) => {
+    const naiveMidnightUTC = Date.UTC(y, m - 1, 1, 0, 0, 0)
+    return new Date(naiveMidnightUTC - 3 * 60 * 60 * 1000)
+  }
+
+  const startOfThisMonth = startOf(year, month)
+  const startOfNextMonth = startOf(month === 12 ? year + 1 : year, month === 12 ? 1 : month + 1)
+  const startOfLastMonth = startOf(month === 1 ? year - 1 : year, month === 1 ? 12 : month - 1)
+
+  return { startOfLastMonth, startOfThisMonth, startOfNextMonth }
+}
+
+export const buildWeekWindow = () => {
+  const tz = "Africa/Dar_es_Salaam"
+  const now = new Date()
+
+  // today's date parts in Dar es Salaam
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit",
+  }).formatToParts(now)
+  const y = Number(parts.find((p) => p.type === "year")!.value)
+  const m = Number(parts.find((p) => p.type === "month")!.value)
+  const d = Number(parts.find((p) => p.type === "day")!.value)
+
+  // midnight Dar es Salaam (UTC+3) for "today", as a UTC instant
+  const todayStartUTC = new Date(Date.UTC(y, m - 1, d) - 3 * 60 * 60 * 1000)
+
+  const out: { key: string; label: string; date: Date }[] = []
+  for (let i = 6; i >= 0; i--) {
+    const date = new Date(todayStartUTC)
+    date.setUTCDate(date.getUTCDate() - i)
+    // key as YYYY-MM-DD in Dar es Salaam
+    const key = new Intl.DateTimeFormat("en-CA", {
+      timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit",
+    }).format(date)
+    const label = new Intl.DateTimeFormat("en-GB", { timeZone: tz, weekday: "short" }).format(date)
+    out.push({ key, label, date })
+  }
+  return out
+}
+
+export const keyFromUrl = (url: string)=> {
+  const endpoint = process.env.CLOUDFLARE_PUBLIC_BUCKET_ENDPOINT!
+  return url.replace(`${endpoint}/`, "")
+}
+
+export const generateSku = (category: string, name: string) => {
+  const clean = (s: string, len: number) =>
+      s.toUpperCase()
+          .replace(/[^A-Z0-9]/g, "")
+          .slice(0, len)
+
+  const cat = clean(category, 4)
+  const nm = clean(name, 4)
+
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+  const rand = Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join("")
+
+  return `${cat}-${nm}-${rand}`
+}
+
+const LOW_STOCK_THRESHOLD = 10
+export const getStockStatus = (units: number, threshold = LOW_STOCK_THRESHOLD): InventoryStatus => {
+  if (units <= 0) return "out-of-stock"
+  if (units <= threshold) return "low-stock"
+  return "in-stock"
 }

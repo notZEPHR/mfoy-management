@@ -19,29 +19,137 @@ import {
     AlertDialogTrigger
 } from "@/components/ui/alert-dialog";
 import {useNetwork} from "@/components/providers/network-provider";
+import {authClient} from "@/lib/auth/auth-client";
+import { toast } from "sonner";
+import {Spinner} from "@/components/ui/spinner";
+import {useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {getNotificationSettingsAction} from "@/lib/actions/notification-settings/queries";
+import {toggleNotificationSetting} from "@/lib/actions/notification-settings/mutations";
+import {NotificationSettings} from "@/types/utils";
 
 
 
 const SettingsWrapper = () => {
     const [tab, setTab] = useState("general");
-    const [settings, setSettings] = useState(NOTIFICATION_SETTINGS);
+    const [deletingOrg, setDeletingOrg] = useState(false);
+    const [open, setOpen] = useState(false);
     const tabs = ["general", "notifications"];
-    const {isOrgSwitching, activeOrganization} = useOrg()
-    const {isPending} = useAuth()
-    const {isOnline} = useNetwork()
     // const tabs = ["general", "billing", "integrations", "notifications"];
+    const {isOrgSwitching, activeOrganization, organizations, setActiveOrganization} = useOrg()
+    const {isPending, session} = useAuth()
+    const {isOnline} = useNetwork()
 
-    const handleToggle = (id: string, value: boolean) => {
-        setSettings(prev =>
-            prev.map(s => s.id === id ? { ...s, isSwitched: value } : s)
-        );
-    };
+    const userId = session?.user.id
+    const orgId = activeOrganization?.id
+
+    const {data: savedSettings, isLoading} = useQuery({
+        queryKey: ["notification-settings", orgId, userId],
+        queryFn: getNotificationSettingsAction,
+        enabled: !!userId && !!orgId,
+        staleTime: Infinity,
+    })
+
+    const settings = NOTIFICATION_SETTINGS.map((s) => ({
+        ...s,
+        enabled: savedSettings?.find((r) => r.key === s.key) ?.enabled ?? true
+    }))
+
+    const queryClient = useQueryClient()
+    const { mutate: toggle } = useMutation({
+        mutationKey: ["toggle-notification-settings", orgId, userId],
+        mutationFn: ({ key, enabled }: { key: NotificationSettings, enabled: boolean }) => toggleNotificationSetting(key, enabled),
+        onMutate: async ({ key, enabled }) => {
+            await queryClient.cancelQueries({ queryKey: ["notification-settings", orgId, userId] })
+            const previous = queryClient.getQueryData(["notification-settings", orgId, userId])
+
+            queryClient.setQueryData(["notification-settings", orgId, userId], (old: any) => {
+                const rows = old ?? []
+                const exists = rows.find((r: any) => r.key === key)
+                return exists
+                    ? rows.map((r: any) => (r.key === key ? { ...r, enabled } : r))
+                    : [...rows, { key, enabled }]
+            })
+
+            return { previous }
+        },
+        onError: (_err, _vars, context) => {
+            queryClient.setQueryData(["notification-settings", orgId, userId], context?.previous)
+            toast.error("Couldn't update setting")
+        },
+        onSettled: () => {
+            queryClient.invalidateQueries({ queryKey: ["notification-settings", orgId, userId] })
+        },
+    })
+
+    const handleToggle = (key: NotificationSettings, value: boolean) => {
+        toggle({ key, enabled: value })
+    }
+
+    const handleDeleteOrg = async (orgId?: string) => {
+        if (!orgId) return toast.error("Organization ID required")
+
+        const remaining = organizations.filter(org => org.id !== orgId)
+
+        if (remaining.length === 0) {
+            return toast.error("You can't delete your only organization. Create another first, or delete your account.")
+        }
+        const [newActiveOrg] = remaining
+
+        if (!newActiveOrg) {
+            return toast.error("No organization available to switch to.")
+        }
+
+        setDeletingOrg(true)
+        const id = toast.loading("Deleting organization...")
+
+        await authClient.organization.delete({
+            organizationId: orgId,
+        }, {
+            onError: (error: any) => {
+                setDeletingOrg(false)
+                toast.dismiss(id)
+                toast.error(error.message)
+            },
+            onSuccess: async () => {
+                setOpen(false)
+                toast.dismiss(id)
+                const activationId = toast.loading("Activating another organization....")
+                let activated = false
+                await setActiveOrganization({
+                    organizationId: newActiveOrg.id
+                }, {
+                    onError: (error: any) => {
+                        toast.dismiss(activationId)
+                        toast.error(error.message)
+                    },
+                    onSuccess: () => {
+                        toast.dismiss(activationId)
+                        activated = true
+                    }
+                })
+                setDeletingOrg(false)
+
+                if (activated) {
+                    toast.success("Organization deleted", {
+                        description: "You've been switched to your other workspace.",
+                        duration: 6000,
+                    })
+                } else {
+                    toast.success("Organization deleted", {
+                        description: "Couldn't switch workspaces automatically — please pick one.",
+                        duration: 6000,
+                    })
+                }
+            }
+        })
+    }
 
     if (isOrgSwitching) {
         return (
             <SettingSkeleton />
         )
     }
+
 
     return (
         <div className="max-w-2xl">
@@ -82,7 +190,10 @@ const SettingsWrapper = () => {
                     <div className="bg-card border border-red-500/15 styled-shape rounded-lg p-6">
                         <h3 className="text-sm font-bold text-foreground mb-1">Danger Zone</h3>
                         <p className="text-xs text-muted-foreground mb-4">Permanently delete this organization and all its data.</p>
-                        <AlertDialog>
+                        <AlertDialog
+                            open={open}
+                            onOpenChange={setOpen}
+                        >
                             <AlertDialogTrigger
                                 render={
                                     <Button disabled={isPending || !isOnline} className="styled-shape rounded-lg w-full py-5 bg-card border border-red-500/30 shadow-lg text-red-500 hover:bg-red-500/8 font-bold text-sm transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none active:scale-95 active:translate-y-0.5 active:shadow-sm">
@@ -97,14 +208,17 @@ const SettingsWrapper = () => {
                                 </AlertDialogHeader>
                                 <AlertDialogFooter>
                                     <AlertDialogCancel
+                                        disabled={deletingOrg}
                                         className="cursor-pointer styled-shape rounded-lg"
                                     >
                                         Cancel
                                     </AlertDialogCancel>
                                     <Button
+                                        disabled={deletingOrg}
+                                        onClick={() => handleDeleteOrg(orgId)}
                                         className="bg-destructive text-white hover:bg-destructive/90 cursor-pointer styled-shape rounded-lg"
                                     >
-                                        Delete
+                                        {deletingOrg ? <Spinner className="w-5 h-5"/> : "Delete Organization"}
                                     </Button>
                                 </AlertDialogFooter>
                             </AlertDialogContent>
@@ -170,16 +284,28 @@ const SettingsWrapper = () => {
 
             {tab === "notifications" && (
                 <div className="bg-card shadow-md styled-shape rounded-lg p-6 divide-y divide-border">
-                    {settings.map((setting) => (
-                        <SwitchSetting
-                            key={setting.id}
-                            id={setting.id}
-                            title={setting.title}
-                            description={setting.description}
-                            isSwitched={setting.isSwitched}
-                            onToggle={handleToggle}
-                        />
-                    ))}
+                    {isLoading ? (
+                        NOTIFICATION_SETTINGS.map((s) => (
+                            <div key={s.key} className="flex items-center justify-between py-3.5 first:pt-0 last:pb-0">
+                                <div className="space-y-2">
+                                    <Skeleton className="h-4 w-32" />
+                                    <Skeleton className="h-3 w-48" />
+                                </div>
+                                <Skeleton className="h-5 w-9 rounded-full" />
+                            </div>
+                        ))
+                    ) : (
+                        settings.map((setting) => (
+                            <SwitchSetting
+                                key={setting.key}
+                                id={setting.key}
+                                title={setting.title}
+                                description={setting.description}
+                                isSwitched={setting.enabled}
+                                onToggle={handleToggle}
+                            />
+                        ))
+                    )}
                 </div>
             )}
         </div>

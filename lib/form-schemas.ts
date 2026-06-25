@@ -16,6 +16,13 @@ export const UpdateUserSchema = z.object({
     name: z.string().min(2, "Name must be at least 2 characters"),
     email: z.email("Invalid email address"),
     phone: z.string().regex(/^0\d{9}$/, "Phone number must start with 0 and contain 10 digits"),
+    image: z.union([
+        z.instanceof(File).refine(
+            (f) => ["image/png", "image/jpeg"].includes(f.type),
+            { message: "Must be a PNG or JPEG image" }
+        ),
+        z.url(),
+    ]).nullable().optional(),
 });
 
 export const SignInSchema = z.object({
@@ -38,13 +45,13 @@ export const PasswordResetSchema = z.object({
 export const AddItemSchema = z.object({
     id: z.string().optional(),
     name: z.string().min(2, "Name must be at least 2 characters"),
-    category: z.enum(["bulk", "finishing", "electrical", "plumbing", "fittings", "tools", "others"]).or(z.literal("")).refine(val => val !== "", {
-        message: "Please select a category",
-    }),
-    units: z.coerce.number().min(1, "Units must be at least 1"),
-    buyingPrice: z.coerce.number().min(1, "Buying price must be greater than 0"),
-    sellingPrice: z.coerce.number().min(1, "Selling price must be greater than 0"),
-    supplier: z.string().min(2, "Supplier must be at least 2 characters"),
+    category: z.enum(["bulk", "finishing", "electrical", "plumbing", "fittings", "tools", "others"]),
+    sku: z.string().min(2, "SKU must be at least 2 characters"),
+    units: z.number().min(1, "Units must be at least 1"),
+    measurement: z.enum(["kg", "pc", "bgs", "m", "lt"]),
+    buyingPrice: z.number().min(1, "Buying price must be greater than 0"),
+    sellingPrice: z.number().min(1, "Selling price must be greater than 0"),
+    supplierId: z.string().min(2, "Supplier must be at least 2 characters"),
 })
 
 export const SupplierSchema = z.object({
@@ -54,9 +61,7 @@ export const SupplierSchema = z.object({
     phone: z.string().optional(),
     email: z.string().optional(),
     region: z.string().min(1, "Region must have at least 2 characters"),
-    country: z.enum(["TZ", "UG", "KE"]).or(z.literal("")).refine(val => val !== "", {
-        message: "Please select a country",
-    }),
+    country: z.enum(["TZ", "UG", "KE"]),
     status: z.enum(["active", "inactive"]).default("active"),
 })
 
@@ -73,22 +78,18 @@ export const ImportSchema = z.object({
 export const SalesSchema = z.object({
     id: z.string().optional(),
     product: z.string().min(2, "Product name must be at least 2 characters"),
-    quantity: z.coerce.number().min(1, "Quantity must be greater than 0"),
-    measurement: z.enum(["kg", "pc", "bgs", "m", "lt"]).or(z.literal("")).refine(val => val !== "", {
-        message: "Please select a measurement type",
-    }),
-    total: z.coerce.string().optional(),
+    quantity: z.number().min(1, "Quantity must be greater than 0"),
+    measurement: z.enum(["kg", "pc", "bgs", "m", "lt"]),
+    total: z.number().optional(),
     date: z.string().min(2, "Date must be at least 2 characters"),
     status: z.enum(["completed", "pending"]).default("completed"),
 })
 
 export const ExpenseSchema = z.object({
     id: z.string().optional(),
-    type: z.enum(["purchase", "expense", "salary"]).or(z.literal("")).refine(val => val !== "", {
-        message: "Please select expense type",
-    }),
+    type: z.enum(["purchase", "expense", "salary"]),
     receiver: z.string().min(2, "Receiver name must be at least 2 characters"),
-    amount: z.coerce.number().min(1, "Amount must be greater than 0"),
+    amount: z.number().min(1, "Amount must be greater than 0"),
     date: z.string().min(2, "Date must be at least 2 characters"),
     description: z.string().optional(),
 })
@@ -97,13 +98,12 @@ export const MemberSchema = z.object({
     id: z.string().optional(),
     organizationId: z.string().optional(),
     name: z.string().min(2, "Name must be at least 2 characters"),
+    gender: z.enum(["male", "female"]),
     isUser: z.boolean(),
     email: z.email("Invalid email address").or(z.literal("")).optional(),
     phone: z.string().regex(/^0\d{9}$/, "Phone number must start with 0 and contain 10 digits"),
-    role: z.enum(["owner", "administrator", "member"]).or(z.literal("")).optional(),
-    status: z.enum(["active", "on-leave"]).or(z.literal("")).refine(val => val !== "", {
-        message: "Please select user status",
-    }),
+    role: z.enum(["owner", "admin", "member"]),
+    status: z.enum(["active", "on-leave"]),
     image: z.union([
         z.instanceof(File)
             .refine(

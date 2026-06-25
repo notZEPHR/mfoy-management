@@ -1,8 +1,16 @@
 import {room} from "@/drizzle/schema/room-schema";
 import {maintenanceLog} from "@/drizzle/schema/maintenance-log-schema";
 import {booking} from "@/drizzle/schema/booking-schema";
+import {payment} from "@/drizzle/schema/payment-schema";
+import {expense} from "@/drizzle/schema/expense-schema";
+import {staff} from "@/drizzle/schema/staff-schema";
+import {supplier} from "@/drizzle/schema/supplier-schema";
+import {inventoryItem} from "@/drizzle/schema/inventory-item-schema";
+import {sale} from "@/drizzle/schema/sale-schema";
 
 export type Status = 'active' | 'on-leave'
+
+export type SupplierStatus = 'active' | 'inactive'
 
 export type SaleStatus = 'completed' | 'pending'
 
@@ -16,7 +24,7 @@ export type Categories = "bulk" | "finishing" | "electrical" | "plumbing" | "too
 
 export type ExpenseType = "purchase" | "expense" | "salary"
 
-export type Roles = "administrator" | "owner" | "member"
+export type Roles = "admin" | "owner" | "member"
 
 export type RoomStatus = "occupied" | "available" | "maintenance"
 
@@ -48,51 +56,19 @@ export type CategoryData = {
     color: string;
 }
 
-export type Inventory = {
-    id: string;
-    name: string;
-    sku: string;
-    category: Categories;
-    buyingPrice: number;
-    sellingPrice: number;
-    units: number;
-    supplier: string;
-    status: InventoryStatus;
+export type Inventory = typeof inventoryItem.$inferSelect & {
+    supplierName: string | null
 }
 
-export type Supplier = {
-    id: string;
-    name: string;
-    contact: string;
-    email: string;
-    phone: string;
-    region: string;
-    country: Countries;
-    totalPurchased: number;
-    status: Status;
-    since: string;
+export type Supplier = typeof supplier.$inferSelect & {
+    totalPurchased?: number | null;
+};
+
+export type Sale = typeof sale.$inferSelect & {
+    productName: string | null;
 }
 
-export type SaleTransaction = {
-    id: string;
-    date: string;
-    product: string;
-    category: Categories;
-    quantity: number;
-    measurement: string;
-    total: number;
-    payment: string;
-    status: SaleStatus;
-}
-
-export type ExpenseTransaction = {
-    id: string;
-    type: ExpenseType;
-    date: string;
-    receiver: string;
-    description: string;
-    amount: number;
-}
+export type Expense = typeof expense.$inferSelect
 
 export type InvoiceStatus = "Paid" | "Unpaid";
 
@@ -124,26 +100,9 @@ export interface Invoice {
     notes?: string;
 }
 
-export type Member = {
-    id: string;
-    organization: string;
-    isUser: boolean;
-    name: string;
-    email?: string;
-    phone: string;
-    role: string;
-    status: string;
-    joined: string;
-    lastActive: string;
-    image?: string;
-}
+export type Staff = typeof staff.$inferSelect
 
-export type NotificationSetting = {
-    id: string;
-    title: string;
-    description: string;
-    isSwitched: boolean;
-}
+export type NotificationSettings = "rooms" | "staff" | "expenses" | "payment" | "bookings" | "low-stock-alert" | "maintenance"
 
 export type Room = typeof room.$inferSelect & {
     currentBooking:{ guestName: string; checkIn: Date | null; checkOut: Date | null } | null;
@@ -155,10 +114,4 @@ export type Booking = typeof booking.$inferSelect & {
     roomNumber: string | null
 }
 
-export type Payment = {
-    id: string;
-    date: string;
-    guest: string;
-    amount: number;
-    method: string;
-}
+export type Payment = typeof payment.$inferSelect

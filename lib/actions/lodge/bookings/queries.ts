@@ -1,6 +1,6 @@
 'use server'
 
-import {getBookingAction} from "@/lib/dal/bookings";
+import {getBookingAction} from "@/lib/dal/lodge/bookings";
 import {apiAuthentication} from "@/lib/server/api-authentication";
 
 export const listBookings = async () => {

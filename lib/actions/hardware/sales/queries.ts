@@ -1,12 +1,13 @@
 'use server'
 
 import {apiAuthentication} from "@/lib/server/api-authentication";
-import {getRoomsAction} from "@/lib/dal/rooms";
+import {getSalesAction} from "@/lib/dal/hardware/sales";
 
-export const listRooms = async () => {
+export const listSales = async () => {
     const {organizationId} = await apiAuthentication()
+
     try {
-        return await getRoomsAction(organizationId)
+        return await getSalesAction(organizationId)
     } catch (error) {
         throw error
     }

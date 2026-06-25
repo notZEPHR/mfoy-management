@@ -16,7 +16,7 @@ import {useOrg} from "@/lib/context/org-context";
 import {ProfileSkeleton} from "@/components/global-skeletons";
 import PasskeyForm from "@/app/(root)/(workspace)/profile/_components/passkey-form";
 import {useAuth} from "@/lib/context/auth-context";
-import {formatTimeAgo, getAvatarFallback} from "@/lib/utils";
+import {formatTimeAgo} from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import {getPasswordLastChanged, getUserPasskeys} from "@/lib/actions/users/queries";
 import { useQuery } from "@tanstack/react-query";
@@ -31,12 +31,14 @@ const ProfileWrapper = () => {
     const name = user?.name ?? ""
     const email = user?.email ?? ""
     const phone = user?.phone ?? ""
+    const image = user?.image ?? null
     const isTwoFactorEnabled = user?.twoFactorEnabled ?? false
 
     const defaultValues = {
         name,
         email,
         phone,
+        image,
     }
 
     const {data: passkeys = [], isLoading: passkeysLoading} = useQuery<Passkey[]>({
@@ -64,26 +66,7 @@ const ProfileWrapper = () => {
     return (
         <div className="max-w-2xl space-y-4">
             <div className="bg-card shadow-md styled-shape rounded-lg p-6">
-                {isPending ? (
-                    <div className="flex items-center gap-4 mb-7">
-                        <Skeleton className="h-20 w-20 styled-shape rounded-lg"/>
-                        <div className="space-y-2">
-                            <Skeleton className="h-4 w-40" />
-                            <Skeleton className="h-4 w-30" />
-                        </div>
-                    </div>
-                ) : (
-                    <div className="flex items-center gap-4 mb-7">
-                        <div className="flex items-center justify-center h-20 w-20 bg-muted styled-shape rounded-lg shadow-md">
-                            <span className="text-center text-3xl font-bold">{getAvatarFallback(name)}</span>
-                        </div>
-                        <div>
-                            <p className="font-bold text-foreground text-base">{name}</p>
-                            <p className="text-sm text-muted-foreground mb-1.5">{email}</p>
-                        </div>
-                    </div>
-                )}
-                <UserUpdateForm defaultValues={defaultValues}/>
+                <UserUpdateForm defaultValues={defaultValues} isLoading={isPending}/>
             </div>
             <div className="bg-card shadow-md styled-shape rounded-lg p-6">
                 <h3 className="text-sm font-bold text-foreground mb-5">Security</h3>

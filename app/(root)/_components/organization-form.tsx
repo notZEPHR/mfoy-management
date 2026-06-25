@@ -33,10 +33,13 @@ const OrganizationForm = ({ onSave }: OrganizationFormProps) => {
 
 
     const onSubmit = async (values: OrganizationValues) => {
+        const slugId = toast.loading("Checking if organization name is available...")
         const baseSlug = values.name.toLowerCase().replace(/\s+/g, "-")
         const { data } = await checkSlug({ slug: baseSlug })
 
         if (data !== null) {
+            toast.dismiss(slugId)
+            const id = toast.loading("Creating organization...")
             // eslint-disable-next-line react-hooks/purity
             const slug = data?.status ? baseSlug : `${baseSlug}-${Math.random().toString(36).slice(2, 6)}`
             await organizationCreate({
@@ -46,9 +49,11 @@ const OrganizationForm = ({ onSave }: OrganizationFormProps) => {
                 keepCurrentActiveOrganization: true,
             }, {
                 onError: (error) => {
+                    toast.dismiss(id)
                     toast.error(error.error.message || "Failed to create organization")
                 },
                 onSuccess: () => {
+                    toast.dismiss(id)
                     toast.success("Organization created successfully!")
                     onSave?.()
                 }

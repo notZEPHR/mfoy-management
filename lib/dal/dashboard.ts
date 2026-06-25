@@ -1,0 +1,184 @@
+import {db} from "@/drizzle";
+import { payment } from "@/drizzle/schema/payment-schema";
+import {expense} from "@/drizzle/schema/expense-schema";
+import {and, eq, gte, ne, sql, desc } from "drizzle-orm";
+import {booking} from "@/drizzle/schema/booking-schema";
+import {room} from "@/drizzle/schema/room-schema";
+import {buildWeekWindow} from "@/lib/utils";
+import {recentActivity} from "@/drizzle/schema/recent-activity-schema";
+import {user} from "@/drizzle/schema/auth-schema";
+
+const pctChange = (current: number, previous: number) =>
+    previous === 0 ? 0 : ((current - previous) / previous) * 100
+
+export const dashboardStats = async (
+    orgType: "lodge" | "hardware",
+    organizationId: string,
+    startOfLastMonth: Date,
+    startOfThisMonth: Date,
+    startOfNextMonth: Date,
+) => {
+    const lastMonth = startOfLastMonth.toISOString()
+    const thisMonth = startOfThisMonth.toISOString()
+    const nextMonth = startOfNextMonth.toISOString()
+
+    const sumByMonth = (table: typeof payment | typeof expense, dateCol: any, amountCol: any) =>
+        db
+            .select({
+                thisMonth: sql<number>`COALESCE(SUM(CASE WHEN ${dateCol} >= ${thisMonth} AND ${dateCol} < ${nextMonth} THEN ${amountCol} ELSE 0 END), 0)::float8`,
+                lastMonth: sql<number>`COALESCE(SUM(CASE WHEN ${dateCol} >= ${lastMonth} AND ${dateCol} < ${thisMonth} THEN ${amountCol} ELSE 0 END), 0)::float8`,
+            })
+            .from(table)
+            .where(eq(table.organizationId, organizationId))
+
+    const [moneyResults, bookingResult] = await Promise.all([
+        Promise.all([
+            sumByMonth(payment, payment.date, payment.amount),
+            sumByMonth(expense, expense.date, expense.amount),
+        ]),
+        orgType === "lodge"
+            ? db
+                .select({
+                    thisMonth: sql<number>`COUNT(CASE WHEN ${booking.createdAt} >= ${thisMonth} AND ${booking.createdAt} < ${nextMonth} THEN 1 END)::int`,
+                    lastMonth: sql<number>`COUNT(CASE WHEN ${booking.createdAt} >= ${lastMonth} AND ${booking.createdAt} < ${thisMonth} THEN 1 END)::int`,
+                    total: sql<number>`COUNT(*)::int`,
+                })
+                .from(booking)
+                .where(eq(booking.organizationId, organizationId))
+            : Promise.resolve(null),
+    ])
+
+    const [[rev], [exp]] = moneyResults
+    const bk = bookingResult?.[0] ?? null
+
+    const revThis = Number(rev?.thisMonth)
+    const revLast = Number(rev?.lastMonth)
+    const expThis = Number(exp?.thisMonth)
+    const expLast = Number(exp?.lastMonth)
+    const netThis = revThis - expThis
+    const netLast = revLast - expLast
+
+    return {
+        revenue: { value: revThis, change: pctChange(revThis, revLast) },
+        expenses: { value: expThis, change: pctChange(expThis, expLast) },
+        netProfit: { value: netThis, change: pctChange(netThis, netLast) },
+        bookings: bk
+            ? { value: bk.total, change: pctChange(bk.thisMonth, bk.lastMonth) }
+            : null,
+    }
+}
+
+export const profitStats = async (organizationId: string, startDate: Date, months = 12) => {
+
+    const monthKey = (col: any) => sql<string>`to_char(date_trunc('month', ${col}), 'YYYY-MM')`
+
+    const revenueRows = await db
+        .select({
+            key: monthKey(payment.date),
+            total: sql<number>`COALESCE(SUM(${payment.amount}), 0)::float8`,
+        })
+        .from(payment)
+        .where(and(eq(payment.organizationId, organizationId), gte(payment.date, startDate)))
+        .groupBy(monthKey(payment.date))
+
+    const expenseRows = await db
+        .select({
+            key: monthKey(expense.date),
+            total: sql<number>`COALESCE(SUM(${expense.amount}), 0)::float8`,
+        })
+        .from(expense)
+        .where(and(eq(expense.organizationId, organizationId), gte(expense.date, startDate)))
+        .groupBy(monthKey(expense.date))
+
+    const revMap = new Map(revenueRows.map((r) => [r.key, Number(r.total)]))
+    const expMap = new Map(expenseRows.map((e) => [e.key, Number(e.total)]))
+
+    // build a continuous spine of `months` starting at startDate
+    const result = []
+    for (let i = 0; i < months; i++) {
+        const d = new Date(startDate.getFullYear(), startDate.getMonth() + i, 1)
+        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`
+        const label = d.toLocaleString("en-GB", { month: "short" }) // "Jan"
+        result.push({
+            id: String(i + 1),
+            month: label,
+            revenue: revMap.get(key) ?? 0,
+            expenses: expMap.get(key) ?? 0,
+        })
+    }
+    return result
+}
+
+export const weeklyOccupancy = async (organizationId: string) => {
+    const [ results ] = await db
+        .select({ totalRooms: sql<number>`COUNT(*)::int` })
+        .from(room)
+        .where(eq(room.organizationId, organizationId))
+
+    if (!results) throw new Error("Failed to query total rooms")
+    const totalRooms = results.totalRooms
+
+    const days = buildWeekWindow()
+    const first = days[0]
+    const last = days[6]
+    if (!first || !last) throw new Error("Failed to build week window")
+
+    const windowStart = first.date
+    const windowEnd = new Date(last.date)
+    windowEnd.setUTCDate(windowEnd.getUTCDate() + 1)
+
+    if (!totalRooms) {
+        return days.map((d) => ({ day: d.label, rate: 0 }))
+    }
+
+    const rows = await db
+        .select({
+            day: sql<string>`to_char(gs.day, 'YYYY-MM-DD')`,
+            occupied: sql<number>`COUNT(DISTINCT ${booking.roomId})::int`,
+        })
+        .from(
+            sql`generate_series(
+                ${windowStart.toISOString()}::timestamptz,
+                ${last.date.toISOString()}::timestamptz,
+                '1 day'::interval
+            ) AS gs(day)`
+        )
+        .leftJoin(
+            booking,
+            and(
+                eq(booking.organizationId, organizationId),
+                ne(booking.status, "cancelled"),
+                sql`${booking.checkIn} <= gs.day`,
+                sql`${booking.checkOut} > gs.day`,
+            ),
+        )
+        .groupBy(sql`gs.day`)
+        .orderBy(sql`gs.day`)
+
+    const occMap = new Map(rows.map((r) => [r.day, Number(r.occupied)]))
+
+    return days.map((d) => {
+        const occ = occMap.get(d.key) ?? 0
+        return { day: d.label, rate: Math.round((occ / totalRooms) * 100) }
+    })
+}
+
+export const recentActivities = async (userId: string, organizationId: string, limit = 5) => {
+    return db
+        .select({
+            id: recentActivity.id,
+            type: recentActivity.type,
+            title: recentActivity.title,
+            createdAt: recentActivity.createdAt,
+        })
+        .from(recentActivity)
+        .innerJoin(user, eq(user.id, recentActivity.userId))
+        .where(
+            and(
+                eq(recentActivity.organizationId, organizationId),
+                eq(recentActivity.userId, userId)
+            )
+        )
+        .orderBy(desc(recentActivity.createdAt))
+        .limit(limit)
+}

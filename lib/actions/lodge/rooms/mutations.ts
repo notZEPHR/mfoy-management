@@ -1,7 +1,13 @@
 'use server'
 
 import {apiAuthentication} from "@/lib/server/api-authentication";
-import {createRoomAction, maintenanceAction, resolveMaintenanceAction, updateRoomAction} from "@/lib/dal/rooms";
+import {
+    createRoomAction,
+    deleteRoomAction,
+    maintenanceAction,
+    resolveMaintenanceAction,
+    updateRoomAction
+} from "@/lib/dal/lodge/rooms";
 import {room} from "@/drizzle/schema/room-schema";
 import {maintenanceLog} from "@/drizzle/schema/maintenance-log-schema";
 
@@ -61,6 +67,18 @@ export const resolveMaintenance = async (roomId: string, maintenanceLogId?: stri
         await resolveMaintenanceAction(roomId, organizationId, maintenanceLogId, userId, userName)
     } catch (error) {
         console.error("Error resolving maintenance:", error)
+        throw error
+    }
+}
+
+export const deleteRoom = async (roomId: string) => {
+    const {organizationId, userId, session} = await apiAuthentication()
+    const userName = session.user.name
+    try {
+        await deleteRoomAction(roomId, organizationId, userId, userName)
+        return {message: "Room deleted successfully"}
+    } catch (error) {
+        console.error("Error deleting room:", error)
         throw error
     }
 }

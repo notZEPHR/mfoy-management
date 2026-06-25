@@ -1,7 +1,7 @@
 import {createAuthClient} from "better-auth/react"
 import {passkeyClient} from "@better-auth/passkey/client"
 import {auth} from "@/lib/auth/auth";
-import {inferAdditionalFields, inferOrgAdditionalFields, organizationClient, twoFactorClient} from "better-auth/client/plugins";
+import {adminClient, inferAdditionalFields, inferOrgAdditionalFields, organizationClient, twoFactorClient} from "better-auth/client/plugins";
 
 
 export const authClient = createAuthClient({
@@ -10,9 +10,9 @@ export const authClient = createAuthClient({
         organizationClient({
             schema: inferOrgAdditionalFields<typeof auth>()
         }),
-        // adminClient(),
+        adminClient(),
         // emailOTPClient(),
-        // adminClient(),
+        adminClient(),
         twoFactorClient({
             onTwoFactorRedirect: () => {
                 window.location.href = "/two-factor";
