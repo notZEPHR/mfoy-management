@@ -1,10 +1,11 @@
 import {db} from "@/drizzle";
 import {inventoryItem} from "@/drizzle/schema/inventory-item-schema";
-import { eq, isNull, and } from "drizzle-orm";
+import { eq, isNull, and, sql } from "drizzle-orm";
 import {recentActivity} from "@/drizzle/schema/recent-activity-schema";
 import {createNotification} from "@/lib/dal/user-notifications";
 import {Inventory} from "@/types/utils";
 import {supplier} from "@/drizzle/schema/supplier-schema";
+import {expense} from "@/drizzle/schema/expense-schema";
 
 type QueryInventory = Inventory;
 type MutateInventory = typeof inventoryItem.$inferInsert
@@ -12,9 +13,38 @@ type NewActivity = typeof recentActivity.$inferInsert;
 
 export const addInventoryAction = async (data: Omit<MutateInventory, "id" | "organizationId" | "createdBy">, organizationId: string, userId: string, userName: string) => {
     await db.transaction(async (tx) => {
+        const [skuCheck] = await tx
+            .select({ sku: inventoryItem.sku })
+            .from(inventoryItem)
+            .where(
+                and(
+                    eq(inventoryItem.organizationId, organizationId),
+                    eq(inventoryItem.sku, data.sku),
+                    isNull(inventoryItem.deletedAt),
+                )
+            )
+
+        if (skuCheck) throw new Error("SKU already exists in inventory")
         await tx
             .insert(inventoryItem)
             .values({...data, organizationId, createdBy: userId})
+
+        const units = data.units ?? 0
+        const hasPurchase = !!data.supplierId && units > 0
+
+        if (hasPurchase) {
+            await tx
+                .insert(expense)
+                .values({
+                    organizationId,
+                    type: "purchase",
+                    date: new Date(),
+                    supplierId: data.supplierId,
+                    amount: data.buyingPrice * units,
+                    description: "Purchase of goods",
+                    createdBy: userId,
+                })
+        }
 
         const newActivity: NewActivity = {
             organizationId,
@@ -90,6 +120,59 @@ export const updateInventoryAction = async (inventoryId: string, organizationId:
         await createNotification(tx, organizationId, {
             type: "inventory",
             message: `${data.name} was updated by ${userName}`,
+            href: "/inventory",
+        }, userId)
+    })
+}
+
+export const restockInventoryAction = async (data: { inventoryItemId: string; quantity: number; date: string }, organizationId: string, userId: string, userName: string) => {
+    await db.transaction(async (tx) => {
+        if (!data.inventoryItemId) throw new Error("Inventory item is required")
+        if (!data.quantity || data.quantity <= 0) throw new Error("Quantity must be greater than zero")
+
+        const [item] = await tx
+            .update(inventoryItem)
+            .set({ units: sql`${inventoryItem.units} + ${data.quantity}` })
+            .where(
+                and(
+                    eq(inventoryItem.id, data.inventoryItemId),
+                    eq(inventoryItem.organizationId, organizationId),
+                    isNull(inventoryItem.deletedAt),
+                )
+            )
+            .returning({
+                name: inventoryItem.name,
+                buyingPrice: inventoryItem.buyingPrice,
+                supplierId: inventoryItem.supplierId,
+            })
+
+        if (!item) throw new Error("Product not found")
+
+        const amount = item.buyingPrice * data.quantity
+
+        await tx.insert(expense).values({
+            organizationId,
+            type: "purchase",
+            date: new Date(data.date),
+            receiver: null,
+            supplierId: item.supplierId,
+            amount,
+            description: `Restock of ${item.name} (${data.quantity} units)`,
+            createdBy: userId,
+        })
+
+        const newActivity: NewActivity = {
+            organizationId,
+            userId,
+            userName,
+            type: "inventoryRestocked",
+            title: `Restocked ${item.name} (+${data.quantity})`,
+        }
+        await tx.insert(recentActivity).values(newActivity)
+
+        await createNotification(tx, organizationId, {
+            type: "inventory",
+            message: `${item.name} restocked by ${userName}`,
             href: "/inventory",
         }, userId)
     })

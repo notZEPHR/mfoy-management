@@ -8,6 +8,7 @@ import {AuthProvider} from "@/lib/context/auth-context";
 import {NetworkProvider} from "@/components/providers/network-provider";
 import {OfflineBanner} from "@/components/network/offiline-banner";
 import TanstackProvider from "@/components/providers/tanstack-provider";
+import RealtimeProvider from "@/components/providers/realtime-provider";
 
 const inter = Inter({
   subsets:['latin'],
@@ -42,18 +43,20 @@ export default function RootLayout(props: LayoutProps<"/">) {
             <body className={`${geistSans.variable} ${geistMono.variable} ${bebasNeue.variable} antialiased`}>
                 <NetworkProvider>
                     <TanstackProvider>
-                        <AuthProvider>
-                            <ThemeProvider
-                                attribute="class"
-                                defaultTheme="system"
-                                enableSystem
-                                disableTransitionOnChange
-                            >
-                                <OfflineBanner/>
-                                {props.children}
-                                <Toaster position="top-right" duration={3000} richColors/>
-                            </ThemeProvider>
-                        </AuthProvider>
+                            <AuthProvider>
+                                <RealtimeProvider>
+                                    <ThemeProvider
+                                        attribute="class"
+                                        defaultTheme="system"
+                                        enableSystem
+                                        disableTransitionOnChange
+                                    >
+                                        <OfflineBanner/>
+                                        {props.children}
+                                        <Toaster position="top-right" duration={3000} richColors/>
+                                    </ThemeProvider>
+                                </RealtimeProvider>
+                            </AuthProvider>
                     </TanstackProvider>
                 </NetworkProvider>
             </body>

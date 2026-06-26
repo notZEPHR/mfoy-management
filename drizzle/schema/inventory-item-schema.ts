@@ -33,7 +33,7 @@ export const inventoryItem = pgTable(
             .notNull(),
     },
     (table) => [
-        uniqueIndex("inventoryItem_org_sku_uidx").on(table.organizationId, table.sku),
+        uniqueIndex("inventoryItem_org_sku_uidx").on(table.organizationId, table.sku).where(sql`${table.deletedAt} IS NULL`),
         index("inventoryItem_organizationId_idx").on(table.organizationId),
         index("inventoryItem_category_idx").on(table.category),
         index("inventoryItem_supplierId_idx").on(table.supplierId),

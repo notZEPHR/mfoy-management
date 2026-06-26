@@ -14,7 +14,7 @@ export const expense = pgTable(
             .references(() => organization.id, { onDelete: "cascade" }),
         type: expenseType("type").notNull(),
         date: timestamp("date").notNull(),
-        receiver: text("receiver").notNull(),
+        receiver: text("receiver"),
         supplierId: uuid("supplier_id").references(() => supplier.id, {
             onDelete: "set null",
         }),

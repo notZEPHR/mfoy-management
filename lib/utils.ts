@@ -234,7 +234,7 @@ export const generateSku = (category: string, name: string) => {
   return `${cat}-${nm}-${rand}`
 }
 
-const LOW_STOCK_THRESHOLD = 10
+export const LOW_STOCK_THRESHOLD = 10
 export const getStockStatus = (units: number, threshold = LOW_STOCK_THRESHOLD): InventoryStatus => {
   if (units <= 0) return "out-of-stock"
   if (units <= threshold) return "low-stock"

@@ -1,12 +1,31 @@
 'use client'
 
 import SectionHeader from "@/components/section-header";
-import {SALES_CATEGORY_DATA} from "@/constants/utils";
 import { PieChart } from "lucide-react";
+import {useOrg} from "@/lib/context/org-context";
+import { useQuery } from "@tanstack/react-query";
+import {salesByCategory} from "@/lib/actions/dashboard/queries";
 
 const SalesCategories = () => {
-    const isLoading = false;
-    const hasData = SALES_CATEGORY_DATA.length > 0 && SALES_CATEGORY_DATA.some((item) => item.value > 0);
+    const {activeOrganization, isOrgLoading} = useOrg()
+
+    const monthKey = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Africa/Dar_es_Salaam",
+        year: "numeric",
+        month: "2-digit",
+    }).format(new Date())
+
+    const orgId = activeOrganization?.id
+    const {data: categoryData = [], isLoading: loadingCategoryData} = useQuery({
+        queryKey: ["sales-by-category", orgId, monthKey],
+        queryFn: salesByCategory,
+        enabled: !!orgId,
+        staleTime: 30 * 60 * 1000,
+    })
+
+    const isLoading = isOrgLoading || loadingCategoryData;
+
+    const hasData = categoryData.length > 0 && categoryData.some((item) => item.value > 0);
     return (
         <>
             <SectionHeader title="Sales by Category" subtitle="This month" />
@@ -25,7 +44,7 @@ const SalesCategories = () => {
                     </div>
                 ) : hasData ? (
                     <div className="space-y-4 mt-1">
-                        {SALES_CATEGORY_DATA.map((item) => (
+                        {categoryData.map((item) => (
                             <div key={item.id}>
                                 <div className="flex items-center justify-between text-xs mb-1.5">
                                     <span className="text-foreground font-medium">{item.name}</span>

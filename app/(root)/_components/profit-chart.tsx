@@ -8,6 +8,7 @@ import { useQuery } from "@tanstack/react-query";
 import { TrendingUp } from "lucide-react";
 import {LineChartSkeleton} from "@/components/global-skeletons";
 import {useOrg} from "@/lib/context/org-context";
+import {OrgType} from "@/types/utils";
 
 const ProfitChart = ({ orgType, orgId }: { orgType: string, orgId?: string }) => {
     const {isOrgLoading} = useOrg()
@@ -15,8 +16,8 @@ const ProfitChart = ({ orgType, orgId }: { orgType: string, orgId?: string }) =>
     const isHardware = orgType === "hardware";
 
     const {data: chartData = [], isLoading: loadingChartData} = useQuery({
-        queryKey: ["revenue-expense-chart", orgId],
-        queryFn: getRevenueExpenseChart,
+        queryKey: ["revenue-expense-chart", orgId, orgType],
+        queryFn: () => getRevenueExpenseChart(orgType as OrgType),
         enabled: !!orgId,
         staleTime: 30 * 60 * 1000,
     })

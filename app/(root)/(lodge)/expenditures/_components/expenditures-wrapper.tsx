@@ -61,25 +61,35 @@ const ExpendituresWrapper = () => {
         staleTime: Infinity,
     })
 
+    console.log({expenditures})
+
     const isLoading = isOrgLoading || loadingExpenditures;
 
     const queryClient = useQueryClient()
     const {mutate: deleteExpenseMutation, isPending: deletingExpense} = useMutation({
         mutationKey: ["delete-expense"],
         mutationFn: (expenseId?: string) => deleteExpense(expenseId),
-        onSuccess: () => {
+        onMutate: () => {
+            const toastId = toast.loading("Deleting expense...")
+            return {toastId}
+        },
+        onSuccess: (_data, _values, context) => {
+            toast.dismiss(context?.toastId)
             setDeleteExpenseId(undefined)
             toast.success("Expense deleted successfully.")
-            queryClient.invalidateQueries({queryKey: ["expenditures", orgId]})
+            queryClient.invalidateQueries({queryKey: ["expenses", orgId]})
         },
-        onError: (error: any) => {
+        onError: (error, _values, context) => {
+            toast.dismiss(context?.toastId)
             toast.error(error.message || "Error deleting expense.")
         },
     })
 
     const filtered = expenditures.filter(item => {
         const matchSearch =
-            item.receiver.toLowerCase().includes(search.toLowerCase()) ||
+            item.receiver?.toLowerCase().includes(search.toLowerCase()) ||
+            item.supplierName?.toLowerCase().includes(search.toLowerCase()) ||
+            item.employeeName?.toLowerCase().includes(search.toLowerCase()) ||
             item.type.toLowerCase().includes(search.toLowerCase())
         const matchMonth = months.length === 0 || months.includes(getMonthName(new Date(item.date).getMonth()))
         return matchSearch && matchMonth;
@@ -135,7 +145,7 @@ const ExpendituresWrapper = () => {
                         rows={expenditures.map(s => [
                             s.date,
                             s.type,
-                            s.receiver,
+                            s.receiver ? s.receiver : s.supplierName ? s.supplierName : s.employeeName ?? "",
                             s.amount,
                             s.description ?? "No description provided.",
                         ])}
@@ -212,7 +222,7 @@ const ExpendituresWrapper = () => {
                         <tr key={expense.id} className="hover:bg-muted/20 transition-colors group">
                             <td className="px-4 py-3.5 text-xs text-muted-foreground whitespace-nowrap">{formatDate(expense.date)}</td>
                             <td className="px-4 py-3.5 text-xs text-muted-foreground whitespace-nowrap">{expense.type}</td>
-                            <td className="px-4 py-3.5 text-sm font-semibold text-foreground">{expense.receiver}</td>
+                            <td className="px-4 py-3.5 text-sm font-semibold text-foreground">{expense.receiver ?? expense.supplierName ?? expense.employeeName}</td>
                             <td className="px-4 py-3.5 text-sm font-bold text-foreground">{formatCurrency(expense.amount)}</td>
                             <td className="px-4 py-3.5">
                                 <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -295,7 +305,7 @@ const ExpendituresWrapper = () => {
                                                 </AlertDialogDescription>
                                             </AlertDialogHeader>
                                             <AlertDialogFooter>
-                                                <AlertDialogCancel className="cursor-pointer">Cancel</AlertDialogCancel>
+                                                <AlertDialogCancel disabled={deletingExpense} className="cursor-pointer">Cancel</AlertDialogCancel>
                                                 <Button
                                                     disabled={deletingExpense}
                                                     onClick={() => deleteExpenseMutation(expense.id)}
@@ -312,7 +322,7 @@ const ExpendituresWrapper = () => {
                     ))
                 )}
             </DataTable>
-            {filtered.length === 0 && (
+            {(filtered.length === 0 && !isLoading) && (
                 <div className="text-center py-20">
                     <div className="w-14 h-14 bg-muted rounded-2xl flex items-center justify-center mx-auto mb-4">
                         <Receipt size={22} className="text-muted-foreground" />

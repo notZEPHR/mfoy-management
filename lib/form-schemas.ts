@@ -88,10 +88,17 @@ export const SalesSchema = z.object({
 export const ExpenseSchema = z.object({
     id: z.string().optional(),
     type: z.enum(["purchase", "expense", "salary"]),
-    receiver: z.string().min(2, "Receiver name must be at least 2 characters"),
+    receiver: z.string().optional().nullable(),
+    employeeId: z.string().optional().nullable(),
     amount: z.number().min(1, "Amount must be greater than 0"),
     date: z.string().min(2, "Date must be at least 2 characters"),
     description: z.string().optional(),
+})
+
+export const RestockSchema = z.object({
+    inventoryItemId: z.string().min(2, "Inventory Id must be at least 2 characters"),
+    quantity: z.number().min(1, "Amount must be greater than 0"),
+    date: z.string().min(2, "Date must be at least 2 characters"),
 })
 
 export const MemberSchema = z.object({

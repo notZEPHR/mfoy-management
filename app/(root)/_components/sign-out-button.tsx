@@ -4,14 +4,23 @@ import {Button} from "@/components/ui/button";
 import {useAuth} from "@/lib/context/auth-context";
 import { LogOut  } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 
 const SignOutButton = () => {
     const {signOut} = useAuth()
     const {refresh} = useRouter()
 
     const handleSignOut = async () => {
-        await signOut()
-        refresh()
+        const toastId = toast.loading("Signing out...")
+        try {
+            await signOut()
+            toast.dismiss(toastId)
+            toast.success("Signed out")
+            refresh()
+        } catch (error: any) {
+            toast.dismiss(toastId)
+            toast.error(error.message || "Failed to sign out. Try again.");
+        }
     }
     return (
         <Button

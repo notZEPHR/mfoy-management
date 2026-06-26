@@ -6,6 +6,7 @@ import {
     Boxes,
     Calendar,
     CreditCard, DollarSign,
+    PackagePlus,
     Receipt,
     ShoppingCart,
     Truck,
@@ -13,10 +14,8 @@ import {
     X
 } from "lucide-react";
 import {
-    CategoryData,
     RevenueExpenseData,
-    Notification,
-    SaleTransaction,
+    Notification, Categories,
 } from "@/types/utils";
 import React from "react";
 import {notificationType, organization} from "@/drizzle/schema"
@@ -121,13 +120,16 @@ export const REVENUE_DATA: RevenueExpenseData[] = [
     { id: "12", month: "Dec", revenue: 98500, expenses: 55300 },
 ];
 
-export const SALES_CATEGORY_DATA: CategoryData[] = [
-    { id:"1", name: "Bulk Materials", value: 38, color: "#C4A84C" },
-    { id:"2", name: "Finishing Materials", value: 22, color: "#5C7A58" },
-    { id:"3", name: "Electrical Materials", value: 18, color: "#C4A882" },
-    { id:"4", name: "Plumbing Materials", value: 12, color: "#8B6B3D" },
-    { id:"5", name: "Tools", value: 10, color: "#7A9476" },
-];
+export const SALES_CATEGORY_DATA: Record<Categories, { name: string; color: string }> = {
+    bulk: { name: "Bulk Materials", color: "#C4A84C" },
+    finishing: { name: "Finishing Materials", color: "#5C7A58" },
+    electrical: { name: "Electrical Materials", color: "#C4A882" },
+    plumbing: { name: "Plumbing Materials", color: "#8B6B3D" },
+    fittings: { name: "Fittings", color: "#A0703A" },
+    tools: { name: "Tools", color: "#7A9476" },
+    others: { name: "Others", color: "#9CA3AF" }
+}
+
 
 export const INVOICES = [
     { id: "1", ref: "INV-2026-0542", date: "Jun 1, 2026", client: "Mountain View Construction", amount: 2840.50, due: "Jun 15, 2026", items: 8 },
@@ -159,6 +161,7 @@ export const activityIcons: Record<string, React.ElementType> = {
     inventoryCreated: Boxes,
     inventoryUpdated: Boxes,
     inventoryDeleted: Boxes,
+    inventoryRestocked: PackagePlus,
     saleCreated: ShoppingCart,
     saleUpdated: ShoppingCart,
     saleDeleted: ShoppingCart,
@@ -189,6 +192,7 @@ export const activityColors: Record<string, string> = {
     inventoryCreated: "bg-emerald-500/10 text-emerald-500",
     inventoryUpdated: "bg-[#214079]/15 text-[#214079]",
     inventoryDeleted: "bg-red-500/10 text-red-500",
+    inventoryRestocked: "bg-emerald-500/10 text-emerald-500",
     saleCreated: "bg-emerald-500/10 text-emerald-500",
     saleUpdated: "bg-[#214079]/15 text-[#214079]",
     saleDeleted: "bg-red-500/10 text-red-500",
@@ -218,39 +222,6 @@ export const getStats = (orgType: string) => {
     }
     return []
 }
-
-export const SALES_TRANSACTIONS: SaleTransaction[] = [
-    { id: "1", date: "2026-06-01", product: "Milwaukee M18 FUEL Drill Driver", category: "bulk", quantity: 100, measurement: "bgs", total: 2200000, payment: "card", status: "completed" },
-    { id: "2", date: "2026-06-01", product: '"3/4" Copper Pipe 10ft', category: "plumbing", quantity: 10, measurement: "m", total: 84799, payment: "cash", status: "completed" },
-    { id: "3", date: "2026-05-31", product: "DeWalt 7-1/4\" Circular Saw", category: "bulk", quantity: 12, measurement: "bgs", total: 45675, payment: "invoice", status: "pending" },
-    { id: "4", date: "2026-05-31", product: "Portland Cement 94lb Bag", category: "bulk", quantity: 5, measurement: "bgs", total: 162500, payment: "card", status: "completed" },
-    { id: "5", date: "2026-05-31", product: "Hilti HX 6mm Anchors (100pk)", category: "bulk", quantity: 2, measurement: "pc", total: 508998, payment: "cash", status: "completed" },
-    { id: "6", date: "2026-05-30", product: "Schlage B60N Deadbolt Lock", category: "others", quantity: 18, measurement: "kg", total: 15645, payment: "invoice", status: "completed" },
-    { id: "7", date: "2026-05-30", product: "Bosch 1/2\" Impact Driver Kit", category: "others", quantity: 6, measurement: "m", total: 92450, payment: "card", status: "pending" },
-    { id: "8", date: "2026-05-30", product: "PVC Schedule 40 Elbow 1.5\"", category: "others", quantity: 9, measurement: "m", total: 28575, payment: "invoice", status: "completed" },
-    { id: "9", date: "2026-05-30", product: "Stanley FatMax Tape 25ft", category: "others", quantity: 9, measurement: "m", total: 28575, payment: "invoice", status: "completed" },
-    { id: "10", date: "2026-05-30", product: "Quikrete 80lb Concrete Mix", category: "others", quantity: 9, measurement: "m", total: 28575, payment: "invoice", status: "completed" },
-    { id: "11", date: "2026-05-30", product: "Fluke 117 Electrician's Multimeter", category: "others", quantity: 9, measurement: "m", total: 28575, payment: "invoice", status: "completed" },
-    { id: "12", date: "2026-05-30", product: "Romex 12/2 NM-B Wire 250ft", category: "others", quantity: 9, measurement: "m", total: 28575, payment: "invoice", status: "completed" },
-    { id: "13", date: "2026-05-30", product: "Honeywell T6 Pro Thermostat", category: "others", quantity: 9, measurement: "m", total: 28575, payment: "invoice", status: "completed" },
-    { id: "14", date: "2026-05-30", product: "Concrete Anchor Sleeve 1/2\"", category: "others", quantity: 9, measurement: "m", total: 28575, payment: "invoice", status: "completed" },
-    { id: "15", date: "2026-05-30", product: "Panduit Cable Tie 11\" (100pk)", category: "others", quantity: 9, measurement: "m", total: 28575, payment: "invoice", status: "completed" },
-    { id: "16", date: "2026-05-30", product: "Kwikset 980 Single Cylinder Deadbolt", category: "others", quantity: 9, measurement: "m", total: 28575, payment: "invoice", status: "completed" },
-    { id: "17", date: "2026-05-30", product: "Ridgid 18V Oscillating Multi-Tool", category: "others", quantity: 9, measurement: "m", total: 28575, payment: "invoice", status: "completed" },
-    { id: "18", date: "2026-05-30", product: "CPVC Coupling 3/4\" (10pk)", category: "others", quantity: 9, measurement: "m", total: 28575, payment: "invoice", status: "completed" },
-    { id: "19", date: "2026-05-30", product: "Klein Tools 9-in-1 Screwdriver", category: "others", quantity: 9, measurement: "m", total: 28575, payment: "invoice", status: "completed" },
-    { id: "20", date: "2026-05-30", product: "Sakrete 60lb Sand Mix", category: "others", quantity: 9, measurement: "m", total: 28575, payment: "invoice", status: "completed" },
-];
-
-export const HARDWARE_EXPENSES_TRANSACTION = [
-    { id: "1", type: "purchase", date: "May 28, 2026", receiver: "Milwaukee Tool Co.", description: "5", amount: 6840.00 },
-    { id: "2", type: "expense", date: "May 27, 2026", receiver: "Western Pipe Supply", description: "4", amount: 3250.50 },
-    { id: "3", type: "salary", date: "May 25, 2026", receiver: "Sarah Mitchell", description: "", amount: 4920.00 },
-    { id: "4", type: "purchase", date: "May 24, 2026", receiver: "Hilti Corporation", description: "2", amount: 8450.75 },
-    { id: "5", type: "expense", date: "May 22, 2026", receiver: "Bosch Power Tools", description: "2", amount: 5680.00 },
-    { id: "6", type: "expense", date: "May 20, 2026", receiver: "National Cement Corp", description: "0", amount: 2840.00 },
-    { id: "7", type: "salary", date: "May 18, 2026", receiver: "Marcus Webb", description: "", amount: 1645.00 },
-];
 
 export const CATEGORIES = [
     { label: "Bulk Materials", value: "bulk" },

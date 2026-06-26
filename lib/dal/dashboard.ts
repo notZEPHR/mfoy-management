@@ -1,12 +1,14 @@
 import {db} from "@/drizzle";
 import { payment } from "@/drizzle/schema/payment-schema";
 import {expense} from "@/drizzle/schema/expense-schema";
-import {and, eq, gte, ne, sql, desc } from "drizzle-orm";
+import {and, eq, gte, ne, sql, desc, isNull, lt } from "drizzle-orm";
 import {booking} from "@/drizzle/schema/booking-schema";
 import {room} from "@/drizzle/schema/room-schema";
-import {buildWeekWindow} from "@/lib/utils";
+import {buildWeekWindow, LOW_STOCK_THRESHOLD} from "@/lib/utils";
 import {recentActivity} from "@/drizzle/schema/recent-activity-schema";
 import {user} from "@/drizzle/schema/auth-schema";
+import {sale} from "@/drizzle/schema/sale-schema";
+import {inventoryItem} from "@/drizzle/schema/inventory-item-schema";
 
 const pctChange = (current: number, previous: number) =>
     previous === 0 ? 0 : ((current - previous) / previous) * 100
@@ -22,23 +24,26 @@ export const dashboardStats = async (
     const thisMonth = startOfThisMonth.toISOString()
     const nextMonth = startOfNextMonth.toISOString()
 
-    const sumByMonth = (table: typeof payment | typeof expense, dateCol: any, amountCol: any) =>
-        db
-            .select({
+    const sumByMonth = (table: typeof payment | typeof expense | typeof sale, dateCol: any, amountCol: any) =>
+        db.select({
                 thisMonth: sql<number>`COALESCE(SUM(CASE WHEN ${dateCol} >= ${thisMonth} AND ${dateCol} < ${nextMonth} THEN ${amountCol} ELSE 0 END), 0)::float8`,
                 lastMonth: sql<number>`COALESCE(SUM(CASE WHEN ${dateCol} >= ${lastMonth} AND ${dateCol} < ${thisMonth} THEN ${amountCol} ELSE 0 END), 0)::float8`,
             })
             .from(table)
             .where(eq(table.organizationId, organizationId))
 
-    const [moneyResults, bookingResult] = await Promise.all([
+    const revenueQuery =
+        orgType === "lodge"
+            ? sumByMonth(payment, payment.date, payment.amount)
+            : sumByMonth(sale, sale.date, sale.total)
+
+    const [moneyResults, bookingResult, lowStockResult] = await Promise.all([
         Promise.all([
-            sumByMonth(payment, payment.date, payment.amount),
+            revenueQuery,
             sumByMonth(expense, expense.date, expense.amount),
         ]),
         orgType === "lodge"
-            ? db
-                .select({
+            ? db.select({
                     thisMonth: sql<number>`COUNT(CASE WHEN ${booking.createdAt} >= ${thisMonth} AND ${booking.createdAt} < ${nextMonth} THEN 1 END)::int`,
                     lastMonth: sql<number>`COUNT(CASE WHEN ${booking.createdAt} >= ${lastMonth} AND ${booking.createdAt} < ${thisMonth} THEN 1 END)::int`,
                     total: sql<number>`COUNT(*)::int`,
@@ -46,6 +51,17 @@ export const dashboardStats = async (
                 .from(booking)
                 .where(eq(booking.organizationId, organizationId))
             : Promise.resolve(null),
+        orgType === "hardware"
+            ? db.select({ count: sql<number>`COUNT(*)::int` })
+                .from(inventoryItem)
+                .where(
+                    and(
+                        eq(inventoryItem.organizationId, organizationId),
+                        isNull(inventoryItem.deletedAt),
+                        lt(inventoryItem.units, LOW_STOCK_THRESHOLD)
+                    )
+                )
+            : Promise.resolve(null)
     ])
 
     const [[rev], [exp]] = moneyResults
@@ -58,6 +74,8 @@ export const dashboardStats = async (
     const netThis = revThis - expThis
     const netLast = revLast - expLast
 
+    const lowStock = lowStockResult?.[0]?.count ?? null
+
     return {
         revenue: { value: revThis, change: pctChange(revThis, revLast) },
         expenses: { value: expThis, change: pctChange(expThis, expLast) },
@@ -65,21 +83,48 @@ export const dashboardStats = async (
         bookings: bk
             ? { value: bk.total, change: pctChange(bk.thisMonth, bk.lastMonth) }
             : null,
+        lowStock: { value: lowStock, change: 0},
     }
 }
 
-export const profitStats = async (organizationId: string, startDate: Date, months = 12) => {
+export const getSalesByCategory = async (
+    organizationId: string,
+    startOfThisMonth: Date,
+    startOfNextMonth: Date,
+) => {
+    return db
+        .select({
+            category: inventoryItem.category,
+            total: sql<number>`COALESCE(SUM(${sale.total}), 0)::float8`
+        })
+        .from(sale)
+        .innerJoin(inventoryItem, eq(sale.inventoryItemId, inventoryItem.id))
+        .where(
+            and(
+                eq(sale.organizationId, organizationId),
+                gte(sale.date, startOfThisMonth),
+                lt(sale.date, startOfNextMonth)
+            )
+        )
+        .groupBy(inventoryItem.category)
+}
+
+export const profitStats = async (orgType: "lodge" | "hardware", organizationId: string, startDate: Date, months = 12) => {
 
     const monthKey = (col: any) => sql<string>`to_char(date_trunc('month', ${col}), 'YYYY-MM')`
+
+    const revTable = orgType === "lodge" ? payment : sale
+    const revDate = orgType === "lodge" ? payment.date : sale.date
+    const revAmount = orgType === "lodge" ? payment.amount : sale.total
 
     const revenueRows = await db
         .select({
             key: monthKey(payment.date),
-            total: sql<number>`COALESCE(SUM(${payment.amount}), 0)::float8`,
+            total: sql<number>`COALESCE(SUM(${revAmount}), 0)::float8`,
         })
-        .from(payment)
-        .where(and(eq(payment.organizationId, organizationId), gte(payment.date, startDate)))
-        .groupBy(monthKey(payment.date))
+        .from(revTable)
+        .where(and(eq(revTable.organizationId, organizationId), gte(revDate, startDate)))
+        .groupBy(monthKey(revDate))
 
     const expenseRows = await db
         .select({
