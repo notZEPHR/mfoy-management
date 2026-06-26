@@ -17,8 +17,10 @@ interface PageHeaderProps {
 }
 
 const PageHeader = ({ title, sidebarCollapsed, onMenuClick }: PageHeaderProps) => {
-    const {isOrgSwitching} = useOrg()
+    const {isOrgSwitching, activeOrganization} = useOrg()
     const {isPending} = useAuth()
+
+    const orgId = activeOrganization?.id
 
     return (
         <header
@@ -51,7 +53,7 @@ const PageHeader = ({ title, sidebarCollapsed, onMenuClick }: PageHeaderProps) =
                 {/*    <span className="flex-1 text-xs">Search anything...</span>*/}
                 {/*    <kbd className="text-[10px] bg-card border border-border px-1.5 py-0.5 rounded font-mono text-muted-foreground">⌘K</kbd>*/}
                 {/*</div>*/}
-                <NotificationDialog/>
+                <NotificationDialog orgId={orgId}/>
                 <ThemeToggle/>
                 <SignOutButton/>
             </div>

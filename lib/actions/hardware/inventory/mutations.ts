@@ -1,7 +1,12 @@
 'use server'
 
 import {apiAuthentication} from "@/lib/server/api-authentication";
-import {addInventoryAction, removeInventoryAction, updateInventoryAction} from "@/lib/dal/hardware/inventory";
+import {
+    addInventoryAction,
+    removeInventoryAction,
+    restockInventoryAction,
+    updateInventoryAction
+} from "@/lib/dal/hardware/inventory";
 import {inventoryItem} from "@/drizzle/schema/inventory-item-schema";
 
 type MutateInventory = typeof inventoryItem.$inferInsert;
@@ -12,7 +17,10 @@ export const addInventory = async (data: Omit<MutateInventory, "id" | "organizat
 
     try {
         return await addInventoryAction(data, organizationId, userId, userName)
-    } catch (error) {
+    } catch (error: any) {
+        if (error?.code === "23505") {
+            throw new Error("SKU already exists in inventory")
+        }
         throw error
     }
 }
@@ -28,6 +36,17 @@ export const updateInventory = async (data: Omit<MutateInventory, "organizationI
 
     try {
         return await updateInventoryAction(id, organizationId, payload, userId, userName)
+    } catch (error) {
+        throw error
+    }
+}
+
+export const restockInventory = async (data: { inventoryItemId: string; quantity: number; date: string }) => {
+    const {organizationId, session, userId} = await apiAuthentication()
+    const userName = session.user.name
+
+    try {
+        return await restockInventoryAction(data, organizationId, userId, userName)
     } catch (error) {
         throw error
     }

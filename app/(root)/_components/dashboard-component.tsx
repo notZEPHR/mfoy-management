@@ -24,6 +24,7 @@ const DashboardComponent = () => {
         staleTime: 24 * 60 * 60 * 1000,
     })
 
+
     if (isOrgLoading || isOrgSwitching) {
         return (
             <DashboardSkeleton/>

@@ -7,6 +7,9 @@ import {staff} from "@/drizzle/schema/staff-schema";
 import {supplier} from "@/drizzle/schema/supplier-schema";
 import {inventoryItem} from "@/drizzle/schema/inventory-item-schema";
 import {sale} from "@/drizzle/schema/sale-schema";
+import { Route } from "next";
+
+export type OrgType = 'hardware' | 'lodge'
 
 export type Status = 'active' | 'on-leave'
 
@@ -38,7 +41,8 @@ export type Notification = {
     id: string;
     type: string;
     message: string;
-    time: string;
+    href: Route;
+    time: string | Date;
     read: boolean;
 }
 
@@ -68,7 +72,10 @@ export type Sale = typeof sale.$inferSelect & {
     productName: string | null;
 }
 
-export type Expense = typeof expense.$inferSelect
+export type Expense = typeof expense.$inferSelect & {
+    supplierName: string | null;
+    employeeName: string | null;
+}
 
 export type InvoiceStatus = "Paid" | "Unpaid";
 

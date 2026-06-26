@@ -4,6 +4,8 @@ import {Expense} from "@/types/utils";
 import {expense} from "@/drizzle/schema/expense-schema";
 import { and, eq, isNull } from "drizzle-orm";
 import {createNotification} from "@/lib/dal/user-notifications";
+import {supplier} from "@/drizzle/schema/supplier-schema";
+import {staff} from "@/drizzle/schema/staff-schema";
 
 type QueryExpense = Expense;
 type MutateExpense = typeof expense.$inferInsert;
@@ -13,7 +15,17 @@ export const createExpenseAction = async (data: Omit<MutateExpense, "organizatio
     await db.transaction(async (tx) => {
         const [expenseRow] = await tx
             .insert(expense)
-            .values({...data, organizationId, createdBy: userId})
+            .values({
+                organizationId,
+                type: data.type,
+                date: data.date,
+                receiver: data.receiver || null,
+                supplierId: data.supplierId || null,
+                employeeId: data.employeeId || null,
+                amount: data.amount,
+                description: data.description,
+                createdBy: userId,
+            })
             .returning({ id: expense.id })
 
         if (!expenseRow) throw new Error("Expense not recorded")
@@ -70,8 +82,26 @@ export const updateExpenseAction = async (expenseId: string, organizationId: str
 
 export const getExpenseAction = async (organizationId: string): Promise<QueryExpense[]> => {
     return db
-        .select()
+        .select({
+            id: expense.id,
+            organizationId: expense.organizationId,
+            type: expense.type,
+            date: expense.date,
+            receiver: expense.receiver,
+            supplierId: expense.supplierId,
+            supplierName: supplier.name,
+            employeeId: expense.employeeId,
+            employeeName: staff.name,
+            amount: expense.amount,
+            description: expense.description,
+            createdBy: expense.createdBy,
+            deletedAt: expense.deletedAt,
+            createdAt: expense.createdAt,
+            updatedAt: expense.updatedAt,
+        })
         .from(expense)
+        .leftJoin(supplier, eq(supplier.id, expense.supplierId))
+        .leftJoin(staff, eq(staff.id, expense.employeeId))
         .where(
             and(
                 eq(expense.organizationId, organizationId),

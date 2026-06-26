@@ -15,7 +15,12 @@ export const userNotification = pgTable(
             .references(() => user.id, { onDelete: "cascade" }),
         read: boolean("read").default(false).notNull(),
         readAt: timestamp("read_at"),
+        dismissedAt: timestamp("dismissed_at"),
         createdAt: timestamp("created_at").defaultNow().notNull(),
+        updatedAt: timestamp("updated_at")
+            .defaultNow()
+            .$onUpdate(() => new Date())
+            .notNull()
     },
     (table) => [
         index("userNotification_userId_idx").on(table.userId),

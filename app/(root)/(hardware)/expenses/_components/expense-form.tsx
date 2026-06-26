@@ -21,10 +21,10 @@ import {addExpense, updateExpense} from "@/lib/actions/expenses/mutations";
 import { toast } from "sonner";
 import {useOrg} from "@/lib/context/org-context";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import {useEffect, useState } from "react";
 import SuccessAnimation from "@/app/(root)/_components/success-animation";
 import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
-import {listSuppliers} from "@/lib/actions/hardware/suppliers/queries";
+import {listStaff} from "@/lib/actions/staff/queries";
 
 export type ExpensesValues = z.input<typeof ExpenseSchema>
 
@@ -42,11 +42,12 @@ const ExpenseForm = ({ mode, orgType, defaultValues, onCompleteChange, onClose }
     const [isComplete, setIsComplete] = useState(false)
     const orgId = activeOrganization?.id
 
-    const { control, formState: {isValid}, handleSubmit, reset } = useForm<ExpensesValues>({
+    const { control, formState: {isValid}, handleSubmit, reset, setValue } = useForm<ExpensesValues>({
         resolver: zodResolver(ExpenseSchema),
         defaultValues: defaultValues ?? {
             type: "expense",
             receiver: "",
+            employeeId: "",
             amount: 0,
             date: "",
             description: "",
@@ -55,34 +56,28 @@ const ExpenseForm = ({ mode, orgType, defaultValues, onCompleteChange, onClose }
 
     const type = useWatch({ control, name: "type" })
 
-    const {data: supplierList = [], isLoading: loadingSuppliers} = useQuery({
-        queryKey: ['suppliers', orgId],
-        queryFn: listSuppliers,
+    useEffect(() => {
+        if (type === "expense") {
+            setValue("employeeId", "")
+        } else if (type === "salary") {
+            setValue("receiver", "")
+        }
+    }, [type, setValue])
+
+    const {data: staffList = [], isLoading: loadingStaff} = useQuery({
+        queryKey: ["staff", orgId],
+        queryFn: listStaff,
         enabled: !!orgId,
-        staleTime: 7 * 24 * 60 * 60 * 1000,
+        staleTime: Infinity,
     })
 
-    const suppliers = supplierList.map((item) => ({
+    const staff = staffList.map((item) => ({
         label: item.name,
         value: item.id,
     }))
 
-    // const staff = TEAM_MEMBERS.map((item) => ({
-    //     label: item.name,
-    //     value: item.id,
-    // }))
-
-    const staff = [
-        { label: "Staff 1", value: "staff1" },
-        { label: "Staff 2", value: "staff2" },
-    ]
-
-    const types = orgType === "lodge" ? [
+    const types = [
         { label: "Expense", value: "expense" },
-        { label: "Salary", value: "salary" },
-    ] : [
-        { label: "Expense", value: "expense" },
-        { label: "Purchase", value: "purchase" },
         { label: "Salary", value: "salary" },
     ]
 
@@ -90,14 +85,20 @@ const ExpenseForm = ({ mode, orgType, defaultValues, onCompleteChange, onClose }
     const {mutate: recordExpenseMutation, isPending: recordingExpense} = useMutation({
         mutationKey: ["record-expense"],
         mutationFn: ({ values, orgType }: { values: ExpensesValues, orgType: string }) => addExpense(values, orgType),
-        onSuccess: () => {
+        onMutate: (values) => {
+            const toastId = toast.loading(`Recording ${values.values.type}...`)
+            return {toastId}
+        },
+        onSuccess: (_data, values, context) => {
+            toast.dismiss(context?.toastId)
             setIsComplete(true);
             onCompleteChange?.(true)
-            toast.success("Expense recorded successfully")
+            toast.success(`${values.values.type} recorded successfully`)
             queryClient.invalidateQueries({ queryKey: ["expenses", orgId] })
         },
-        onError: (error) => {
-            toast.error(error.message || "Error recording expense")
+        onError: (error, values, context) => {
+            toast.dismiss(context?.toastId)
+            toast.error(error.message || `Error recording ${values.values.type}`)
         },
     })
 
@@ -179,75 +180,22 @@ const ExpenseForm = ({ mode, orgType, defaultValues, onCompleteChange, onClose }
                                                 </Field>
                                             )}
                                         />
-                                        <Controller
-                                            name="receiver"
-                                            control={control}
-                                            render={({ field, fieldState }) => (
-                                                <Field data-invalid={fieldState.invalid}>
-                                                    <FieldLabel
-                                                        htmlFor="receiver"
-                                                        className="text-xs font-semibold text-foreground mb-1.5 block uppercase tracking-wider"
-                                                    >
-                                                        Receiver
-                                                    </FieldLabel>
-                                                    {type === "purchase" ? (
-                                                        <Select
-                                                            items={suppliers}
-                                                            name="receiver"
-                                                            value={field.value}
-                                                            onValueChange={field.onChange}
-                                                            disabled={recordingExpense || updatingExpense}
+                                        {type === "expense" && (
+                                            <Controller
+                                                name="receiver"
+                                                control={control}
+                                                render={({ field, fieldState }) => (
+                                                    <Field data-invalid={fieldState.invalid}>
+                                                        <FieldLabel
+                                                            htmlFor="receiver"
+                                                            className="text-xs font-semibold text-foreground mb-1.5 block uppercase tracking-wider"
                                                         >
-                                                            <SelectTrigger
-                                                                id="receiver-trigger"
-                                                                aria-invalid={fieldState.invalid}
-                                                                className="cursor-pointer w-full p-5 h-13 styled-shape rounded-lg border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#214079]/40 focus:border-[#214079] transition-all"
-                                                            >
-                                                                <SelectValue placeholder="Select supplier"/>
-                                                            </SelectTrigger>
-                                                            <SelectContent alignItemWithTrigger={false} className="styled-shape rounded-lg">
-                                                                {loadingSuppliers ? (
-                                                                    <SelectItem disabled value="loading">Loading...</SelectItem>
-                                                                ) : suppliers.length === 0 ? (
-                                                                    <SelectItem disabled value="none">No supplier available</SelectItem>
-                                                                ) : (
-                                                                    <SelectGroup>
-                                                                        {suppliers.map((item) => (
-                                                                            <SelectItem key={item.value} value={item.value} className="cursor-pointer">
-                                                                                {item.label}
-                                                                            </SelectItem>
-                                                                        ))}
-                                                                    </SelectGroup>
-                                                                )}
-                                                            </SelectContent>
-                                                        </Select>
-                                                    ) : type === "salary" ? (
-                                                        <Select
-                                                            items={staff}
-                                                            name="receiver"
-                                                            value={field.value}
-                                                            onValueChange={field.onChange}
-                                                            disabled={recordingExpense || updatingExpense}
-                                                        >
-                                                            <SelectTrigger
-                                                                id="receiver-trigger"
-                                                                aria-invalid={fieldState.invalid}
-                                                                className="cursor-pointer w-full p-5 h-13 styled-shape rounded-lg border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#214079]/40 focus:border-[#214079] transition-all"
-                                                            >
-                                                                <SelectValue placeholder="Select supplier"/>
-                                                            </SelectTrigger>
-                                                            <SelectContent alignItemWithTrigger={false} className="styled-shape rounded-lg">
-                                                                <SelectGroup>
-                                                                    {staff.map((item) => (
-                                                                        <SelectItem key={item.value} value={item.value} className="cursor-pointer">{item.label}</SelectItem>
-                                                                    ))}
-                                                                </SelectGroup>
-                                                            </SelectContent>
-                                                        </Select>
-                                                    ) : (
+                                                            Receiver
+                                                        </FieldLabel>
                                                         <Input
                                                             noRing
                                                             {...field}
+                                                            value={field.value ?? ""}
                                                             type="text"
                                                             id="receiver"
                                                             className="w-full p-5 styled-shape rounded-lg border border-border bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#214079]/40 focus:border-[#214079] transition-all"
@@ -257,13 +205,60 @@ const ExpenseForm = ({ mode, orgType, defaultValues, onCompleteChange, onClose }
                                                             aria-invalid={fieldState.invalid}
                                                             aria-describedby={fieldState.invalid ? "receiver-error" : undefined}
                                                         />
-                                                    )}
-                                                    {fieldState.invalid && (
-                                                        <FieldError id="receiver-error" errors={[fieldState.error]} />
-                                                    )}
-                                                </Field>
-                                            )}
-                                        />
+                                                        {fieldState.invalid && (
+                                                            <FieldError id="receiver-error" errors={[fieldState.error]} />
+                                                        )}
+                                                    </Field>
+                                                )}
+                                            />
+                                        )}
+                                        {type === "salary" && (
+                                            <Controller
+                                                name="employeeId"
+                                                control={control}
+                                                render={({ field, fieldState }) => (
+                                                    <Field data-invalid={fieldState.invalid}>
+                                                        <FieldLabel
+                                                            htmlFor="employee-id"
+                                                            className="text-xs font-semibold text-foreground mb-1.5 block uppercase tracking-wider"
+                                                        >
+                                                            Staff Member
+                                                        </FieldLabel>
+                                                        <Select
+                                                            items={staff}
+                                                            name="employee-id"
+                                                            value={field.value}
+                                                            onValueChange={field.onChange}
+                                                            disabled={recordingExpense || updatingExpense}
+                                                        >
+                                                            <SelectTrigger
+                                                                id="employee-id-trigger"
+                                                                aria-invalid={fieldState.invalid}
+                                                                className="cursor-pointer w-full p-5 h-13 styled-shape rounded-lg border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#214079]/40 focus:border-[#214079] transition-all"
+                                                            >
+                                                                <SelectValue placeholder="Select staff member"/>
+                                                            </SelectTrigger>
+                                                            <SelectContent alignItemWithTrigger={false} className="styled-shape rounded-lg">
+                                                                {loadingStaff ? (
+                                                                    <SelectItem disabled value="loading">Loading...</SelectItem>
+                                                                ) : staff.length === 0 ? (
+                                                                    <SelectItem disabled value="none">No staff members found</SelectItem>
+                                                                ) : (
+                                                                    <SelectGroup>
+                                                                        {staff.map((item) => (
+                                                                            <SelectItem key={item.value} value={item.value} className="cursor-pointer">{item.label}</SelectItem>
+                                                                        ))}
+                                                                    </SelectGroup>
+                                                                )}
+                                                            </SelectContent>
+                                                        </Select>
+                                                        {fieldState.invalid && (
+                                                            <FieldError id="employee-id-error" errors={[fieldState.error]} />
+                                                        )}
+                                                    </Field>
+                                                )}
+                                            />
+                                        )}
                                     </div>
                                     <div className="grid grid-cols-2 gap-4">
                                         <Controller
@@ -343,7 +338,7 @@ const ExpenseForm = ({ mode, orgType, defaultValues, onCompleteChange, onClose }
                                                     value={field.value ?? ""}
                                                     onChange={field.onChange}
                                                     placeholder="Describe the expense"
-                                                    className="min-h-30 border-border bg-background"
+                                                    className="min-h-30 border-border bg-background styled-shape rounded-lg"
                                                     aria-label="description"
                                                     aria-invalid={fieldState.invalid}
                                                     aria-describedby={

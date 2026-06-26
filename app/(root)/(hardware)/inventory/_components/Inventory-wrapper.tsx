@@ -2,7 +2,7 @@
 
 import {useState} from 'react'
 import {INVENTORY_FILTERS} from "@/constants/utils";
-import {Boxes, Edit2, Package, Plus, Trash2, Upload} from "lucide-react";
+import {Boxes, Edit2, Package, PackagePlus, Plus, RefreshCcw, Trash2, Upload} from "lucide-react";
 import {Button} from "@/components/ui/button";
 import {cn, getStockStatus} from "@/lib/utils";
 import DataTable from "@/app/(root)/_components/data-table";
@@ -37,6 +37,7 @@ import {
 import {Spinner} from "@/components/ui/spinner";
 import {removeInventory} from "@/lib/actions/hardware/inventory/mutations";
 import { toast } from "sonner";
+import RestockForm from "@/app/(root)/(hardware)/inventory/_components/restock-form";
 
 const InventoryWrapper = () => {
     const [search, setSearch] = useState("");
@@ -48,6 +49,8 @@ const InventoryWrapper = () => {
     const [open, setOpen] = useState(false);
     const [editInventoryId, setEditInventoryId] = useState<string | null>(null);
     const [deleteSupplierId, setDeleteSupplierId] = useState<string | null>(null);
+    const [isRestockFormComplete, setIsRestockFormComplete] = useState<boolean>(false);
+    const [restockInventoryId, setRestockInventoryId] = useState<string | null>(null);
     const {isOrgSwitching, isOrgLoading, activeOrganization} = useOrg()
     const {isOnline} = useNetwork()
 
@@ -264,6 +267,38 @@ const InventoryWrapper = () => {
                                             />
                                         </DialogContent>
                                     </Dialog>
+                                    <Dialog open={restockInventoryId === item.id} onOpenChange={(open) => {
+                                        setRestockInventoryId(open ? item.id : null)
+                                        if (!open) {
+                                            setIsRestockFormComplete(false)
+                                        }
+                                    }}>
+                                        <DialogTrigger
+                                            render={
+                                                <Button variant="ghost" size="icon-sm" title="Restock" className="dark:hover:bg-foreground/10 cursor-pointer">
+                                                    <RefreshCcw size={12} />
+                                                </Button>
+                                            }
+                                        />
+                                        <DialogContent>
+                                            {!isRestockFormComplete && (
+                                                <DialogHeader className="flex flex-row gap-3 pt-3">
+                                                    <div className="w-10 h-10 bg-[#214079]/15 styled-shape rounded-lg flex items-center justify-center">
+                                                        <PackagePlus size={18} className="text-[#214079]" />
+                                                    </div>
+                                                    <div className="leading-2">
+                                                        <DialogTitle>Restock item</DialogTitle>
+                                                        <DialogDescription>Restock inventory items</DialogDescription>
+                                                    </div>
+                                                </DialogHeader>
+                                            )}
+                                            <RestockForm
+                                                item={item}
+                                                onCompleteChange={setIsRestockFormComplete}
+                                                onClose={() => setRestockInventoryId(null)}
+                                            />
+                                        </DialogContent>
+                                    </Dialog>
                                     <AlertDialog open={deleteSupplierId === item.id} onOpenChange={(isOpen) => {
                                         if (!isOpen) setDeleteSupplierId(null)
                                     }}>
@@ -276,7 +311,7 @@ const InventoryWrapper = () => {
                                         />
                                         <AlertDialogContent>
                                             <AlertDialogHeader>
-                                                <AlertDialogTitle>Delete Supplier</AlertDialogTitle>
+                                                <AlertDialogTitle>Delete Item</AlertDialogTitle>
                                                 <AlertDialogDescription>Are you sure you want to delete this item? This action cannot be undone</AlertDialogDescription>
                                             </AlertDialogHeader>
                                             <AlertDialogFooter>

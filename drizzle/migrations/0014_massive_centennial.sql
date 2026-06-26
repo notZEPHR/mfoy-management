@@ -1,0 +1,1 @@
+ALTER TABLE "user_notification" ADD COLUMN "dismissed_at" timestamp;

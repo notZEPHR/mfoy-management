@@ -84,6 +84,7 @@ const ItemForm = ({ mode, defaultValues, onCompleteChange, onClose }: ItemFormPr
             toast.dismiss(context?.toastId)
             toast.success("Inventory item added successfully")
             queryClient.invalidateQueries({queryKey: ['inventory', orgId]})
+            queryClient.invalidateQueries({queryKey: ['expenses', orgId]})
         },
         onError: (error, _values, context) => {
             toast.dismiss(context?.toastId)
