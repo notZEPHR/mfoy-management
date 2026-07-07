@@ -39,3 +39,5 @@ jobs:
           NEXT_PUBLIC_APP_URL: http://localhost:3000
           BETTER_AUTH_URL: http://localhost:3000
           BETTER_AUTH_SECRET: placeholder-ci-secret-not-real
+          QSTASH_CURRENT_SIGNING_KEY: sig_placeholder
+          QSTASH_NEXT_SIGNING_KEY: sig_placeholder
