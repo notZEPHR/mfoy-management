@@ -18,6 +18,7 @@ export const sendEmail = ({
     return postmarkClient.sendEmail({
         From: from,
         To: to,
+        ReplyTo: process.env.POSTMARK_MAIN_EMAIL!,
         Subject: subject,
         HtmlBody: html,
         TextBody: text,

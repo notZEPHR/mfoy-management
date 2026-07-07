@@ -66,6 +66,7 @@ export const createNotification = async (
 
     await fanOutNotification(tx, organizationId, created.id, data.type, excludeUserId)
 }
+
 export const getUserNotifications = async (userId: string, organizationId: string) => {
     return db
         .select({

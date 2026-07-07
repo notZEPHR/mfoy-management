@@ -12,14 +12,15 @@ import {useOrg} from "@/lib/context/org-context";
 import {DashboardSkeleton} from "@/components/global-skeletons";
 import {getDashboardData} from "@/lib/actions/dashboard/queries";
 import { useQuery } from "@tanstack/react-query";
+import {Roles} from "@/types/utils";
 
 const DashboardComponent = () => {
-    const {activeOrganization, isOrgLoading, isOrgSwitching} = useOrg()
+    const {activeOrganization, isOrgLoading, isOrgSwitching, role} = useOrg()
     const orgId = activeOrganization?.id
 
     const {data: stat, isLoading: loadingStats} = useQuery({
         queryKey: ['stats', orgId],
-        queryFn: () => getDashboardData(activeOrganization?.type as "lodge" | "hardware"),
+        queryFn: () => getDashboardData(activeOrganization?.type as "lodge" | "hardware", role as Roles),
         enabled: !!orgId,
         staleTime: 24 * 60 * 60 * 1000,
     })
@@ -48,7 +49,10 @@ const DashboardComponent = () => {
                             key={s.title}
                             {...rest}
                             value={live?.value ?? 0}
-                            change={live?.change ?? 0}
+                            pct={live?.pct ?? null}
+                            direction={live?.direction ?? "flat"}
+                            sentiment={live?.sentiment ?? "neutral"}
+                            note={live?.note}
                             loading={isLoading}
                         />
                     )

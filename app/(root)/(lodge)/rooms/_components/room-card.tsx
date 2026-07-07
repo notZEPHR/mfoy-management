@@ -15,7 +15,7 @@ import {
 import {Button} from "@/components/ui/button";
 import BookingForm from "@/app/(root)/(lodge)/bookings/_components/booking-form";
 import MaintenanceForm from "./maintenance-form";
-import {Room} from "@/types/utils";
+import {Roles, Room} from "@/types/utils";
 import RoomForm from "./room-form";
 import {deleteRoom, resolveMaintenance} from "@/lib/actions/lodge/rooms/mutations";
 import { toast } from "sonner";
@@ -43,17 +43,18 @@ const RoomCard = ({ filtered }: RoomCardProps) => {
     const [maintenanceLogRoomId, setMaintenanceLogRoomId] = useState<string | null>(null);
     const [deleteRoomId, setDeleteRoomId] = useState<string | null>(null)
     const {isOnline} = useNetwork()
-    const {activeOrganization} = useOrg()
+    const {activeOrganization, role} = useOrg()
     const orgId = activeOrganization?.id
 
     const queryClient = useQueryClient()
     const {mutate, isPending} = useMutation({
         mutationKey: ['resolve-maintenance'],
-        mutationFn: ({ roomId, logId }: { roomId: string, logId?: string }) => resolveMaintenance(roomId, logId),
+        mutationFn: ({ roomId, logId }: { roomId: string, logId?: string }) => resolveMaintenance(roomId, role as Roles, logId),
         onSuccess: () => {
             setMaintenanceLogRoomId(null)
             toast.success('Maintenance log resolved')
-            queryClient.invalidateQueries({ queryKey: ['rooms'] })
+            queryClient.invalidateQueries({ queryKey: ['rooms', orgId] })
+            queryClient.invalidateQueries({ queryKey: ['activities', orgId] })
         },
         onError: (error: any) => {
             toast.error(error.message || 'Failed to resolve maintenance')
@@ -62,11 +63,12 @@ const RoomCard = ({ filtered }: RoomCardProps) => {
 
     const {mutate: removeRoom, isPending: removingRoom} = useMutation({
         mutationKey: ['remove-room'],
-        mutationFn: (roomId: string) => deleteRoom(roomId),
+        mutationFn: (roomId: string) => deleteRoom(roomId, role as Roles),
         onSuccess: () => {
             setDeleteRoomId(null)
             toast.success('Room deleted')
             queryClient.invalidateQueries({ queryKey: ['rooms', orgId] })
+            queryClient.invalidateQueries({ queryKey: ['activities', orgId] })
         },
         onError: (error: any) => {
             toast.error(error.message || 'Failed to delete room')
@@ -242,7 +244,7 @@ const RoomCard = ({ filtered }: RoomCardProps) => {
                                             <Button
                                                 className="flex-1 bg-card py-2 text-xs font-bold styled-shape rounded-lg transition-colors border border-primary/20 shadow-md text-primary hover:bg-primary/8 cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm"
                                             >
-                                                <Edit2 size={10} className="inline mr-1" />Edit Room
+                                                <Edit2 size={10} className="inline mr-1" />Edit
                                             </Button>
                                         }
                                     />
@@ -274,7 +276,7 @@ const RoomCard = ({ filtered }: RoomCardProps) => {
                                         <DialogTrigger
                                             render={
                                                 <Button className="flex-1 bg-card py-2 text-xs font-bold styled-shape rounded-lg transition-colors border border-amber-500/20 shadow-md text-amber-600 hover:bg-amber-500/8 cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
-                                                    <Wrench size={10} className="inline mr-1" />Maintenance
+                                                    <Wrench size={10} className="inline mr-1" />Log
                                                 </Button>
                                             }
                                         />

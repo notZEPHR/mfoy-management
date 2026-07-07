@@ -9,9 +9,13 @@ import {
 } from "@/lib/dal/lodge/bookings";
 import {apiAuthentication} from "@/lib/server/api-authentication";
 import {BookingValues} from "@/app/(root)/(lodge)/bookings/_components/booking-form";
+import {Roles} from "@/types/utils";
 
-export const addBooking = async (data: BookingValues) => {
-    const {organizationId, userId, session} = await apiAuthentication()
+export const addBooking = async (data: BookingValues, role: Roles) => {
+    const {organizationId, session, userId} = await apiAuthentication()
+
+    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
+
     const userName = session.user.name
 
     const payload = {...data, checkIn: new Date(data.checkIn), checkOut: new Date(data.checkOut)}
@@ -24,8 +28,11 @@ export const addBooking = async (data: BookingValues) => {
     }
 };
 
-export const updateBooking = async (data: BookingValues) => {
-    const {organizationId, userId, session} = await apiAuthentication()
+export const updateBooking = async (data: BookingValues, role: Roles) => {
+    const {organizationId, session, userId} = await apiAuthentication()
+
+    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
+
     const userName = session.user.name
 
     if (!data.id) throw new Error("Booking ID is required")
@@ -41,8 +48,11 @@ export const updateBooking = async (data: BookingValues) => {
     }
 }
 
-export const checkIn = async (bookingId?: string, roomId?: string, guestName?: string) => {
-    const {organizationId, userId, session} = await apiAuthentication()
+export const checkIn = async (role: Roles, bookingId?: string, roomId?: string, guestName?: string) => {
+    const {organizationId, session, userId} = await apiAuthentication()
+
+    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
+
     const userName = session.user.name
 
     if (!bookingId || !roomId || !guestName) throw new Error("Booking parameters are required")
@@ -55,8 +65,11 @@ export const checkIn = async (bookingId?: string, roomId?: string, guestName?: s
     }
 }
 
-export const checkOut = async (bookingId?: string, roomId?: string, guestName?: string) => {
-    const {organizationId, userId, session} = await apiAuthentication()
+export const checkOut = async (role: Roles, bookingId?: string, roomId?: string, guestName?: string) => {
+    const {organizationId, session, userId} = await apiAuthentication()
+
+    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
+
     const userName = session.user.name
 
     if (!bookingId || !roomId || !guestName) throw new Error("Booking parameters are required")
@@ -69,8 +82,11 @@ export const checkOut = async (bookingId?: string, roomId?: string, guestName?: 
     }
 }
 
-export const cancelBooking = async (bookingId?: string, roomId?: string, guestName?: string) => {
-    const {organizationId, userId, session} = await apiAuthentication()
+export const cancelBooking = async (role: Roles, bookingId?: string, roomId?: string, guestName?: string) => {
+    const {organizationId, session, userId} = await apiAuthentication()
+
+    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
+
     const userName = session.user.name
 
     if (!bookingId || !roomId || !guestName) throw new Error("Booking parameters are required")

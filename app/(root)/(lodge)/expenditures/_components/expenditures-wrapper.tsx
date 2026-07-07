@@ -1,7 +1,6 @@
 'use client'
 
 import SearchInput from "@/components/search-input";
-import FilterButton from "@/components/filter-button";
 import {
     Dialog,
     DialogContent,
@@ -15,7 +14,7 @@ import {Receipt, Eye, Plus, Upload, Edit2, Trash2} from "lucide-react";
 import ImportForm from "@/app/(root)/_components/import-form";
 import ExportButton from "@/components/export-button";
 import InfoCard from "@/app/(root)/_components/info-card";
-import {formatCurrency, formatDate, getMonthName, toDateInputValue} from "@/lib/utils";
+import {formatCurrency, formatDate, toDateInputValue} from "@/lib/utils";
 import Pagination from "@/app/(root)/_components/pagination";
 import {useState} from "react";
 import DataTable from "@/app/(root)/_components/data-table";
@@ -38,37 +37,42 @@ import {
     AlertDialogTrigger
 } from "@/components/ui/alert-dialog";
 import {Spinner} from "@/components/ui/spinner";
+import MonthFilter from "@/components/month-filter";
+import {Roles} from "@/types/utils";
 
 const ExpendituresWrapper = () => {
     const [search, setSearch] = useState("");
-    const [months, setMonths] = useState<string[]>([]);
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
     const [isFormComplete, setIsFormComplete] = useState<boolean>(false);
     const [isEditFormComplete, setIsEditFormComplete] = useState<boolean>(false);
     const [dialog, setDialog] = useState(false);
     const [editDialog, setEditDialog] = useState(false);
-    const {isOrgSwitching, activeOrganization, isOrgLoading} = useOrg()
+    const {isOrgSwitching, activeOrganization, isOrgLoading, role} = useOrg()
     const [deleteExpenseId, setDeleteExpenseId] = useState<string | undefined>(undefined)
     const {isOnline} = useNetwork()
 
     const orgId = activeOrganization?.id
 
-    const {data: expenditures = [], isLoading: loadingExpenditures} = useQuery({
-        queryKey: ["expenses", orgId],
-        queryFn: listExpenses,
+    const now = new Date()
+    const [period, setPeriod] = useState<{ year: number, month: number }>({
+        year: now.getFullYear(),
+        month: now.getMonth() + 1,
+    })
+
+    const {data: expenditures = [], isLoading: loadingExpenditures, isFetching} = useQuery({
+        queryKey: ["expenses", orgId, period.year, period.month],
+        queryFn: () => listExpenses(period.year, period.month, role as Roles),
         enabled: !!orgId,
         staleTime: Infinity,
     })
-
-    console.log({expenditures})
 
     const isLoading = isOrgLoading || loadingExpenditures;
 
     const queryClient = useQueryClient()
     const {mutate: deleteExpenseMutation, isPending: deletingExpense} = useMutation({
         mutationKey: ["delete-expense"],
-        mutationFn: (expenseId?: string) => deleteExpense(expenseId),
+        mutationFn: (expenseId?: string) => deleteExpense(role as Roles, expenseId),
         onMutate: () => {
             const toastId = toast.loading("Deleting expense...")
             return {toastId}
@@ -78,6 +82,7 @@ const ExpendituresWrapper = () => {
             setDeleteExpenseId(undefined)
             toast.success("Expense deleted successfully.")
             queryClient.invalidateQueries({queryKey: ["expenses", orgId]})
+            queryClient.invalidateQueries({queryKey: ["activities", orgId]})
         },
         onError: (error, _values, context) => {
             toast.dismiss(context?.toastId)
@@ -85,23 +90,15 @@ const ExpendituresWrapper = () => {
         },
     })
 
-    const filtered = expenditures.filter(item => {
-        const matchSearch =
-            item.receiver?.toLowerCase().includes(search.toLowerCase()) ||
-            item.supplierName?.toLowerCase().includes(search.toLowerCase()) ||
-            item.employeeName?.toLowerCase().includes(search.toLowerCase()) ||
-            item.type.toLowerCase().includes(search.toLowerCase())
-        const matchMonth = months.length === 0 || months.includes(getMonthName(new Date(item.date).getMonth()))
-        return matchSearch && matchMonth;
-    });
+    const filtered = expenditures.filter(item =>
+        item.receiver?.toLowerCase().includes(search.toLowerCase()) ||
+        item.supplierName?.toLowerCase().includes(search.toLowerCase()) ||
+        item.employeeName?.toLowerCase().includes(search.toLowerCase()) ||
+        item.type.toLowerCase().includes(search.toLowerCase())
+    );
 
     const totalPages = Math.ceil(filtered.length / pageSize);
     const paginatedItems = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
-
-    const handleMonthChange = (value: string[]) => {
-        setMonths(value)
-        setCurrentPage(1)
-    }
 
     if (isOrgSwitching) {
         return (
@@ -114,7 +111,10 @@ const ExpendituresWrapper = () => {
             <div className="flex flex-col md:flex-row gap-3 mb-5 items-stretch md:items-center">
                 <SearchInput search={search} setSearch={setSearch} placeholder="Search expenses..." />
                 <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 no-scrollbar">
-                    <FilterButton value={months} onChange={handleMonthChange}/>
+                    <MonthFilter
+                        value={period}
+                        onChange={(p) => { setPeriod(p); setCurrentPage(1); }}
+                    />
                     <Dialog>
                         <DialogTrigger
                             render={
@@ -207,7 +207,7 @@ const ExpendituresWrapper = () => {
                     )
                 }
             >
-                {isLoading ? (
+                {(isLoading || isFetching) ? (
                     Array.from({ length: pageSize }).map((_, index) => (
                         <tr key={index}>
                             <td className="px-4 py-3.5"><Skeleton className="h-5 w-28" /></td>
@@ -276,10 +276,10 @@ const ExpendituresWrapper = () => {
                                                     <DialogDescription></DialogDescription>
                                                 </DialogHeader>
                                                 <Textarea
+                                                    readOnly={true}
                                                     value={expense.description}
                                                     className="min-h-30 border-border"
                                                     aria-label="description"
-                                                    disabled
                                                 />
                                             </DialogContent>
                                         </Dialog>
@@ -291,7 +291,6 @@ const ExpendituresWrapper = () => {
                                         <AlertDialogTrigger
                                             render={
                                                 <Button
-
                                                     variant="destructive" size="icon-sm" title="Delete" className="dark:hover:bg-destructive/10 cursor-pointer">
                                                     <Trash2 size={12} />
                                                 </Button>

@@ -11,13 +11,16 @@ import {Spinner} from "@/components/ui/spinner";
 import {useState} from "react";
 import {useNetwork} from "@/components/providers/network-provider";
 import {useOrg} from "@/lib/context/org-context";
-import {useMutation, useQueryClient} from "@tanstack/react-query";
+import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import {toast} from "sonner";
 import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
 import SuccessAnimation from "@/app/(root)/_components/success-animation";
 import {formatCurrency} from "@/lib/utils";
 import {inventoryItem} from "@/drizzle/schema/inventory-item-schema";
 import {restockInventory} from "@/lib/actions/hardware/inventory/mutations";
+import {listSuppliers} from "@/lib/actions/hardware/suppliers/queries";
+import {Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
+import {Roles} from "@/types/utils";
 
 export type RestockValues = z.input<typeof RestockSchema>
 
@@ -29,15 +32,16 @@ interface RestockFormProps {
 
 const RestockForm = ({ item, onCompleteChange, onClose }: RestockFormProps) => {
     const {isOnline} = useNetwork()
-    const {activeOrganization} = useOrg()
+    const {activeOrganization, role} = useOrg()
     const [isComplete, setIsComplete] = useState(false)
     const orgId = activeOrganization?.id
 
     const { control, formState: {isValid}, handleSubmit } = useForm<RestockValues>({
         resolver: zodResolver(RestockSchema),
-        mode: "onTouched",
+        mode: "onBlur",
         defaultValues: {
             inventoryItemId: item.id,
+            supplierId: item.supplierId ?? "",
             quantity: 0,
             date: "",
         }
@@ -46,10 +50,21 @@ const RestockForm = ({ item, onCompleteChange, onClose }: RestockFormProps) => {
     const quantity = useWatch({ control, name: "quantity" })
     const estimatedCost = item.buyingPrice * (Number(quantity) || 0)
 
+    const {data: supplierList = [], isLoading: loadingSuppliers} = useQuery({
+        queryKey: ['suppliers', orgId],
+        queryFn: () => listSuppliers(role as Roles),
+        enabled: !!orgId,
+        staleTime: 7 * 24 * 60 * 60 * 1000,
+    })
+
+    const suppliers = supplierList.map((supplier) => (
+        { label: supplier.name, value: supplier.id }
+    ))
+
     const queryClient = useQueryClient()
     const {mutate: restockMutation, isPending: restocking} = useMutation({
         mutationKey: ["restock-inventory", orgId, item.id],
-        mutationFn: (values: RestockValues) => restockInventory(values),
+        mutationFn: (values: RestockValues) => restockInventory(values, role as Roles),
         onMutate: () => {
             const toastId = toast.loading(`Restocking ${item.name}...`)
             return { toastId }
@@ -61,6 +76,7 @@ const RestockForm = ({ item, onCompleteChange, onClose }: RestockFormProps) => {
             toast.success(`${item.name} restocked successfully`)
             queryClient.invalidateQueries({ queryKey: ["inventory", orgId] })
             queryClient.invalidateQueries({ queryKey: ["expenses", orgId] })
+            queryClient.invalidateQueries({ queryKey: ['activities', orgId] })
         },
         onError: (error, _values, context) => {
             toast.dismiss(context?.toastId)
@@ -150,6 +166,51 @@ const RestockForm = ({ item, onCompleteChange, onClose }: RestockFormProps) => {
                                             )}
                                         />
                                     </div>
+                                    <Controller
+                                        name="supplierId"
+                                        control={control}
+                                        render={({ field, fieldState }) => (
+                                            <Field data-invalid={fieldState.invalid}>
+                                                <FieldLabel
+                                                    htmlFor="supplier-id"
+                                                    className="text-xs font-semibold text-foreground mb-1.5 block uppercase tracking-wider"
+                                                >
+                                                    Supplier
+                                                </FieldLabel>
+                                                <Select
+                                                    items={suppliers}
+                                                    name="supplier-id"
+                                                    value={field.value}
+                                                    onValueChange={field.onChange}
+                                                    disabled={loadingSuppliers}
+                                                >
+                                                    <SelectTrigger
+                                                        id="supplier-id-trigger"
+                                                        aria-invalid={fieldState.invalid}
+                                                        className="cursor-pointer w-full p-5 h-13 styled-shape rounded-lg border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#214079]/40 focus:border-[#214079] transition-all"
+                                                    >
+                                                        <SelectValue placeholder="Select supplier-id"/>
+                                                    </SelectTrigger>
+                                                    <SelectContent alignItemWithTrigger={false} className="rounded-lg styled-shape">
+                                                        <SelectGroup>
+                                                            {loadingSuppliers ? (
+                                                                <SelectItem disabled value="loading">Loading...</SelectItem>
+                                                            ) : suppliers.length === 0 ? (
+                                                                <SelectItem value="none">No suppliers found</SelectItem>
+                                                            ) : (
+                                                                suppliers.map((supplier) => (
+                                                                    <SelectItem key={supplier.value} value={supplier.value} className="cursor-pointer">{supplier.label}</SelectItem>
+                                                                ))
+                                                            )}
+                                                        </SelectGroup>
+                                                    </SelectContent>
+                                                </Select>
+                                                {fieldState.invalid && (
+                                                    <FieldError id="supplier-id-error" errors={[fieldState.error]} />
+                                                )}
+                                            </Field>
+                                        )}
+                                    />
 
                                     <div className="flex items-center justify-between p-4 bg-[#214079]/8 styled-shape rounded-lg">
                                         <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Estimated cost</span>

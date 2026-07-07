@@ -12,13 +12,14 @@ import {Spinner} from "@/components/ui/spinner";
 import {MEASUREMENTS} from "@/constants/utils";
 import {useCallback, useEffect, useState } from "react";
 import {useNetwork} from "@/components/providers/network-provider";
-import {listInventory} from "@/lib/actions/hardware/inventory/queries";
 import {useOrg} from "@/lib/context/org-context";
 import {useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
 import SuccessAnimation from "@/app/(root)/_components/success-animation";
 import {addSale, updateSale} from "@/lib/actions/hardware/sales/mutations";
+import {Roles} from "@/types/utils";
+import {listInventory} from "@/lib/actions/hardware/inventory/queries";
 
 export type SalesValues = z.input<typeof SalesSchema>
 
@@ -31,12 +32,12 @@ interface SalesFormProps {
 
 const SalesForm = ({ mode, defaultValues, onCompleteChange, onClose }: SalesFormProps) => {
     const {isOnline} = useNetwork()
-    const {activeOrganization} = useOrg()
+    const {activeOrganization, role} = useOrg()
     const [isComplete, setIsComplete] = useState<boolean>(false)
 
     const { control, formState: {isValid}, handleSubmit, setValue, reset } = useForm<SalesValues>({
         resolver: zodResolver(SalesSchema),
-        mode: "onTouched",
+        mode: "onBlur",
         defaultValues: defaultValues ?? {
             product: "",
             quantity: 0,
@@ -50,7 +51,7 @@ const SalesForm = ({ mode, defaultValues, onCompleteChange, onClose }: SalesForm
     const orgId = activeOrganization?.id
     const {data: inventoryItems = [], isLoading: loadingInventoryItems} = useQuery({
         queryKey: ["inventory", orgId],
-        queryFn: listInventory,
+        queryFn: () => listInventory(role as Roles),
         enabled: !!orgId,
         staleTime: 7 * 60 * 60 & 1000,
     })
@@ -86,7 +87,7 @@ const SalesForm = ({ mode, defaultValues, onCompleteChange, onClose }: SalesForm
     const queryClient = useQueryClient()
     const {mutate: addSaleMutation, isPending: addingSale} = useMutation({
         mutationKey: ["add-sale", orgId],
-        mutationFn: async (values: SalesValues) => addSale(values),
+        mutationFn: async (values: SalesValues) => addSale(values, role as Roles),
         onMutate: () => {
             const toastId = toast.loading("Adding sale...")
             return { toastId }
@@ -97,7 +98,8 @@ const SalesForm = ({ mode, defaultValues, onCompleteChange, onClose }: SalesForm
             onCompleteChange?.(true)
             toast.success("Sale added successfully")
             queryClient.invalidateQueries({ queryKey: ["sales", orgId] })
-            queryClient.invalidateQueries({ queryKey: ["inventory", orgId] })
+            queryClient.invalidateQueries({ queryKey: ["inventory", orgId]})
+            queryClient.invalidateQueries({ queryKey: ['activities', orgId]})
         },
         onError: (error, _values, context) => {
             toast.dismiss(context?.toastId)
@@ -107,7 +109,7 @@ const SalesForm = ({ mode, defaultValues, onCompleteChange, onClose }: SalesForm
 
     const {mutate: updateSaleMutation, isPending: updatingSale} = useMutation({
         mutationKey: ["updating-sale", orgId],
-        mutationFn: async (values: SalesValues) => updateSale(values),
+        mutationFn: async (values: SalesValues) => updateSale(values, role as Roles),
         onMutate: () => {
             const toastId = toast.loading("Updating sale...")
             return { toastId }
@@ -118,7 +120,8 @@ const SalesForm = ({ mode, defaultValues, onCompleteChange, onClose }: SalesForm
             onCompleteChange?.(true)
             toast.success("Sale updated successfully")
             queryClient.invalidateQueries({ queryKey: ["sales", orgId] })
-            queryClient.invalidateQueries({ queryKey: ["inventory", orgId] })
+            queryClient.invalidateQueries({ queryKey: ["inventory", orgId]})
+            queryClient.invalidateQueries({ queryKey: ['activities', orgId]})
         },
         onError: (error, _values, context) => {
             toast.dismiss(context?.toastId)

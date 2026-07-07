@@ -14,12 +14,12 @@ export const sendOrganizationInviteEmail = async ({
                                                       inviter,
                                                       invitation,
                                                   }: OrganizationInviteData) => {
-    const invitationUrl = `${process.env.BASE_URL}/api/post-auth?invitationId=${invitation.id}`;
+    const invitationUrl = `${process.env.NEXT_PUBLIC_APP_URL}/user-account-creation?invitationId=${invitation.id}`;
     const orgName = capitalizeFirstLetter(organization.name);
     const inviterName = capitalizeFirstLetter(inviter.name);
 
     await sendEmail({
-        from: process.env.POSTMARK_INVITE_EMAIL!,
+        from: `Archispace <${process.env.POSTMARK_INVITE_EMAIL!}>`,
         to: email,
         subject: `You're invited to join ${orgName}`,
         html: `

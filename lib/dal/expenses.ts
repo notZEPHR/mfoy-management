@@ -2,7 +2,7 @@ import {db} from "@/drizzle";
 import {recentActivity} from "@/drizzle/schema/recent-activity-schema";
 import {Expense} from "@/types/utils";
 import {expense} from "@/drizzle/schema/expense-schema";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, gte, isNull, lt, desc } from "drizzle-orm";
 import {createNotification} from "@/lib/dal/user-notifications";
 import {supplier} from "@/drizzle/schema/supplier-schema";
 import {staff} from "@/drizzle/schema/staff-schema";
@@ -80,7 +80,10 @@ export const updateExpenseAction = async (expenseId: string, organizationId: str
     })
 }
 
-export const getExpenseAction = async (organizationId: string): Promise<QueryExpense[]> => {
+export const getExpenseAction = async (organizationId: string, year: number, month: number): Promise<QueryExpense[]> => {
+    const startOfMonth = new Date(year, month - 1, 1);
+    const startOfNextMonth = new Date(year, month, 1);
+
     return db
         .select({
             id: expense.id,
@@ -105,9 +108,12 @@ export const getExpenseAction = async (organizationId: string): Promise<QueryExp
         .where(
             and(
                 eq(expense.organizationId, organizationId),
-                isNull(expense.deletedAt)
+                isNull(expense.deletedAt),
+                gte(expense.date, startOfMonth),
+                lt(expense.date, startOfNextMonth),
             )
         )
+        .orderBy(desc(expense.date))
 }
 
 export const deleteExpenseAction = async (expenseId: string, organizationId: string, userId: string, userName: string) => {

@@ -4,12 +4,21 @@ import {addStaffAction, updateMemberAction} from "@/lib/dal/staff";
 import {apiAuthentication} from "@/lib/server/api-authentication";
 import {MembersValues} from "@/app/(root)/(workspace)/team/_components/member-form";
 import {deleteMemberAction} from "@/lib/dal/staff";
+import {Roles} from "@/types/utils";
 
-export const addStaff = async (data: MembersValues) => {
-    const {organizationId, userId, session} = await apiAuthentication()
+const MAX_BYTES = 5 * 1024 * 1024;
+
+export const addStaff = async (data: MembersValues, role: Roles) => {
+    const {organizationId, session, userId} = await apiAuthentication()
+
+    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
+
     const userName = session.user.name
 
     const {image, isUser, ...rest} = data
+
+    if (image && image instanceof File && image.size > MAX_BYTES) throw new Error("Image size exceeds the limit of 5MB")
+
     const payload = {
         ...rest,
         email: rest.email && rest.email.trim() !== "" ? rest.email.trim() : null,
@@ -23,13 +32,19 @@ export const addStaff = async (data: MembersValues) => {
     }
 };
 
-export const updateStaff = async (data: MembersValues) => {
-    const {organizationId, userId, session} = await apiAuthentication()
+export const updateStaff = async (data: MembersValues, role: Roles) => {
+    const {organizationId, session, userId} = await apiAuthentication()
+
+    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
+
     const userName = session.user.name
 
     if (!data.id) throw new Error("Member ID is required")
 
     const {id, image, ...rest} = data
+
+    if (image && image instanceof File && image.size > MAX_BYTES) throw new Error("Image size exceeds the limit of 5MB")
+
     const payload = {
         ...rest,
         email: rest.email && rest.email.trim() !== "" ? rest.email.trim() : null,
@@ -43,8 +58,11 @@ export const updateStaff = async (data: MembersValues) => {
     }
 }
 
-export const deleteMember = async (memberId: string) => {
-    const {organizationId, userId, session} = await apiAuthentication()
+export const deleteMember = async (memberId: string, role: Roles) => {
+    const {organizationId, session, userId} = await apiAuthentication()
+
+    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
+
     const userName = session.user.name
     try {
         await deleteMemberAction(memberId, organizationId, userId, userName)

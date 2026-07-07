@@ -30,6 +30,7 @@ export const createSupplier = async (data: Omit<MutateSupplier, "id" | "organiza
         await createNotification(tx, organizationId, {
             type: "suppliers",
             message: `${data.name} added as a supplier by ${userName}`,
+            href: "/suppliers",
         }, userId)
     })
 };

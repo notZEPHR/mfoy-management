@@ -269,7 +269,7 @@ export const deleteRoomAction = async (roomId: string, organizationId: string, u
                 and(
                     eq(room.organizationId, organizationId),
                     eq(room.id, roomId),
-                    isNull(room.deletedAt,)
+                    isNull(room.deletedAt)
                 )
             )
             .returning({ number: room.number})

@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import ImportForm from "@/app/(root)/_components/import-form";
 import Pagination from "@/app/(root)/_components/pagination";
-import {Countries, SupplierStatus} from "@/types/utils";
+import {Countries, Roles, SupplierStatus} from "@/types/utils";
 import {
     AlertDialog, AlertDialogCancel,
     AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
@@ -40,7 +40,7 @@ import { Spinner } from "@/components/ui/spinner";
 
 const SuppliersWrapper = () => {
     const {isOnline} = useNetwork()
-    const {isOrgSwitching, activeOrganization, isOrgLoading} = useOrg()
+    const {isOrgSwitching, activeOrganization, isOrgLoading, role} = useOrg()
     const [search, setSearch] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
@@ -53,7 +53,7 @@ const SuppliersWrapper = () => {
     const orgId = activeOrganization?.id;
     const {data: suppliers = [], isLoading: loadingSuppliers} = useQuery({
         queryKey: ['suppliers', orgId],
-        queryFn: listSuppliers,
+        queryFn: () => listSuppliers(role as Roles),
         enabled: !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000,
     })
@@ -63,7 +63,7 @@ const SuppliersWrapper = () => {
     const queryClient = useQueryClient()
     const {mutate: removeSupplierMutation, isPending: removingSupplier} = useMutation({
         mutationKey: ['remove-supplier', orgId],
-        mutationFn: (supplierId: string) => removeSupplier(supplierId),
+        mutationFn: (supplierId: string) => removeSupplier(supplierId, role as Roles),
         onMutate: () => {
             const toastId = toast.loading('Removing supplier...')
             return {toastId}
@@ -72,7 +72,8 @@ const SuppliersWrapper = () => {
             toast.dismiss(context?.toastId)
             toast.success('Supplier removed successfully')
             setDeleteSupplierId(null)
-            queryClient.invalidateQueries({ queryKey: ['suppliers', orgId] })
+            queryClient.invalidateQueries({ queryKey: ['suppliers', orgId]})
+            queryClient.invalidateQueries({ queryKey: ['activities', orgId]})
         },
         onError: (error, _values, context) => {
             toast.dismiss(context?.toastId)

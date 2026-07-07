@@ -11,15 +11,19 @@ import {Button} from "@/components/ui/button";
 import {Spinner} from "@/components/ui/spinner";
 import {CATEGORIES, MEASUREMENTS} from "@/constants/utils";
 import {useNetwork} from "@/components/providers/network-provider";
-import {generateSku} from "@/lib/utils";
 import { useEffect, useState } from "react";
 import SuccessAnimation from "@/app/(root)/_components/success-animation";
 import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
-import {listSuppliers} from "@/lib/actions/hardware/suppliers/queries";
 import {useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {useOrg} from "@/lib/context/org-context";
 import { toast } from "sonner";
 import {addInventory, updateInventory} from "@/lib/actions/hardware/inventory/mutations";
+import { useMemo } from "react";
+import { listProductTypes } from "@/lib/actions/hardware/product-types/queries";
+import { generateSku } from "@/lib/utils";
+import type { AttributeDef } from "@/drizzle/schema/product-type-schema";
+import {Roles} from "@/types/utils";
+import {listSuppliers} from "@/lib/actions/hardware/suppliers/queries";
 
 type ItemValues = z.input<typeof AddItemSchema>
 
@@ -30,18 +34,22 @@ interface ItemFormProps {
     onClose?: () => void
 }
 
-const ItemForm = ({ mode, defaultValues, onCompleteChange, onClose }: ItemFormProps) => {
+const InventoryItemForm = ({ mode, defaultValues, onCompleteChange, onClose }: ItemFormProps) => {
     const {isOnline} = useNetwork()
-    const {activeOrganization} = useOrg()
+    const {activeOrganization, role} = useOrg()
     const [isComplete, setIsComplete] = useState<boolean>(false)
+
+    const orgId = activeOrganization?.id
 
     const { control, formState: {isValid}, handleSubmit, setValue, reset } = useForm<ItemValues>({
         resolver: zodResolver(AddItemSchema),
-        mode: "onTouched",
+        mode: "onBlur",
         defaultValues: defaultValues ?? {
             name: "",
             category: "bulk",
             sku: "",
+            typeId: "",
+            attributes: {},
             units: 0,
             measurement: "kg",
             buyingPrice: 0,
@@ -50,18 +58,48 @@ const ItemForm = ({ mode, defaultValues, onCompleteChange, onClose }: ItemFormPr
         }
     })
 
-    const name = useWatch({ control, name: "name"})
-    const category = useWatch({ control, name: "category"})
+    const { data: types = [], isLoading: loadingTypes } = useQuery({
+        queryKey: ["product-types", orgId],
+        queryFn: () => listProductTypes(role as Roles),
+        enabled: !!orgId,
+        staleTime: 5 * 60 * 1000,
+    });
+
+    const typeId = useWatch({ control, name: "typeId" });
+    const attributesRaw = useWatch({ control, name: "attributes" });
+    const attributes = useMemo(() => attributesRaw ?? {}, [attributesRaw]);
+    const name = useWatch({ control, name: "name" });
+
+    const selectedType = useMemo(
+        () => types.find((t) => t.id === typeId),
+        [types, typeId],
+    );
+    const defs: AttributeDef[] = useMemo(() => selectedType?.attributes ?? [], [selectedType]);
+
+    const onTypeChange = (value: string) => {
+        const t = types.find((x) => x.id === value);
+        setValue("typeId", value, { shouldValidate: true });
+        if (t) {
+            setValue("category", t.category, { shouldValidate: true });
+            const nextKeys = new Set(t.attributes.map((a) => a.key));
+            const pruned: Record<string, string> = {};
+            for (const [k, v] of Object.entries(attributes)) {
+                if (nextKeys.has(k)) pruned[k] = v;
+            }
+            setValue("attributes", pruned, { shouldValidate: true });
+        }
+    };
 
     useEffect(() => {
-        const sku = generateSku(category, name)
-        setValue("sku", sku)
-    }, [category, name, setValue]);
+        if (!selectedType) return;
+        const sku = generateSku(selectedType.category, name ?? "", defs, attributes);
+        setValue("sku", sku);
+    }, [selectedType, name, attributes, defs, setValue]);
 
-    const orgId = activeOrganization?.id
+
     const {data: supplierList = [], isLoading: loadingSuppliers} = useQuery({
         queryKey: ['suppliers', orgId],
-        queryFn: listSuppliers,
+        queryFn: () => listSuppliers(role as Roles),
         enabled: !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000,
     })
@@ -73,7 +111,7 @@ const ItemForm = ({ mode, defaultValues, onCompleteChange, onClose }: ItemFormPr
     const queryClient = useQueryClient()
     const {mutate: addInventoryMutation, isPending: addingInventory} = useMutation({
         mutationKey: ['add-inventory', orgId],
-        mutationFn: async (values: ItemValues) => addInventory(values),
+        mutationFn: async (values: ItemValues) => addInventory(values, role as Roles),
         onMutate: () => {
             const toastId = toast.loading("Adding inventory item...")
             return {toastId}
@@ -85,6 +123,8 @@ const ItemForm = ({ mode, defaultValues, onCompleteChange, onClose }: ItemFormPr
             toast.success("Inventory item added successfully")
             queryClient.invalidateQueries({queryKey: ['inventory', orgId]})
             queryClient.invalidateQueries({queryKey: ['expenses', orgId]})
+            queryClient.invalidateQueries({queryKey: ["product-types", orgId]})
+            queryClient.invalidateQueries({queryKey: ['activities', orgId]})
         },
         onError: (error, _values, context) => {
             toast.dismiss(context?.toastId)
@@ -94,7 +134,7 @@ const ItemForm = ({ mode, defaultValues, onCompleteChange, onClose }: ItemFormPr
 
     const {mutate: updateInventoryMutation, isPending: updatingInventory} = useMutation({
         mutationKey: ['update-inventory', orgId],
-        mutationFn: async (values: ItemValues) => updateInventory(values),
+        mutationFn: async (values: ItemValues) => updateInventory(values, role as Roles),
         onMutate: () => {
             const toastId = toast.loading("Updating inventory item...")
             return {toastId}
@@ -105,6 +145,8 @@ const ItemForm = ({ mode, defaultValues, onCompleteChange, onClose }: ItemFormPr
             toast.dismiss(context?.toastId)
             toast.success("Inventory item updated successfully")
             queryClient.invalidateQueries({queryKey: ['inventory', orgId]})
+            queryClient.invalidateQueries({queryKey: ["product-types", orgId]})
+            queryClient.invalidateQueries({queryKey: ['activities', orgId]})
         },
         onError: (error, _values, context) => {
             toast.dismiss(context?.toastId)
@@ -170,50 +212,58 @@ const ItemForm = ({ mode, defaultValues, onCompleteChange, onClose }: ItemFormPr
                                             </Field>
                                         )}
                                     />
+                                    <Controller
+                                        name="typeId"
+                                        control={control}
+                                        render={({ field, fieldState }) => (
+                                            <Field data-invalid={fieldState.invalid}>
+                                                <FieldLabel className="text-xs font-semibold text-foreground mb-1.5 block uppercase tracking-wider">Type</FieldLabel>
+                                                <Select
+                                                    items={types.map((t) => ({ label: t.name, value: t.id }))}
+                                                    value={field.value}
+                                                    onValueChange={(value) => onTypeChange(value as string)}
+                                                    disabled={addingInventory || updatingInventory}
+                                                >
+                                                    <SelectTrigger className="cursor-pointer w-full p-5 h-13 styled-shape rounded-lg border border-border bg-background text-sm">
+                                                        <SelectValue placeholder="Select product type" />
+                                                    </SelectTrigger>
+                                                    <SelectContent alignItemWithTrigger={false} className="styled-shape rounded-lg">
+                                                        {loadingTypes ? (
+                                                            <SelectItem disabled value="loading">Loading…</SelectItem>
+                                                        ) : types.length === 0 ? (
+                                                            <SelectItem disabled value="none">No types yet — add some in Inventory types</SelectItem>
+                                                        ) : (
+                                                            <SelectGroup>
+                                                                {types.map((t) => (
+                                                                    <SelectItem key={t.id} value={t.id} className="cursor-pointer capitalize">{t.name}</SelectItem>
+                                                                ))}
+                                                            </SelectGroup>
+                                                        )}
+                                                    </SelectContent>
+                                                </Select>
+                                                {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                                            </Field>
+                                        )}
+                                    />
                                     <div className="grid grid-cols-2 gap-4">
                                         <Controller
                                             name="category"
                                             control={control}
-                                            render={({ field, fieldState }) => (
-                                                <Field data-invalid={fieldState.invalid}>
-                                                    <FieldLabel
-                                                        htmlFor="category"
-                                                        className="text-xs font-semibold text-foreground mb-1.5 block uppercase tracking-wider"
-                                                    >
-                                                        Category
-                                                    </FieldLabel>
-                                                    <Select
-                                                        items={CATEGORIES}
-                                                        name="category"
-                                                        value={field.value}
-                                                        onValueChange={(value) => {
-                                                            field.onChange(value);
-                                                        }}
-                                                        disabled={addingInventory || updatingInventory}
-                                                    >
-                                                        <SelectTrigger
-                                                            id="category-trigger"
-                                                            aria-invalid={fieldState.invalid}
-                                                            className="cursor-pointer w-full p-5 h-13 styled-shape rounded-lg border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#214079]/40 focus:border-[#214079] transition-all"
-                                                        >
-                                                            <SelectValue placeholder="Select category"/>
+                                            render={({ field }) => (
+                                                <Field>
+                                                    <FieldLabel className="text-xs font-semibold text-foreground mb-1.5 block uppercase tracking-wider">Category</FieldLabel>
+                                                    <Select items={CATEGORIES} value={field.value} onValueChange={field.onChange} disabled>
+                                                        <SelectTrigger disabled className="w-full p-5 h-13 styled-shape rounded-lg border border-border bg-muted/40 text-sm cursor-not-allowed">
+                                                            <SelectValue placeholder="Auto-filled from type" />
                                                         </SelectTrigger>
                                                         <SelectContent alignItemWithTrigger={false} className="styled-shape rounded-lg">
                                                             <SelectGroup>
-                                                                {CATEGORIES.map((item) => (
-                                                                    <SelectItem key={item.value} value={item.value} className="cursor-pointer">
-                                                                        {item.label}
-                                                                    </SelectItem>
+                                                                {CATEGORIES.map((c) => (
+                                                                    <SelectItem key={c.value} value={c.value} className="cursor-pointer">{c.label}</SelectItem>
                                                                 ))}
                                                             </SelectGroup>
                                                         </SelectContent>
                                                     </Select>
-                                                    {fieldState.invalid && (
-                                                        <FieldError
-                                                            id="category-error"
-                                                            errors={[fieldState.error]}
-                                                        />
-                                                    )}
                                                 </Field>
                                             )}
                                         />
@@ -236,7 +286,7 @@ const ItemForm = ({ mode, defaultValues, onCompleteChange, onClose }: ItemFormPr
                                                         onChange={(e) => field.onChange(Number(e.target.value))}
                                                         id="units"
                                                         className="w-full p-5 styled-shape rounded-lg border border-border bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#214079]/40 focus:border-[#214079] transition-all"
-                                                        placeholder="10"
+                                                        placeholder="e.g. 10"
                                                         disabled={addingInventory || updatingInventory}
                                                         aria-label="item units"
                                                         aria-invalid={fieldState.invalid}
@@ -254,6 +304,51 @@ const ItemForm = ({ mode, defaultValues, onCompleteChange, onClose }: ItemFormPr
                                             )}
                                         />
                                     </div>
+                                    {selectedType && defs.length > 0 && (
+                                        <div className="grid grid-cols-2 gap-4">
+                                            {defs.map((def) => (
+                                                <Controller
+                                                    key={def.key}
+                                                    name={`attributes.${def.key}` as const}
+                                                    control={control}
+                                                    render={({ field, fieldState }) => (
+                                                        <Field data-invalid={fieldState.invalid}>
+                                                            <FieldLabel className="text-xs font-semibold text-foreground mb-1.5 block uppercase tracking-wider">{def.label}</FieldLabel>
+                                                            {def.kind === "select" ? (
+                                                                <Select
+                                                                    items={(def.options ?? []).map((o) => ({ label: o, value: o }))}
+                                                                    value={field.value ?? ""}
+                                                                    onValueChange={field.onChange}
+                                                                    disabled={addingInventory || updatingInventory}
+                                                                >
+                                                                    <SelectTrigger className="cursor-pointer w-full p-5 h-13 styled-shape rounded-lg border border-border bg-background text-sm">
+                                                                        <SelectValue placeholder={`Select ${def.label.toLowerCase()}`} />
+                                                                    </SelectTrigger>
+                                                                    <SelectContent alignItemWithTrigger={false} className="styled-shape rounded-lg">
+                                                                        <SelectGroup>
+                                                                            {(def.options ?? []).map((o) => (
+                                                                                <SelectItem key={o} value={o} className="cursor-pointer">{o}</SelectItem>
+                                                                            ))}
+                                                                        </SelectGroup>
+                                                                    </SelectContent>
+                                                                </Select>
+                                                            ) : (
+                                                                <Input
+                                                                    noRing
+                                                                    value={field.value ?? ""}
+                                                                    onChange={(e) => field.onChange(e.target.value)}
+                                                                    placeholder={def.label}
+                                                                    className="w-full p-5 styled-shape rounded-lg border border-border bg-background text-sm"
+                                                                    disabled={addingInventory || updatingInventory}
+                                                                    aria-label={def.label}
+                                                                />
+                                                            )}
+                                                        </Field>
+                                                    )}
+                                                />
+                                            ))}
+                                        </div>
+                                    )}
                                     <div className="grid grid-cols-2 gap-4">
                                         <Controller
                                             name="measurement"
@@ -522,4 +617,4 @@ const ItemForm = ({ mode, defaultValues, onCompleteChange, onClose }: ItemFormPr
         </div>
     )
 }
-export default ItemForm
+export default InventoryItemForm

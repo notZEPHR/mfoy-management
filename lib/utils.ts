@@ -1,6 +1,7 @@
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
-import {InventoryStatus} from "@/types/utils";
+import {Change, InventoryStatus, Polarity} from "@/types/utils";
+import {AttributeDef} from "@/drizzle/schema/product-type-schema";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
@@ -219,24 +220,131 @@ export const keyFromUrl = (url: string)=> {
   return url.replace(`${endpoint}/`, "")
 }
 
-export const generateSku = (category: string, name: string) => {
-  const clean = (s: string, len: number) =>
-      s.toUpperCase()
-          .replace(/[^A-Z0-9]/g, "")
-          .slice(0, len)
-
-  const cat = clean(category, 4)
-  const nm = clean(name, 4)
-
-  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-  const rand = Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join("")
-
-  return `${cat}-${nm}-${rand}`
-}
-
 export const LOW_STOCK_THRESHOLD = 10
 export const getStockStatus = (units: number, threshold = LOW_STOCK_THRESHOLD): InventoryStatus => {
   if (units <= 0) return "out-of-stock"
   if (units <= threshold) return "low-stock"
   return "in-stock"
+}
+
+export const getExpiryStatus = (expiresAt: Date) => {
+  const ms = new Date(expiresAt).getTime() - Date.now();
+
+  if (ms <= 0) return { expired: true as const };
+
+  const hours = ms / (1000 * 60 * 60);
+  const days = Math.floor(hours / 24);
+
+  if (days >= 1) {
+    return { expired: false as const, urgent: false, label: `Expires in ${days} day${days > 1 ? "s" : ""}` };
+  }
+  if (hours >= 1) {
+    const h = Math.floor(hours);
+    return { expired: false as const, urgent: true, label: `Expires in ${h} hour${h > 1 ? "s" : ""}` };
+  }
+  const mins = Math.max(1, Math.floor(ms / (1000 * 60)));
+  return { expired: false as const, urgent: true, label: `Expires in ${mins} minute${mins > 1 ? "s" : ""}` };
+}
+
+export const deriveKey = (label: string) => {
+  return label
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "_")
+      .replace(/^_+|_+$/g, "");
+}
+
+export const buildAttributesKey = (
+    defs: AttributeDef[],
+    values: Record<string, string>,
+) => {
+  return defs
+      .map((def) => {
+        const raw = (values[def.key] ?? "").trim().toLowerCase();
+        return `${def.key}=${raw}`;
+      })
+      .join("|");
+}
+
+const abbreviateValue = (value: string) => {
+  return value
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, "")
+      .slice(0, 6);
+}
+
+const abbreviateWord = (word: string, len: number) => {
+  return word
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, "")
+      .slice(0, len);
+}
+
+export const generateSku = (
+    category: string,
+    name: string,
+    defs: AttributeDef[] = [],
+    values: Record<string, string> = {},
+) => {
+  const parts: string[] = [
+    abbreviateWord(category, 4),
+    abbreviateWord(name, 5),
+  ];
+
+  for (const def of defs) {
+    const v = values[def.key];
+    if (v && v.trim()) parts.push(abbreviateValue(v));
+  }
+
+  return parts.filter(Boolean).join("-");
+}
+
+export const composeItemName = (
+    name: string,
+    defs: AttributeDef[] = [],
+    values: Record<string, string> = {},
+) => {
+  const specs = defs
+      .map((def) => values[def.key])
+      .filter((v): v is string => !!v && v.trim().length > 0);
+  return [name, ...specs].join(" ");
+}
+
+const sentimentFor = (direction: "up" | "down" | "flat", polarity: Polarity): "good" | "bad" | "neutral" => {
+  if (direction === "flat") return "neutral";
+  const good =
+      (polarity === "higher-is-good" && direction === "up") ||
+      (polarity === "higher-is-bad" && direction === "down");
+  return good ? "good" : "bad";
+}
+
+export const computeChange = (current: number, previous: number, polarity: Polarity): Change => {
+  // 1) no baseline — percentage is meaningless, describe it instead
+  if (previous === 0) {
+    if (current === 0) {
+      return { pct: 0, direction: "flat", sentiment: "neutral" };
+    }
+    const direction = current > 0 ? "up" : "down";
+    const sentiment = sentimentFor(direction, polarity);
+    return { pct: null, direction, sentiment, note: "New this month" };
+  }
+
+  // 2) sign flip (profit -> loss or loss -> profit) — ratio is nonsense
+  if ((previous < 0 && current > 0) || (previous > 0 && current < 0)) {
+    const direction = current > previous ? "up" : "down";
+    const sentiment = sentimentFor(direction, polarity);
+    return {
+      pct: null,
+      direction,
+      sentiment,
+      note: current < 0 ? "Swung to a loss" : "Swung to a profit",
+    };
+  }
+
+  // 3) normal case — both same sign, real baseline
+  const pct = ((current - previous) / Math.abs(previous)) * 100;
+  const direction = pct > 0 ? "up" : pct < 0 ? "down" : "flat";
+  return { pct, direction, sentiment: sentimentFor(direction, polarity) };
 }

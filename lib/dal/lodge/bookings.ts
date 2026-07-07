@@ -3,7 +3,7 @@ import {booking} from "@/drizzle/schema/booking-schema";
 import {Booking} from "@/types/utils";
 import {recentActivity} from "@/drizzle/schema/recent-activity-schema";
 import {room} from "@/drizzle/schema/room-schema";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, gte, isNull, lt, sql } from "drizzle-orm";
 import {payment} from "@/drizzle/schema/payment-schema";
 import {formatCurrency} from "@/lib/utils";
 import {createNotification} from "@/lib/dal/user-notifications";
@@ -84,7 +84,14 @@ export const createBookingAction = async (data: Omit<MutateBooking, "organizatio
     })
 }
 
-export const getBookingAction = async (organizationId: string): Promise<QueryBooking[]> => {
+export const getBookingAction = async (
+    organizationId: string,
+    year: number,
+    month: number,
+): Promise<QueryBooking[]> => {
+    const startOfMonth = new Date(year, month - 1, 1);
+    const startOfNextMonth = new Date(year, month, 1);
+
     return db
         .select({
             id: booking.id,
@@ -111,8 +118,19 @@ export const getBookingAction = async (organizationId: string): Promise<QueryBoo
         .where(
             and(
                 eq(booking.organizationId, organizationId),
-                isNull(booking.deletedAt)
+                isNull(booking.deletedAt),
+                lt(booking.checkIn, startOfNextMonth),
+                gte(booking.checkOut, startOfMonth),
             )
+        )
+        .orderBy(
+            sql`CASE ${booking.status}
+                WHEN 'checked-in' THEN 0
+                WHEN 'reserved' THEN 1
+                WHEN 'checked-out' THEN 2
+                WHEN 'cancelled' THEN 3 
+            END`,
+            desc(booking.checkIn),
         )
 }
 

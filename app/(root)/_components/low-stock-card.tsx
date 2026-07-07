@@ -2,25 +2,40 @@
 
 import SectionHeader from "@/components/section-header";
 import StockBadge from "@/components/stock-badge";
-import {Package} from "lucide-react";
+import {Package, PackagePlus, RefreshCcw} from "lucide-react";
 import {listInventory} from "@/lib/actions/hardware/inventory/queries";
 import {useOrg} from "@/lib/context/org-context";
 import { useQuery } from "@tanstack/react-query";
 import {getStockStatus} from "@/lib/utils";
 import {Skeleton} from "@/components/ui/skeleton";
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger
+} from "@/components/ui/dialog";
+import RestockForm from "@/app/(root)/(hardware)/inventory/_components/restock-form";
+import {Button} from "@/components/ui/button";
+import { useState } from "react";
 
 const LowStockCard = () => {
     const {activeOrganization} = useOrg()
+    const [restockId, setRestockId] = useState<string | null>(null)
+    const [isRestockFormComplete, setIsRestockFormComplete] = useState<boolean>(false);
 
     const orgId = activeOrganization?.id
     const {data: inventoryItems = [], isLoading: loadingInventoryItems} = useQuery({
         queryKey: ["inventory", orgId],
         queryFn: listInventory,
         enabled: !!orgId,
-        staleTime: 7 * 60 * 60 & 1000,
+        staleTime: 7 * 60 * 60 * 1000,
     })
 
-    const lowStockItems = inventoryItems.filter(i => getStockStatus(i.units) !== "in-stock")
+    const lowStockItems = inventoryItems
+        .filter(i => getStockStatus(i.units) !== "in-stock")
+        .sort((a, b) => a.units - b.units)
 
     return (
         <>
@@ -29,7 +44,7 @@ const LowStockCard = () => {
                 subtitle="Items requiring reorder"
                 action="inventory"
             />
-            <div className="space-y-2">
+            <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
                 {loadingInventoryItems ? (
                     Array.from({ length: 4 }).map((_, index) => (
                         <div key={index} className="flex items-center gap-3 p-3 rounded-xl bg-muted/30">
@@ -60,6 +75,45 @@ const LowStockCard = () => {
                                 <p className="text-[10px] text-muted-foreground">{item.units} left</p>
                             </div>
                             <StockBadge status={getStockStatus(item.units)} />
+                            <Dialog open={restockId === item.id} onOpenChange={(open) => {
+                                setRestockId(open ? item.id : null)
+                                if (!open) {
+                                    setIsRestockFormComplete(false)
+                                }
+                            }}
+                            >
+                                <DialogTrigger
+                                    render={
+                                        <Button
+                                            onClick={() => setRestockId(item.id)}
+                                            variant="ghost"
+                                            size="icon-sm"
+                                            title="Restock"
+                                            className="text-muted-foreground cursor-pointer shrink-0"
+                                        >
+                                            <RefreshCcw size={13} />
+                                        </Button>
+                                    }
+                                />
+                                <DialogContent>
+                                    {!isRestockFormComplete && (
+                                        <DialogHeader className="flex flex-row gap-3 pt-3">
+                                            <div className="w-10 h-10 bg-[#214079]/15 styled-shape rounded-lg flex items-center justify-center">
+                                                <PackagePlus size={18} className="text-[#214079]" />
+                                            </div>
+                                            <div className="leading-2">
+                                                <DialogTitle>Restock item</DialogTitle>
+                                                <DialogDescription>Restock inventory items</DialogDescription>
+                                            </div>
+                                        </DialogHeader>
+                                    )}
+                                    <RestockForm
+                                        item={item}
+                                        onCompleteChange={setIsRestockFormComplete}
+                                        onClose={() => setRestockId(null)}
+                                    />
+                                </DialogContent>
+                            </Dialog>
                         </div>
                     ))
                 )}

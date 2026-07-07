@@ -20,19 +20,19 @@ import {useNetwork} from "@/components/providers/network-provider";
 import {listStaff} from "@/lib/actions/staff/queries";
 import { useQuery } from "@tanstack/react-query";
 import {Skeleton} from "@/components/ui/skeleton";
+import {Roles} from "@/types/utils";
 
 const TeamWrapper = () => {
     const [search, setSearch] = useState("");
-    const {isOrgSwitching, activeOrganization, isOrgLoading} = useOrg()
+    const {isOrgSwitching, activeOrganization, isOrgLoading, role} = useOrg()
     const {isOnline} = useNetwork()
     const [isFormComplete, setIsFormComplete] = useState(false)
 
     const orgId = activeOrganization?.id
-    const orgName = activeOrganization?.name ?? ""
 
     const {data: staff = [], isLoading: loadingStaff} = useQuery({
         queryKey: ["staff", orgId],
-        queryFn: listStaff,
+        queryFn: () => listStaff(role as Roles),
         enabled: !!orgId,
         staleTime: Infinity,
     })
@@ -94,7 +94,7 @@ const TeamWrapper = () => {
                     ))}
                 </div>
             ) : members.length > 0 ? (
-                <TeamMemberCard members={members} orgName={orgName}/>
+                <TeamMemberCard members={members} />
             ) : (
                 <div className="text-center py-20">
                     <div className="w-14 h-14 bg-muted rounded-2xl flex items-center justify-center mx-auto mb-4">

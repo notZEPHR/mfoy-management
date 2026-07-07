@@ -3,10 +3,14 @@
 import {apiAuthentication} from "@/lib/server/api-authentication";
 import {addSalesAction, updateSalesAction} from "@/lib/dal/hardware/sales";
 import {SalesValues} from "@/app/(root)/(hardware)/sales/_components/sales-form";
+import {Roles} from "@/types/utils";
 
 
-export const addSale = async (data: SalesValues) => {
-    const {organizationId, userId, session} = await apiAuthentication()
+export const addSale = async (data: SalesValues, role: Roles) => {
+    const {organizationId, session, userId} = await apiAuthentication()
+
+    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
+
     const userName = session.user.name
 
     const {date, product: inventoryItemId, total, ...rest} = data
@@ -19,8 +23,11 @@ export const addSale = async (data: SalesValues) => {
     }
 }
 
-export const updateSale = async (data: SalesValues) => {
-    const {organizationId, userId, session} = await apiAuthentication()
+export const updateSale = async (data: SalesValues, role: Roles) => {
+    const {organizationId, session, userId} = await apiAuthentication()
+
+    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
+
     const userName = session.user.name
 
     if (!data.id) throw new Error("Sale ID is required")

@@ -19,6 +19,7 @@ import { useState } from "react";
 import SuccessAnimation from "@/app/(root)/_components/success-animation";
 import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
 import {useOrg} from "@/lib/context/org-context";
+import {Roles} from "@/types/utils";
 
 export type MembersValues = z.input<typeof MemberSchema>
 
@@ -31,12 +32,12 @@ interface MemberFormProps {
 
 const MemberForm = ({ mode, defaultValues, onCompleteChange, onClose }: MemberFormProps) => {
     const {isOnline} = useNetwork()
-    const {activeOrganization} = useOrg()
+    const {activeOrganization, role} = useOrg()
     const [isComplete, setIsComplete] = useState(false)
 
     const { control, formState: {isValid}, handleSubmit, setValue, reset } = useForm<MembersValues>({
         resolver: zodResolver(MemberSchema),
-        mode: "onTouched",
+        mode: "onBlur",
         defaultValues: defaultValues ?? {
             name: "",
             gender: "male",
@@ -44,6 +45,7 @@ const MemberForm = ({ mode, defaultValues, onCompleteChange, onClose }: MemberFo
             email: "",
             phone: "",
             role: "member",
+            position: "",
             status: "active",
             image: null
         }
@@ -66,12 +68,14 @@ const MemberForm = ({ mode, defaultValues, onCompleteChange, onClose }: MemberFo
     const queryClient = useQueryClient()
     const {mutate: addStaffMutation, isPending: addingStaff} = useMutation({
         mutationKey: ["add-staff"],
-        mutationFn: (values: MembersValues) => addStaff(values),
+        mutationFn: (values: MembersValues) => addStaff(values, role as Roles),
         onSuccess: () => {
             setIsComplete(true);
             onCompleteChange?.(true)
             toast.success("Staff added successfully")
-            queryClient.invalidateQueries({ queryKey: ["staff", orgId] })
+            queryClient.invalidateQueries({ queryKey: ["staff", orgId]})
+            queryClient.invalidateQueries({ queryKey: ["activities", orgId]})
+            queryClient.invalidateQueries({ queryKey: ["invitations", orgId]})
         },
         onError: (error: any) => {
             toast.error(error.message || "Error adding staff")
@@ -80,12 +84,13 @@ const MemberForm = ({ mode, defaultValues, onCompleteChange, onClose }: MemberFo
 
     const {mutate: updateStaffMutation, isPending: updatingStaff} = useMutation({
         mutationKey: ["update-staff"],
-        mutationFn: (values: MembersValues) => updateStaff(values),
+        mutationFn: (values: MembersValues) => updateStaff(values, role as Roles),
         onSuccess: () => {
             setIsComplete(true);
             onCompleteChange?.(true)
             toast.success("Staff updated successfully")
-            queryClient.invalidateQueries({ queryKey: ["staff", orgId] })
+            queryClient.invalidateQueries({ queryKey: ["staff", orgId]})
+            queryClient.invalidateQueries({ queryKey: ["activities", orgId]})
         },
         onError: (error: any) => {
             toast.error(error.message || "Error updating staff")
@@ -360,6 +365,35 @@ const MemberForm = ({ mode, defaultValues, onCompleteChange, onClose }: MemberFo
                                             )}
                                         />
                                     </div>
+                                    <Controller
+                                        name="position"
+                                        control={control}
+                                        render={({ field, fieldState }) => (
+                                            <Field data-invalid={fieldState.invalid}>
+                                                <FieldLabel
+                                                    htmlFor="position"
+                                                    className="text-xs font-semibold text-foreground mb-1.5 block uppercase tracking-wider"
+                                                >
+                                                    Job Position
+                                                </FieldLabel>
+                                                <Input
+                                                    noRing
+                                                    {...field}
+                                                    type="text"
+                                                    id="position"
+                                                    className="w-full p-5 styled-shape rounded-lg border border-border bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#214079]/40 focus:border-[#214079] transition-all"
+                                                    placeholder="e.g. Accountant"
+                                                    disabled={addingStaff || updatingStaff}
+                                                    aria-label="staff position"
+                                                    aria-invalid={fieldState.invalid}
+                                                    aria-describedby={fieldState.invalid ? "position-error" : undefined}
+                                                />
+                                                {fieldState.invalid && (
+                                                    <FieldError id="position-error" errors={[fieldState.error]} />
+                                                )}
+                                            </Field>
+                                        )}
+                                    />
                                     <Controller
                                         name="image"
                                         control={control}

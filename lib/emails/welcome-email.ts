@@ -7,7 +7,7 @@ interface WelcomeEmailData {
 
 export const sendWelcomeEmail = async ({ user }: WelcomeEmailData) => {
     await sendEmail({
-        from: process.env.POSTMARK_WELCOME_EMAIL!,
+        from: `Archispace <${process.env.POSTMARK_WELCOME_EMAIL!}>`,
         to: user.email,
         subject: "Welcome to Archispace Management!",
         html: `

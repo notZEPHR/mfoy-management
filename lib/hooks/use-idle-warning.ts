@@ -25,6 +25,11 @@ export function useIdleWarning({
     const showWarningRef = useRef(showWarning)
     showWarningRef.current = showWarning
 
+    const onTimeoutRef = useRef(onTimeout)
+    onTimeoutRef.current = onTimeout
+    const onStayActiveRef = useRef(onStayActive)
+    onStayActiveRef.current = onStayActive
+
     const clearTimers = useCallback(() => {
         if (idleTimer.current) clearTimeout(idleTimer.current)
         if (countdownTimer.current) clearInterval(countdownTimer.current)
@@ -37,16 +42,16 @@ export function useIdleWarning({
             setSecondsLeft((s) => {
                 if (s <= 1) {
                     if (countdownTimer.current) clearInterval(countdownTimer.current)
-                    onTimeout()
+                    onTimeoutRef.current()
                     return 0
                 }
                 return s - 1
             })
         }, 1000)
-    }, [warningDuration, onTimeout])
+    }, [warningDuration])
 
     const resetIdle = useCallback(() => {
-        if (showWarningRef.current) return   // activity behind the dialog shouldn't reset it
+        if (showWarningRef.current) return
         if (idleTimer.current) clearTimeout(idleTimer.current)
         idleTimer.current = setTimeout(startWarning, idleBeforeWarning)
     }, [idleBeforeWarning, startWarning])
@@ -54,9 +59,9 @@ export function useIdleWarning({
     const stayActive = useCallback(() => {
         clearTimers()
         setShowWarning(false)
-        onStayActive?.()
+        onStayActiveRef.current?.()
         resetIdle()
-    }, [clearTimers, onStayActive, resetIdle])
+    }, [clearTimers, resetIdle])
 
     useEffect(() => {
         if (!enabled) {
@@ -74,7 +79,7 @@ export function useIdleWarning({
             events.forEach((e) => window.removeEventListener(e, handler))
             clearTimers()
         }
-    }, [enabled, resetIdle, clearTimers])
+    }, [enabled])
 
     return { showWarning, secondsLeft, stayActive }
 }

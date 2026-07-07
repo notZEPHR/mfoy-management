@@ -12,6 +12,7 @@ interface OrgContextType {
     organizations: Organization[]
     role: string | undefined
     setActiveOrganization: typeof authClient.organization.setActive
+    updateOrganization: typeof authClient.organization.update
     setOrgSwitching: (val: boolean) => void
 }
 
@@ -36,6 +37,7 @@ export const OrgProvider = ({ children }: { children: ReactNode }) => {
             organizations: organizations ?? [],
             role,
             setActiveOrganization: authClient.organization.setActive,
+            updateOrganization: authClient.organization.update,
             setOrgSwitching,
         }}>
             {children}

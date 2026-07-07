@@ -11,11 +11,17 @@ import {
 } from "@/lib/actions/notifications/mutations";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {listNotifications} from "@/lib/actions/notifications/queries";
-import {Notification} from "@/types/utils";
+import {Notification, Roles} from "@/types/utils";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
+import {useOrg} from "@/lib/context/org-context";
+import { Route } from "next";
 
-const NotificationDialog = ({ orgId, isOrgLoading }: { orgId: string, isOrgLoading?: boolean }) => {
+const NotificationDialog = ({ orgId, isOrgLoading }: { orgId?: string, isOrgLoading?: boolean }) => {
+    const {role} = useOrg()
     const {push} = useRouter()
+    const [open, setOpen] = useState<boolean>(false)
+
     const queryKey = ['notifications', orgId]
     const {data: notifications = [], isLoading: loadingNotifications} = useQuery({
         queryKey,
@@ -30,7 +36,7 @@ const NotificationDialog = ({ orgId, isOrgLoading }: { orgId: string, isOrgLoadi
     const queryClient = useQueryClient()
     const {mutate: markAsRead} = useMutation({
         mutationKey: ['mark-as-read', orgId],
-        mutationFn: (id: string) => markNotificationAsRead(id),
+        mutationFn: (id: string) => markNotificationAsRead(id, role as Roles),
         onMutate: async (id) => {
             await queryClient.cancelQueries({ queryKey })
             const previous = queryClient.getQueryData<Notification[]>(queryKey)
@@ -49,7 +55,7 @@ const NotificationDialog = ({ orgId, isOrgLoading }: { orgId: string, isOrgLoadi
 
     const {mutate: markAllAsRead} = useMutation({
         mutationKey: ['mark-all-as-read', orgId],
-        mutationFn: () => markAllNotificationsAsRead(),
+        mutationFn: () => markAllNotificationsAsRead(role as Roles),
         onMutate: async () => {
             await queryClient.cancelQueries({ queryKey })
             const previous = queryClient.getQueryData<Notification[]>(queryKey)
@@ -68,7 +74,7 @@ const NotificationDialog = ({ orgId, isOrgLoading }: { orgId: string, isOrgLoadi
 
     const {mutate: clearAllNotifications} = useMutation({
         mutationKey: ['clear-all-notifications', orgId],
-        mutationFn: () => clearNotifications(),
+        mutationFn: () => clearNotifications(role as Roles),
         onMutate: async () => {
             await queryClient.cancelQueries({ queryKey })
             const previous = queryClient.getQueryData<Notification[]>(queryKey)
@@ -82,8 +88,15 @@ const NotificationDialog = ({ orgId, isOrgLoading }: { orgId: string, isOrgLoadi
             queryClient.invalidateQueries({ queryKey })
         },
     })
+
+    const onNotificationClick = (item: Notification) => {
+        if (!item.read) markAsRead(item.id)
+        push(`${item.href}` as Route)
+        setOpen(false)
+    }
+
     return (
-        <Popover>
+        <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger
                 render={
                     <Button
@@ -151,10 +164,7 @@ const NotificationDialog = ({ orgId, isOrgLoading }: { orgId: string, isOrgLoadi
                         {notifications.slice(0, 8).map((item) => (
                             <div
                                 key={item.id}
-                                onClick={() => {
-                                    if (!item.read) markAsRead(item.id)
-                                    push(`${item.href}`)
-                                }}
+                                onClick={() => onNotificationClick(item)}
                                 className={cn(
                                     "px-4 py-3 hover:bg-muted/30 transition-colors cursor-pointer flex gap-3",
                                     !item.read && "bg-[#214079]/5"

@@ -22,10 +22,11 @@ import {useNetwork} from "@/components/providers/network-provider";
 import {listRooms} from "@/lib/actions/lodge/rooms/queries";
 import { useQuery } from "@tanstack/react-query";
 import {Skeleton} from "@/components/ui/skeleton";
+import {Roles} from "@/types/utils";
 
 const RoomsWrapper = () => {
     const [filter, setFilter] = useState("all");
-    const {isOrgSwitching, activeOrganization, isOrgLoading} = useOrg()
+    const {isOrgSwitching, activeOrganization, isOrgLoading, role} = useOrg()
     const {isOnline} = useNetwork()
     const [isFormComplete, setIsFormComplete] = useState(false);
 
@@ -33,7 +34,7 @@ const RoomsWrapper = () => {
 
     const { data: rooms = [], isLoading: loadingRooms } = useQuery({
         queryKey: ['rooms', orgId],
-        queryFn: listRooms,
+        queryFn: () => listRooms(role as Roles),
         enabled: !!orgId,
         staleTime: 24 * 60 * 60 * 1000,
     })

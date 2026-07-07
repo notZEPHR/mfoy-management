@@ -1,6 +1,6 @@
 import {db} from "@/drizzle";
 import {inventoryItem} from "@/drizzle/schema/inventory-item-schema";
-import { eq, isNull, and, sql } from "drizzle-orm";
+import { eq, isNull, and, sql, ne } from "drizzle-orm";
 import {recentActivity} from "@/drizzle/schema/recent-activity-schema";
 import {createNotification} from "@/lib/dal/user-notifications";
 import {Inventory} from "@/types/utils";
@@ -11,23 +11,28 @@ type QueryInventory = Inventory;
 type MutateInventory = typeof inventoryItem.$inferInsert
 type NewActivity = typeof recentActivity.$inferInsert;
 
-export const addInventoryAction = async (data: Omit<MutateInventory, "id" | "organizationId" | "createdBy">, organizationId: string, userId: string, userName: string) => {
+export const addInventoryAction = async (data: Omit<MutateInventory, "id" | "organizationId" | "attributesKey" | "createdBy">, organizationId: string, attributesKey: string, userId: string, userName: string) => {
     await db.transaction(async (tx) => {
-        const [skuCheck] = await tx
-            .select({ sku: inventoryItem.sku })
+        if (!data.typeId) {
+            throw new Error("Select a product type.");
+        }
+
+        const [dupe] = await tx
+            .select({ id: inventoryItem.id })
             .from(inventoryItem)
             .where(
                 and(
                     eq(inventoryItem.organizationId, organizationId),
-                    eq(inventoryItem.sku, data.sku),
+                    eq(inventoryItem.typeId, data.typeId),
+                    eq(inventoryItem.attributesKey, attributesKey),
                     isNull(inventoryItem.deletedAt),
-                )
-            )
+                ),
+            );
 
-        if (skuCheck) throw new Error("SKU already exists in inventory")
+        if (dupe) throw new Error("You already have this exact product in inventory.");
         await tx
             .insert(inventoryItem)
-            .values({...data, organizationId, createdBy: userId})
+            .values({...data, organizationId, attributesKey, createdBy: userId})
 
         const units = data.units ?? 0
         const hasPurchase = !!data.supplierId && units > 0
@@ -73,6 +78,9 @@ export const getInventoryAction = async (organizationId: string): Promise<QueryI
             name: inventoryItem.name,
             sku: inventoryItem.sku,
             category: inventoryItem.category,
+            attributes: inventoryItem.attributes,
+            typeId: inventoryItem.typeId,
+            attributesKey: inventoryItem.attributesKey,
             buyingPrice: inventoryItem.buyingPrice,
             sellingPrice: inventoryItem.sellingPrice,
             units: inventoryItem.units,
@@ -94,8 +102,27 @@ export const getInventoryAction = async (organizationId: string): Promise<QueryI
         )
 }
 
-export const updateInventoryAction = async (inventoryId: string, organizationId: string, data: Omit<MutateInventory, "id" | "organizationId" | "createdBy">, userId: string, userName: string) => {
+export const updateInventoryAction = async (inventoryId: string, organizationId: string, data: Omit<MutateInventory, "id" | "organizationId" | "attributesKey" | "createdBy">, attributesKey: string, userId: string, userName: string) => {
     await db.transaction(async (tx) => {
+        if (!data.typeId) {
+            throw new Error("Select a product type.");
+        }
+
+        const [dupe] = await tx
+            .select({ id: inventoryItem.id })
+            .from(inventoryItem)
+            .where(
+                and(
+                    eq(inventoryItem.organizationId, organizationId),
+                    eq(inventoryItem.typeId, data.typeId),
+                    eq(inventoryItem.attributesKey, attributesKey),
+                    ne(inventoryItem.id, inventoryId),
+                    isNull(inventoryItem.deletedAt),
+                ),
+            );
+
+        if (dupe) throw new Error("Another item with these exact specs already exists.");
+
         await tx
             .update(inventoryItem)
             .set(data)
@@ -125,7 +152,7 @@ export const updateInventoryAction = async (inventoryId: string, organizationId:
     })
 }
 
-export const restockInventoryAction = async (data: { inventoryItemId: string; quantity: number; date: string }, organizationId: string, userId: string, userName: string) => {
+export const restockInventoryAction = async (data: { inventoryItemId: string, quantity: number, date: string, supplierId?: string | null }, organizationId: string, userId: string, userName: string) => {
     await db.transaction(async (tx) => {
         if (!data.inventoryItemId) throw new Error("Inventory item is required")
         if (!data.quantity || data.quantity <= 0) throw new Error("Quantity must be greater than zero")

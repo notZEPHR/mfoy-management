@@ -5,9 +5,10 @@ import { PieChart } from "lucide-react";
 import {useOrg} from "@/lib/context/org-context";
 import { useQuery } from "@tanstack/react-query";
 import {salesByCategory} from "@/lib/actions/dashboard/queries";
+import {Roles} from "@/types/utils";
 
 const SalesCategories = () => {
-    const {activeOrganization, isOrgLoading} = useOrg()
+    const {activeOrganization, isOrgLoading, role} = useOrg()
 
     const monthKey = new Intl.DateTimeFormat("en-CA", {
         timeZone: "Africa/Dar_es_Salaam",
@@ -18,7 +19,7 @@ const SalesCategories = () => {
     const orgId = activeOrganization?.id
     const {data: categoryData = [], isLoading: loadingCategoryData} = useQuery({
         queryKey: ["sales-by-category", orgId, monthKey],
-        queryFn: salesByCategory,
+        queryFn: () => salesByCategory(role as Roles),
         enabled: !!orgId,
         staleTime: 30 * 60 * 1000,
     })

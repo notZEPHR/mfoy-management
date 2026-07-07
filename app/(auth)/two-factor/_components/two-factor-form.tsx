@@ -117,7 +117,7 @@ const TwoFactorForm = () => {
                                         onChange={(e) => handleCodeChange(i, e.target.value)}
                                         onKeyDown={(e) => handleKeyDown(i, e)}
                                         onPaste={handlePaste}
-                                        className="w-11 h-13 text-center text-lg font-semibold styled-shape rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#214079]/40 focus:border-[#214079] transition-all"
+                                        className="shadow-md w-11 h-13 text-center text-lg font-semibold styled-shape rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#214079]/40 focus:border-[#214079] transition-all"
                                     />
                                 ))}
                             </div>
@@ -127,7 +127,7 @@ const TwoFactorForm = () => {
                                     type="button"
                                     disabled={isVerifying || code.some(d => !d) || !isOnline}
                                     onClick={() => handleVerifyTotp(code.join(""))}
-                                    className="styled-shape w-full py-5 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] font-bold rounded-lg text-sm transition-colors cursor-pointer"
+                                    className="styled-shape w-full py-5 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] font-bold rounded-lg text-sm transition-colors cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm"
                                 >
                                     {isVerifying ? <Spinner className="h-5 w-5" /> : "Verify and sign in"}
                                 </Button>
@@ -150,7 +150,7 @@ const TwoFactorForm = () => {
                                 variant="outline"
                                 disabled={isVerifying || !isOnline}
                                 onClick={() => setUseBackupCode(true)}
-                                className="w-full py-5 styled-shape rounded-lg text-sm flex items-center justify-center gap-2 cursor-pointer"
+                                className="w-full py-5 styled-shape rounded-lg text-sm flex items-center justify-center gap-2 cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm"
                             >
                                 <KeyRound size={15} />
                                 Use a backup code instead
@@ -159,8 +159,8 @@ const TwoFactorForm = () => {
                     ) : (
                         <form className="space-y-6">
                             <div className="flex flex-row gap-3">
-                                <div className="w-11 h-11 bg-[#214079]/12 styled-shape rounded-lg flex items-center justify-center mb-5">
-                                    <KeyRound size={22} className="text-[#214079]" />
+                                <div className="w-10 h-10 bg-[#214079]/12 styled-shape rounded-lg flex items-center justify-center mb-5">
+                                    <KeyRound size={18} className="text-[#214079]" />
                                 </div>
                                 <div className="leading-2">
                                     <h1 className="text-xl font-bold text-foreground mb-1">Enter backup code</h1>
@@ -178,7 +178,7 @@ const TwoFactorForm = () => {
                                     value={backupCode}
                                     disabled={isVerifying}
                                     onChange={(e) => setBackupCode(e.target.value)}
-                                    className="w-full p-2 text-center font-mono text-xl tracking-widest styled-shape rounded-lg border-2 border-[#214079] bg-background text-foreground focus:outline-none transition-all"
+                                    className="shadow-md w-full p-2 text-center font-mono text-xl tracking-widest styled-shape rounded-lg border border-border bg-background text-foreground focus:outline-none transition-all"
                                 />
                                 <p className="text-xs text-muted-foreground mt-2">Each backup code can only be used once</p>
                             </div>
@@ -188,7 +188,7 @@ const TwoFactorForm = () => {
                                     type="button"
                                     disabled={isVerifying || !backupCode.trim() || !isOnline}
                                     onClick={handleVerifyBackupCode}
-                                    className="styled-shape w-full py-5 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] font-bold rounded-lg text-sm transition-colors cursor-pointer"
+                                    className="styled-shape w-full py-5 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] font-bold rounded-lg text-sm transition-colors cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm"
                                 >
                                     {isVerifying ? <Spinner className="h-5 w-5" /> : "Verify and sign in"}
                                 </Button>
@@ -210,7 +210,7 @@ const TwoFactorForm = () => {
                                 variant="outline"
                                 disabled={isVerifying || !isOnline}
                                 onClick={() => setUseBackupCode(false)}
-                                className="w-full py-5 styled-shape rounded-lg text-sm flex items-center justify-center gap-2 cursor-pointer"
+                                className="w-full py-5 styled-shape rounded-lg text-sm flex items-center justify-center gap-2 cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm"
                             >
                                 <ShieldCheck size={15} />
                                 Use authenticator app instead

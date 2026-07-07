@@ -53,7 +53,7 @@ const PasskeyButton = ({disabled}: PasskeyButtonProps) => {
             variant="outline"
             type="button"
             disabled={loading || disabled}
-            className="mt-4 w-full py-5 border border-border styled-shape rounded-lg text-sm text-foreground hover:bg-muted/50 transition-colors flex items-center justify-center gap-2.5 cursor-pointer"
+            className="shadow-md mt-4 w-full py-5 border border-border styled-shape rounded-lg text-sm text-foreground hover:bg-muted/50 transition-colors flex items-center justify-center gap-2.5 cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm"
             onClick={handlePasskeySignIn}
         >
             {loading ? (

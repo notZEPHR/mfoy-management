@@ -1,5 +1,7 @@
 import z from "zod";
 
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+
 export const SignUpSchema = z.object({
     firstName: z.string().min(2, "First name must be at least 2 characters"),
     lastName: z.string().min(2, "Last name must be at least 2 characters"),
@@ -12,15 +14,27 @@ export const SignUpSchema = z.object({
     phone: z.string().regex(/^0\d{9}$/, "Phone number must start with 0 and contain 10 digits")
 });
 
+export const AcceptInviteSchema = z.object({
+    name: z.string().min(2, "Full name must be at least 2 characters"),
+    email: z.email("Invalid email address"),
+    phone: z.string().regex(/^0\d{9}$/, "Phone number must start with 0 and contain 10 digits"),
+    password: z.string().min(8, "Password must be at least 8 characters"),
+});
+
 export const UpdateUserSchema = z.object({
     name: z.string().min(2, "Name must be at least 2 characters"),
     email: z.email("Invalid email address"),
     phone: z.string().regex(/^0\d{9}$/, "Phone number must start with 0 and contain 10 digits"),
     image: z.union([
-        z.instanceof(File).refine(
-            (f) => ["image/png", "image/jpeg"].includes(f.type),
-            { message: "Must be a PNG or JPEG image" }
-        ),
+        z.instanceof(File)
+            .refine(
+                (f) => ["image/png", "image/jpeg"].includes(f.type),
+                { message: "Must be a PNG or JPEG image" }
+            )
+            .refine(
+                file => file.size <= MAX_IMAGE_BYTES,
+                { message: "Image must be under 5 MB" }
+            ),
         z.url(),
     ]).nullable().optional(),
 });
@@ -46,12 +60,23 @@ export const AddItemSchema = z.object({
     id: z.string().optional(),
     name: z.string().min(2, "Name must be at least 2 characters"),
     category: z.enum(["bulk", "finishing", "electrical", "plumbing", "fittings", "tools", "others"]),
+    typeId: z.string().min(1, "Select a type"),
+    attributes: z.record(z.string(), z.string()).default({}),
     sku: z.string().min(2, "SKU must be at least 2 characters"),
     units: z.number().min(1, "Units must be at least 1"),
     measurement: z.enum(["kg", "pc", "bgs", "m", "lt"]),
     buyingPrice: z.number().min(1, "Buying price must be greater than 0"),
     sellingPrice: z.number().min(1, "Selling price must be greater than 0"),
     supplierId: z.string().min(2, "Supplier must be at least 2 characters"),
+})
+
+export const AddLodgeItemSchema = z.object({
+    id: z.string().optional(),
+    name: z.string().min(2, "Name must be at least 2 characters"),
+    units: z.number().min(1, "Units must be at least 1"),
+    reorderThreshold: z.int().min(0).nullable().default(null),
+    replaceEveryDays: z.int().positive().nullable().default(null),
+    lastReplacedAt: z.string().nullable().default(null),
 })
 
 export const SupplierSchema = z.object({
@@ -61,7 +86,7 @@ export const SupplierSchema = z.object({
     phone: z.string().optional(),
     email: z.string().optional(),
     region: z.string().min(1, "Region must have at least 2 characters"),
-    country: z.enum(["TZ", "UG", "KE"]),
+    country: z.enum(["TZ", "UG", "KE", "CHN"]),
     status: z.enum(["active", "inactive"]).default("active"),
 })
 
@@ -97,6 +122,7 @@ export const ExpenseSchema = z.object({
 
 export const RestockSchema = z.object({
     inventoryItemId: z.string().min(2, "Inventory Id must be at least 2 characters"),
+    supplierId: z.string().optional().nullable(),
     quantity: z.number().min(1, "Amount must be greater than 0"),
     date: z.string().min(2, "Date must be at least 2 characters"),
 })
@@ -110,12 +136,17 @@ export const MemberSchema = z.object({
     email: z.email("Invalid email address").or(z.literal("")).optional(),
     phone: z.string().regex(/^0\d{9}$/, "Phone number must start with 0 and contain 10 digits"),
     role: z.enum(["owner", "admin", "member"]),
+    position: z.string().min(2, "Position must be at least 2 characters"),
     status: z.enum(["active", "on-leave"]),
     image: z.union([
         z.instanceof(File)
             .refine(
                 file => ["image/png", "image/jpeg"].includes(file.type),
                 { message: "File must be a PNG or JPEG image" }
+            )
+            .refine(
+                file => file.size <= MAX_IMAGE_BYTES,
+                { message: "Image must be under 5 MB" }
             ),
         z.url({ message: "Invalid image URL" }),
     ])
@@ -141,7 +172,6 @@ export const MemberSchema = z.object({
 })
 
 export const GeneralSettingsSchema = z.object({
-    id: z.string().optional(),
     name: z.string().min(2, "Name must be at least 2 characters")
 })
 

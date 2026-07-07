@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import SearchInput from "@/components/search-input";
-import FilterButton from "@/components/filter-button";
 import {
     Dialog,
     DialogContent,
@@ -18,7 +17,7 @@ import {ArrowUpRight, Calendar, ArrowDownLeft, Edit2, Eye, MoreHorizontal, Plus,
 import InfoCard from "@/app/(root)/_components/info-card";
 import DataTable from "@/app/(root)/_components/data-table";
 import BookingStatusBadge from "@/app/(root)/_components/booking-status-badge";
-import {capitalizeFirstLetter, formatCurrency, formatDate, getMonthName, toDateInputValue} from "@/lib/utils";
+import {capitalizeFirstLetter, formatCurrency, formatDate, toDateInputValue} from "@/lib/utils";
 import Pagination from "@/app/(root)/_components/pagination";
 import {DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, DropdownMenuItem} from "@/components/ui/dropdown-menu";
 import {
@@ -29,7 +28,7 @@ import {
     AlertDialogTrigger
 } from "@/components/ui/alert-dialog";
 import BookingForm from "@/app/(root)/(lodge)/bookings/_components/booking-form";
-import {Booking, BookingStatus, PaymentMethod} from "@/types/utils";
+import {Booking, BookingStatus, PaymentMethod, Roles} from "@/types/utils";
 import {useOrg} from "@/lib/context/org-context";
 import {BookingSkeleton} from "@/components/global-skeletons";
 import {useNetwork} from "@/components/providers/network-provider";
@@ -40,9 +39,9 @@ import {BOOKING_STATUS, PAYMENT_METHODS} from "@/constants/utils";
 import {listRooms} from "@/lib/actions/lodge/rooms/queries";
 import {cancelBooking, checkIn, checkOut} from "@/lib/actions/lodge/bookings/mutations";
 import {useBookingStatusMutation} from "@/lib/hooks/use-booking-status-mutation";
+import MonthFilter from "@/components/month-filter";
 
 const BookingsWrapper = () => {
-    const [months, setMonths] = useState<string[]>([]);
     const [search, setSearch] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
@@ -53,23 +52,28 @@ const BookingsWrapper = () => {
     const [editBookingId, setEditBookingId] = useState<string | null>(null);
     const [isBookingFormComplete, setIsBookingFormComplete] = useState<boolean>(false);
     const [isEditBookingFormComplete, setIsEditBookingFormComplete] = useState<boolean>(false);
-    const {isOrgSwitching, isOrgLoading, activeOrganization} = useOrg()
+    const {isOrgSwitching, isOrgLoading, activeOrganization, role} = useOrg()
     const {isOnline} = useNetwork()
 
     const orgId = activeOrganization?.id
 
+    const now = new Date()
+    const [period, setPeriod] = useState<{ year: number, month: number }>({
+        year: now.getFullYear(),
+        month: now.getMonth() + 1,
+    })
     const { data: roomData = [], isLoading: loadingRooms } = useQuery({
         queryKey: ['rooms', orgId],
-        queryFn: listRooms,
+        queryFn: () => listRooms(role as Roles),
         enabled: !!orgId,
         staleTime: 24 * 60 * 60 * 1000,
     })
 
     const roomOptions = roomData.map((r) => ({ number: r.number, price: Number(r.price) }))
 
-    const {data: bookings = [], isLoading: isBookingsLoading} = useQuery({
-        queryKey: ['bookings', orgId],
-        queryFn: listBookings,
+    const {data: bookings = [], isLoading: isBookingsLoading, isFetching} = useQuery({
+        queryKey: ['bookings', orgId, period.year, period.month],
+        queryFn: () => listBookings(period.year, period.month, role as Roles),
         enabled: !!orgId,
         staleTime: 24 * 60 * 60 * 1000,
     })
@@ -77,40 +81,36 @@ const BookingsWrapper = () => {
     const isLoading = isOrgLoading || isBookingsLoading;
 
     const { mutate: checkInGuest, isPending: checkingInGuest } = useBookingStatusMutation(
-        ({ bookingId, roomId, guestName }) => checkIn(bookingId, roomId, guestName),
+        ({ bookingId, roomId, guestName }) => checkIn(role as Roles, bookingId, roomId, guestName),
         "checked-in",
         "Guest checked in",
         "Failed to check in guest",
+        period.year,
+        period.month
     )
 
     const { mutate: checkOutGuest, isPending: checkingOutGuest } = useBookingStatusMutation(
-        ({ bookingId, roomId, guestName }) => checkOut(bookingId, roomId, guestName),
+        ({ bookingId, roomId, guestName }) => checkOut(role as Roles, bookingId, roomId, guestName),
         "checked-out",
         "Guest checked out",
         "Failed to check out guest",
+        period.year,
+        period.month
     )
 
     const { mutate: cancelReservation, isPending: cancellingReservation } = useBookingStatusMutation(
-        ({ bookingId, roomId, guestName }) => cancelBooking(bookingId, roomId, guestName),
+        ({ bookingId, roomId, guestName }) => cancelBooking(role as Roles, bookingId, roomId, guestName),
         "cancelled",
         "Reservation cancelled",
         "Failed to cancel reservation",
+        period.year,
+        period.month
     )
 
-    const filtered = bookings.filter(b => {
-        const matchSearch =
-            b.guestName.toLowerCase().includes(search.toLowerCase()) ||
-            b.roomNumber?.toLowerCase().includes(search.toLowerCase());
-        const matchMonth =
-            months.length === 0 ||
-            months.includes(getMonthName(new Date(b.checkIn).getMonth()));
-        return matchSearch && matchMonth;
-    });
-
-    const handleMonthChange = (value: string[]) => {
-        setMonths(value);
-        setCurrentPage(1);
-    };
+    const filtered = bookings.filter(b =>
+        b.guestName.toLowerCase().includes(search.toLowerCase()) ||
+        b.roomNumber?.toLowerCase().includes(search.toLowerCase())
+    );
 
     const totalPages = Math.ceil(filtered.length / pageSize);
     const paginatedItems = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
@@ -126,7 +126,10 @@ const BookingsWrapper = () => {
             <div className="flex flex-col md:flex-row gap-3 mb-5 items-stretch md:items-center">
                 <SearchInput search={search} setSearch={setSearch} placeholder="Search guest or room"/>
                 <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 no-scrollbar">
-                    <FilterButton value={months} onChange={handleMonthChange} />
+                    <MonthFilter
+                        value={period}
+                        onChange={(p) => { setPeriod(p); setCurrentPage(1); }}
+                    />
                     <Dialog>
                         <DialogTrigger
                             render={
@@ -237,7 +240,7 @@ const BookingsWrapper = () => {
                     )
                 }
             >
-                {isLoading ? (
+                {(isLoading || isFetching) ? (
                     Array.from({ length: pageSize }).map((_, index) => (
                         <tr key={index}>
                             <td className="px-4 py-3.5"><Skeleton className="styled-shape rounded-lg h-5 w-28" /></td>

@@ -4,14 +4,12 @@ import {expense} from "@/drizzle/schema/expense-schema";
 import {and, eq, gte, ne, sql, desc, isNull, lt } from "drizzle-orm";
 import {booking} from "@/drizzle/schema/booking-schema";
 import {room} from "@/drizzle/schema/room-schema";
-import {buildWeekWindow, LOW_STOCK_THRESHOLD} from "@/lib/utils";
+import {buildWeekWindow, computeChange, LOW_STOCK_THRESHOLD} from "@/lib/utils";
 import {recentActivity} from "@/drizzle/schema/recent-activity-schema";
 import {user} from "@/drizzle/schema/auth-schema";
 import {sale} from "@/drizzle/schema/sale-schema";
 import {inventoryItem} from "@/drizzle/schema/inventory-item-schema";
-
-const pctChange = (current: number, previous: number) =>
-    previous === 0 ? 0 : ((current - previous) / previous) * 100
+import {Change} from "@/types/utils";
 
 export const dashboardStats = async (
     orgType: "lodge" | "hardware",
@@ -75,15 +73,25 @@ export const dashboardStats = async (
     const netLast = revLast - expLast
 
     const lowStock = lowStockResult?.[0]?.count ?? null
+    const lowStockChange: Change = { pct: null, direction: "flat" as const, sentiment: "neutral" as const, note: undefined }
 
     return {
-        revenue: { value: revThis, change: pctChange(revThis, revLast) },
-        expenses: { value: expThis, change: pctChange(expThis, expLast) },
-        netProfit: { value: netThis, change: pctChange(netThis, netLast) },
+        revenue: {
+            value: revThis,
+            ...computeChange(revThis, revLast, "higher-is-good"),
+        },
+        expenses: {
+            value: expThis,
+            ...computeChange(expThis, expLast, "higher-is-bad"),
+        },
+        netProfit: {
+            value: netThis,
+            ...computeChange(netThis, netLast, "higher-is-good"),
+        },
         bookings: bk
-            ? { value: bk.total, change: pctChange(bk.thisMonth, bk.lastMonth) }
+            ? { value: bk.total, ...computeChange(bk.thisMonth, bk.lastMonth, "higher-is-good") }
             : null,
-        lowStock: { value: lowStock, change: 0},
+        lowStock: { value: lowStock, ...lowStockChange },
     }
 }
 
@@ -208,7 +216,7 @@ export const weeklyOccupancy = async (organizationId: string) => {
     })
 }
 
-export const recentActivities = async (userId: string, organizationId: string, limit = 5) => {
+export const recentActivities = async (userId: string, organizationId: string, limit = 6) => {
     return db
         .select({
             id: recentActivity.id,

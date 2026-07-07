@@ -19,6 +19,7 @@ import { useState } from "react";
 import {useOrg} from "@/lib/context/org-context";
 import SuccessAnimation from "@/app/(root)/_components/success-animation";
 import {room} from "@/drizzle/schema/room-schema";
+import {Roles} from "@/types/utils";
 
 type RoomValues = z.input<typeof RoomSchema>
 type Room = typeof room.$inferInsert
@@ -32,12 +33,12 @@ interface RoomFormProps {
 
 const RoomForm = ({ mode, defaultValues, onCompleteChange, onClose }: RoomFormProps) => {
     const {isOnline} = useNetwork()
-    const {activeOrganization} = useOrg()
+    const {activeOrganization, role} = useOrg()
     const [isComplete, setIsComplete] = useState(false)
 
     const { control, formState: {isValid}, handleSubmit, reset } = useForm<RoomValues>({
         resolver: zodResolver(RoomSchema),
-        mode: "onTouched",
+        mode: "onBlur",
         defaultValues: defaultValues ?? {
             number: "",
             type: "single",
@@ -52,12 +53,13 @@ const RoomForm = ({ mode, defaultValues, onCompleteChange, onClose }: RoomFormPr
     const queryClient = useQueryClient()
     const {mutate: createRoomMutation, isPending: creatingRoom} = useMutation({
         mutationKey: ["create-room", orgId],
-        mutationFn: (values: RoomValues) => addRoom(values),
+        mutationFn: (values: RoomValues) => addRoom(values, role as Roles),
         onSuccess: () => {
             setIsComplete(true);
             onCompleteChange?.(true)
             toast.success("Room created successfully")
             queryClient.invalidateQueries({ queryKey: ["rooms", orgId] })
+            queryClient.invalidateQueries({ queryKey: ["activities", orgId] })
         },
         onError: (error) => {
             toast.error(error.message || "Error creating room")
@@ -66,12 +68,13 @@ const RoomForm = ({ mode, defaultValues, onCompleteChange, onClose }: RoomFormPr
 
     const {mutate: updateRoomMutation, isPending: updatingRoom} = useMutation({
         mutationKey: ["update-room", orgId],
-        mutationFn: (values: RoomValues) => updateRoom(values),
+        mutationFn: (values: RoomValues) => updateRoom(values, role as Roles),
         onSuccess: () => {
             setIsComplete(true);
             onCompleteChange?.(true)
             toast.success("Room updated successfully")
             queryClient.invalidateQueries({ queryKey: ["rooms", orgId] })
+            queryClient.invalidateQueries({ queryKey: ["activities", orgId] })
         },
         onError: (error) => {
             toast.error(error.message || "Error updating room")

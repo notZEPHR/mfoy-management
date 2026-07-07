@@ -8,14 +8,19 @@ import {listBookings} from "@/lib/actions/lodge/bookings/queries";
 import {useOrg} from "@/lib/context/org-context";
 import { useQuery } from "@tanstack/react-query";
 import {Skeleton} from "@/components/ui/skeleton";
+import {Roles} from "@/types/utils";
 
 
 const BookingCard = ({ orgId }: { orgId?: string }) => {
-    const {isOrgLoading} = useOrg()
+    const {isOrgLoading, role} = useOrg()
+
+    const now = new Date()
+    const year = now.getFullYear()
+    const month = now.getMonth() + 1
 
     const {data: bookings = [], isLoading: isBookingsLoading} = useQuery({
-        queryKey: ['bookings', orgId],
-        queryFn: listBookings,
+        queryKey: ['bookings', orgId, year, month],
+        queryFn: () => listBookings(year, month, role as Roles),
         enabled: !!orgId,
         staleTime: 24 * 60 * 60 * 1000,
     })

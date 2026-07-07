@@ -11,11 +11,12 @@ import {
     ShoppingCart,
     Truck,
     Users, Wrench,
-    X
+    X,
+    ShoppingBasket
 } from "lucide-react";
 import {
     RevenueExpenseData,
-    Notification, Categories,
+    Categories,
 } from "@/types/utils";
 import React from "react";
 import {notificationType, organization} from "@/drizzle/schema"
@@ -60,8 +61,6 @@ export const ROOM_STATUS = [
 export const BOOKING_STATUS = [
     {label: "Checked In", value: "checked-in"},
     {label: "Reserved", value: "reserved"},
-    {label: "Checked Out", value: "checked-out"},
-    {label: "Cancelled", value: "cancelled"},
 ]
 
 export const MAINTENANCE_TYPES = [
@@ -81,6 +80,7 @@ export const PAYMENT_METHODS = [
 export const VIEW_META: Record<string, string> = {
     dashboard: "Dashboard",
     inventory: "Inventory",
+    items: "Items",
     suppliers: "Suppliers",
     sales: "Sales",
     expenses: "Expenses",
@@ -96,14 +96,6 @@ export const VIEW_META: Record<string, string> = {
     settings: "Settings",
     profile: "Profile",
 };
-
-export const NOTIFICATIONS: Notification[] = [
-    { id: "1", type: "booking", message: "New booking BK-8820 confirmed for Amelia Rosewood", time: "2 min ago", read: false },
-    { id: "2", type: "payment", message: "Payment of $2,250 received from James Worthington", time: "18 min ago", read: true },
-    { id: "3", type: "alert", message: "Low stock alert: 3/4\" Copper Pipe below reorder point", time: "1 hr ago", read: true },
-    { id: "4", type: "checkout", message: "William Ashby checked out from Forest View Double 202", time: "3 hr ago", read: false },
-    { id: "5", type: "maintenance", message: "Room 202 marked for maintenance by Marcus Webb", time: "Yesterday", read: false },
-];
 
 export const REVENUE_DATA: RevenueExpenseData[] = [
     { id: "1", month: "Jan", revenue: 42800, expenses: 28400 },
@@ -161,6 +153,9 @@ export const activityIcons: Record<string, React.ElementType> = {
     inventoryCreated: Boxes,
     inventoryUpdated: Boxes,
     inventoryDeleted: Boxes,
+    itemsCreated: ShoppingBasket ,
+    itemsUpdated: ShoppingBasket ,
+    itemsDeleted: ShoppingBasket ,
     inventoryRestocked: PackagePlus,
     saleCreated: ShoppingCart,
     saleUpdated: ShoppingCart,
@@ -192,6 +187,9 @@ export const activityColors: Record<string, string> = {
     inventoryCreated: "bg-emerald-500/10 text-emerald-500",
     inventoryUpdated: "bg-[#214079]/15 text-[#214079]",
     inventoryDeleted: "bg-red-500/10 text-red-500",
+    itemCreated: "bg-emerald-500/10 text-emerald-500",
+    itemUpdated: "bg-[#214079]/15 text-[#214079]",
+    itemDeleted: "bg-red-500/10 text-red-500",
     inventoryRestocked: "bg-emerald-500/10 text-emerald-500",
     saleCreated: "bg-emerald-500/10 text-emerald-500",
     saleUpdated: "bg-[#214079]/15 text-[#214079]",

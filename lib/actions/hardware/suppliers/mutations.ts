@@ -3,11 +3,15 @@
 import {apiAuthentication} from "@/lib/server/api-authentication";
 import {createSupplier, deleteSupplierAction, updateSupplierAction} from "@/lib/dal/hardware/suppliers";
 import {supplier} from "@/drizzle/schema/supplier-schema";
+import {Roles} from "@/types/utils";
 
 type MutateSupplier = typeof supplier.$inferInsert;
 
-export const addSupplier = async (data: Omit<MutateSupplier, "id" | "organizationId">) => {
+export const addSupplier = async (data: Omit<MutateSupplier, "id" | "organizationId">, role: Roles) => {
     const {organizationId, session, userId} = await apiAuthentication()
+
+    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
+
     const userName = session.user.name
 
     try {
@@ -18,8 +22,11 @@ export const addSupplier = async (data: Omit<MutateSupplier, "id" | "organizatio
     }
 }
 
-export const updateSupplier = async (data: Omit<MutateSupplier, "organizationId">) => {
+export const updateSupplier = async (data: Omit<MutateSupplier, "organizationId">, role: Roles) => {
     const {organizationId, session, userId} = await apiAuthentication()
+
+    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
+
     const userName = session.user.name
 
     if (!data.id) throw new Error("Supplier ID is required")
@@ -35,8 +42,11 @@ export const updateSupplier = async (data: Omit<MutateSupplier, "organizationId"
     }
 }
 
-export const removeSupplier = async (supplierId: string) => {
+export const removeSupplier = async (supplierId: string, role: Roles) => {
     const {organizationId, session, userId} = await apiAuthentication()
+
+    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
+
     const userName = session.user.name
 
     try {

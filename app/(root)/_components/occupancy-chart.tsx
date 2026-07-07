@@ -8,13 +8,14 @@ import {getWeeklyOccupancy} from "@/lib/actions/dashboard/queries";
 import {BarChartSkeleton} from "@/components/global-skeletons";
 import { TrendingUp } from "lucide-react";
 import {useOrg} from "@/lib/context/org-context";
+import {Roles} from "@/types/utils";
 
 const OccupancyChart = ({ orgId }: { orgId?: string }) => {
-    const {isOrgLoading} = useOrg()
+    const {isOrgLoading, role} = useOrg()
 
     const {data: occupancyData = [], isLoading: loadingOccupancyData} = useQuery({
         queryKey: ["weekly-occupancy", orgId],
-        queryFn: getWeeklyOccupancy,
+        queryFn: () => getWeeklyOccupancy(role as Roles),
         enabled: !!orgId,
         staleTime: 30 * 60 * 1000,
     });

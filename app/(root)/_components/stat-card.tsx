@@ -8,7 +8,10 @@ import {Skeleton} from "@/components/ui/skeleton";
 interface StatCardProps {
     title: string;
     value: number;
-    change: number;
+    pct: number | null;
+    direction: "up" | "down" | "flat";
+    sentiment: "good" | "bad" | "neutral";
+    note?: string;
     changeLabel: string;
     icon: React.ElementType;
     type: string;
@@ -17,12 +20,25 @@ interface StatCardProps {
     loading?: boolean;
 }
 
-const StatCard = ({ title, value, change, changeLabel, icon: Icon, type, signed, accent, loading }: StatCardProps) => {
-    const isFlat = change === 0;
-    const up = change > 0;
+const StatCard = ({
+                      title, value, pct, direction, sentiment, note,
+                      changeLabel, icon: Icon, type, signed, accent, loading,
+                  }: StatCardProps) => {
     const isLoss = value < 0;
+    const displayTitle = signed && isLoss ? "Net Loss" : title;
 
-    const displayTitle = signed && isLoss ? "Net Loss" : title
+    const changeColor = accent
+        ? "text-[#1A1815]/80"
+        : sentiment === "good" ? "text-emerald-600"
+            : sentiment === "bad" ? "text-red-500"
+                : "text-muted-foreground";
+
+    const arrowColor = accent
+        ? "text-[#1A1815]/70"
+        : sentiment === "good" ? "text-emerald-500"
+            : sentiment === "bad" ? "text-red-500"
+                : "text-muted-foreground";
+
     return (
         <div className={cn(
             "styled-shape rounded-lg shadow-md p-5 relative overflow-hidden hover:shadow-lg transition-all duration-200 cursor-default",
@@ -52,23 +68,27 @@ const StatCard = ({ title, value, change, changeLabel, icon: Icon, type, signed,
                         )} style={{ fontFamily: "var(--font-display)" }}>
                             {type === "currency" ? formatCurrency(value) : value}
                         </p>
+
                         <div className="flex items-center gap-1">
-                            {isFlat ? (
+                            {pct === null ? (
+                                <span className={cn("text-xs font-medium", changeColor)}>
+                                    {note ?? "New this month"}
+                                </span>
+                            ) : direction === "flat" ? (
                                 <span className={cn("text-xs", accent ? "text-[#1A1815]/50" : "text-muted-foreground")}>
-                                No change · {changeLabel}
-                            </span>
+                                    No change · {changeLabel}
+                                </span>
                             ) : (
                                 <>
-                                    {up
-                                        ? <ArrowUpRight size={13} className={accent ? "text-[#1A1815]/70" : "text-emerald-500"} />
-                                        : <ArrowDownRight size={13} className="text-red-500" />}
-                                    <span className={cn(
-                                        "text-xs font-semibold",
-                                        accent ? "text-[#1A1815]/80" : up ? "text-emerald-600" : "text-red-500"
-                                    )}>
-                                    {up ? "+" : ""}{change.toFixed(1)}%
-                                </span>
-                                    <span className={cn("text-xs", accent ? "text-[#1A1815]/50" : "text-muted-foreground")}>{changeLabel}</span>
+                                    {direction === "up"
+                                        ? <ArrowUpRight size={13} className={arrowColor} />
+                                        : <ArrowDownRight size={13} className={arrowColor} />}
+                                    <span className={cn("text-xs font-semibold", changeColor)}>
+                                        {direction === "up" ? "+" : "−"}{Math.abs(pct).toFixed(1)}%
+                                    </span>
+                                    <span className={cn("text-xs", accent ? "text-[#1A1815]/50" : "text-muted-foreground")}>
+                                        {changeLabel}
+                                    </span>
                                 </>
                             )}
                         </div>
@@ -77,5 +97,5 @@ const StatCard = ({ title, value, change, changeLabel, icon: Icon, type, signed,
             </div>
         </div>
     );
-}
+};
 export default StatCard

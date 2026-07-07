@@ -1,7 +1,7 @@
 import {getSessionCookie} from "better-auth/cookies";
 import {NextRequest, NextResponse} from "next/server";
 
-const authRoutes = ["/sign-in", "/sign-up", "/forgot-password", "/password-reset", "/two-factor"];
+const authRoutes = ["/sign-in", "/sign-up", "/forgot-password", "/password-reset", "/two-factor", "/user-account-creation"];
 const onboardingRoute = "/onboarding";
 const protectedRoutes = [
     "/", "/expenses", "/inventory", "/invoices",
@@ -13,9 +13,14 @@ export async function proxy(request: NextRequest) {
     const { pathname } = request.nextUrl;
     const session = getSessionCookie(request);
 
+    const isAccountCreationRoute = pathname.startsWith("/user-account-creation");
     const isAuthRoute = authRoutes.some(route => pathname.startsWith(route));
-    const isProtectedRoute = protectedRoutes.some(route => pathname.startsWith(route));
+    const isProtectedRoute = protectedRoutes.some(route => route === "/" ? pathname === "/" : pathname.startsWith(route));
     const isOnboardingRoute = pathname.startsWith(onboardingRoute);
+
+    if (session && isAccountCreationRoute) {
+        return NextResponse.redirect(new URL("/profile", request.url));
+    }
 
     if (session && isAuthRoute) {
         return NextResponse.redirect(new URL("/", request.url));
