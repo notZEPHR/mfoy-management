@@ -29,7 +29,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Generate Next types
-        run: pnpm next build --no-lint || pnpm next typegen
+        run: pnpm next build || pnpm next typegen
 
       - name: Typecheck
         run: pnpm tsc --noEmit
