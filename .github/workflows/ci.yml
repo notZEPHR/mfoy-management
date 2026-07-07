@@ -47,3 +47,4 @@ jobs:
           BETTER_AUTH_SECRET: placeholder-ci-secret-not-real
           QSTASH_CURRENT_SIGNING_KEY: sig_placeholder
           QSTASH_NEXT_SIGNING_KEY: sig_placeholder
+          ARCJET_KEY: ajkey_placeholder
