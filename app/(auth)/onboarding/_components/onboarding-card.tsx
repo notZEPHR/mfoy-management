@@ -78,6 +78,7 @@ const OnboardingCard = ({ organizationName, organizationType }: OnboardingCardPr
                             organizationId: org.data.id
                         }, {
                             onError: (error) => {
+                                console.log({error})
                                 setHasError(true)
                                 toast.error(error.error.message || "Failed to set active organization")
                             },
