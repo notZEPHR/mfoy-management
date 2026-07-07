@@ -1,8 +1,8 @@
-import {InventorySkeleton} from "@/components/global-skeletons";
+import {InventoryTypeSkeleton} from "@/components/global-skeletons";
 
 const Loading = () => {
     return (
-        <InventorySkeleton/>
+        <InventoryTypeSkeleton/>
     )
 }
 export default Loading

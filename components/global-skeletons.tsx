@@ -217,6 +217,68 @@ export const InventorySkeleton = () => {
     );
 }
 
+export const InventoryTypeSkeleton = () => {
+    return (
+        <div>
+            <div className="flex flex-col md:flex-row gap-3 mb-5 items-stretch md:items-center">
+                <div className="flex items-center gap-2 bg-muted/50 styled-shape rounded-lg px-3.5 py-0.5 border border-border flex-1 max-w-sm">
+                    <Search size={14} className="text-muted-foreground" />
+                    <Input
+                        disabled
+                        noRing
+                        noBorder
+                        placeholder="Search inventory..."
+                        className="bg-transparent text-sm text-foreground placeholder:text-muted-foreground flex-1 outline-none"
+                        aria-label="Search all inventory"
+                    />
+                </div>
+                <Button disabled className="flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] styled-shape rounded-lg text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer">
+                    <Plus size={14} /> <span className="md:inline">New type</span>
+                </Button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
+                {Array.from({ length: 1 }).map((_, index) => (
+                    <Skeleton key={index} className="h-20 styled-shape rounded-lg p-4"/>
+                ))}
+            </div>
+
+            <Skeleton className="h-150"/>
+        </div>
+    );
+}
+
+export const LodgeInventorySkeleton = () => {
+    return (
+        <div>
+            <div className="flex flex-col md:flex-row gap-3 mb-5 items-stretch md:items-center">
+                <div className="flex items-center gap-2 bg-muted/50 styled-shape rounded-lg px-3.5 py-0.5 border border-border flex-1 max-w-sm">
+                    <Search size={14} className="text-muted-foreground" />
+                    <Input
+                        disabled
+                        noRing
+                        noBorder
+                        placeholder="Search inventory..."
+                        className="bg-transparent text-sm text-foreground placeholder:text-muted-foreground flex-1 outline-none"
+                        aria-label="Search all inventory"
+                    />
+                </div>
+                <Button disabled className="flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] styled-shape rounded-lg text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer">
+                    <Plus size={14} /> <span className="md:inline">New Item</span>
+                </Button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
+                {Array.from({ length: 3 }).map((_, index) => (
+                    <Skeleton key={index} className="h-20 styled-shape rounded-lg p-4"/>
+                ))}
+            </div>
+
+            <Skeleton className="h-150"/>
+        </div>
+    );
+}
+
 export const SupplierSkeleton = () => {
     return (
         <div>
