@@ -12,7 +12,7 @@ const aj = arcjet({
 
 const botSettings = { mode: "LIVE", allow: [] } satisfies BotOptions
 const restrictiveRateLimitSettings = { mode: "LIVE", max: 10, interval: "10m" } satisfies SlidingWindowRateLimitOptions<[]>
-const laxRateLimitSettings = { mode: "LIVE", max: 2, interval: "1m" } satisfies SlidingWindowRateLimitOptions<[]>
+const laxRateLimitSettings = { mode: "LIVE", max: 60, interval: "1m" } satisfies SlidingWindowRateLimitOptions<[]>
 const emailSettings = { mode: "LIVE", deny: ["DISPOSABLE", "INVALID", "NO_MX_RECORDS"] } satisfies EmailOptions
 
 const authHandlers = toNextJsHandler(auth);

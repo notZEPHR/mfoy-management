@@ -1,11 +1,6 @@
 import "server-only"
 import {normalizePhoneNumber} from "@/lib/utils";
 
-// Beem Africa SMS sender.
-// Endpoint + contract per Beem docs: POST https://apisms.beem.africa/v1/send
-// Basic auth = base64(api_key:secret_key). Recipients is an array so one call
-// can fan out to many numbers; we use it per-owner here.
-
 const BEEM_SEND_URL = "https://apisms.beem.africa/v1/send"
 
 interface BeemRecipient {
@@ -25,9 +20,9 @@ interface SendSmsResult {
 }
 
 export async function sendSms({ message, recipients }: SendSmsArgs): Promise<SendSmsResult> {
-    const apiKey = process.env.BEEM_API_KEY
-    const secretKey = process.env.BEEM_SECRET_KEY
-    const senderName = process.env.BEEM_SENDER_NAME
+    const apiKey = process.env.BEEM_AFRICA_API_KEY
+    const secretKey = process.env.BEEM_AFRICA_SECRET_KEY
+    const senderName = process.env.BEEM_AFRICA_SENDER_NAME
 
     if (!apiKey || !secretKey || !senderName) {
         return { ok: false, error: "Beem credentials are not configured" }

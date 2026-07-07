@@ -304,7 +304,7 @@ const AuthForm = ({ type, organizationId, invitationId }: AuthFormProps) => {
                 sent ? (
                     <EmailResend
                         type="sign-up"
-                        text="We&#39;ve sent a verification link to your email address. Please verify your account to continue."
+                        text={`We&#39;ve sent a verification link to ${getValues("email")}. Please verify your account to continue.`}
                         email={getValues("email")}
                         organizationName={getValues("organizationName")}
                         organizationType={getValues("organizationType")}
