@@ -105,19 +105,11 @@ const ItemsWrapper = () => {
 
                     <ExportButton
                         headers={["Item", "Stock", "Status"]}
-                        rows={[]}
-                        // rows={bookings.map((s) => [
-                        //     s.guestName,
-                        //     s.guestPhone,
-                        //     s.from,
-                        //     s.to,
-                        //     s.roomNumber ?? "",
-                        //     s.checkIn,
-                        //     s.checkOut,
-                        //     s.nights,
-                        //     s.amount,
-                        //     s.status
-                        // ])}
+                        rows={items.map((s) => [
+                            s.name,
+                            s.units,
+                            getStockStatus(s.units),
+                        ])}
                         filename="all_bookings"
                         sheetName="bookings"
                     />

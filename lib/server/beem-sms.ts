@@ -1,4 +1,5 @@
 import "server-only"
+
 import {normalizePhoneNumber} from "@/lib/utils";
 
 const BEEM_SEND_URL = "https://apisms.beem.africa/v1/send"
