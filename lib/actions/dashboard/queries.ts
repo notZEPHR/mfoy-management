@@ -4,10 +4,13 @@ import {dashboardStats, getSalesByCategory, profitStats, recentActivities, weekl
 import {apiAuthentication} from "@/lib/server/api-authentication";
 import {getMonthBoundaries} from "@/lib/utils";
 import {SALES_CATEGORY_DATA} from "@/constants/utils";
-import {Categories} from "@/types/utils";
+import {Categories, Roles} from "@/types/utils";
 
-export const getDashboardData = async (orgType: "lodge" | "hardware") => {
+export const getDashboardData = async (orgType: "lodge" | "hardware", role: Roles) => {
     const {organizationId} = await apiAuthentication()
+
+    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
+
     const {startOfLastMonth, startOfThisMonth, startOfNextMonth} = getMonthBoundaries()
     try {
         return await dashboardStats(orgType, organizationId, startOfLastMonth, startOfThisMonth, startOfNextMonth)
@@ -16,8 +19,11 @@ export const getDashboardData = async (orgType: "lodge" | "hardware") => {
     }
 }
 
-export const salesByCategory = async () => {
+export const salesByCategory = async (role: Roles) => {
     const {organizationId} = await apiAuthentication()
+
+    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
+
     const {startOfThisMonth, startOfNextMonth} = getMonthBoundaries()
 
     try {
@@ -43,8 +49,11 @@ export const salesByCategory = async () => {
     }
 }
 
-export const getRevenueExpenseChart = async (orgType: "lodge" | "hardware") => {
+export const getRevenueExpenseChart = async (orgType: "lodge" | "hardware", role: Roles) => {
     const {organizationId} = await apiAuthentication()
+
+    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
+
     const now = new Date()
     const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 11, 1) - 3 * 60 * 60 * 1000)
     try {
@@ -55,8 +64,10 @@ export const getRevenueExpenseChart = async (orgType: "lodge" | "hardware") => {
     }
 }
 
-export const getWeeklyOccupancy = async () => {
+export const getWeeklyOccupancy = async (role: Roles) => {
     const {organizationId} = await apiAuthentication()
+
+    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
 
     try {
         return await weeklyOccupancy(organizationId)
@@ -66,8 +77,11 @@ export const getWeeklyOccupancy = async () => {
     }
 }
 
-export const listRecentActivities = async () => {
+export const listRecentActivities = async (role: Roles) => {
     const {organizationId, userId} = await apiAuthentication()
+
+    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
+
     try {
         return await recentActivities(userId, organizationId)
     } catch (error) {

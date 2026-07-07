@@ -10,12 +10,11 @@ import {
     Edit2,
 } from "lucide-react";
 import InfoCard from "@/app/(root)/_components/info-card";
-import {formatCurrency, formatDate, getMonthName, toDateInputValue} from "@/lib/utils";
+import {formatCurrency, formatDate, toDateInputValue} from "@/lib/utils";
 import DataTable from "@/app/(root)/_components/data-table";
 import { Badge } from "@/components/ui/badge";
 import Pagination from "@/app/(root)/_components/pagination";
 import { useState } from "react";
-import FilterButton from "@/components/filter-button";
 import {
     Dialog,
     DialogContent,
@@ -28,13 +27,14 @@ import ImportForm from "@/app/(root)/_components/import-form";
 import ExportButton from "@/components/export-button";
 import SalesForm from "@/app/(root)/(hardware)/sales/_components/sales-form";
 import SearchInput from "@/components/search-input";
-import {Measurements} from "@/types/utils";
+import {Measurements, Roles} from "@/types/utils";
 import {useOrg} from "@/lib/context/org-context";
 import {SalesSkeleton} from "@/components/global-skeletons";
 import {useNetwork} from "@/components/providers/network-provider";
 import {listSales} from "@/lib/actions/hardware/sales/queries";
 import { useQuery } from "@tanstack/react-query";
 import {Skeleton} from "@/components/ui/skeleton";
+import MonthFilter from "@/components/month-filter";
 
 // const BUSINESS_DEFAULTS: Invoice["business"] = {
 //     name:        "Biashara Systems Ltd",
@@ -47,7 +47,6 @@ import {Skeleton} from "@/components/ui/skeleton";
 
 const SalesWrapper = () => {
     const [search, setSearch]           = useState("");
-    const [months, setMonths]           = useState<string[]>([]);
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize, setPageSize]       = useState(10);
     const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -55,39 +54,35 @@ const SalesWrapper = () => {
     const [isFormComplete, setIsFormComplete] = useState<boolean>(false);
     const [isEditFormComplete, setIsEditFormComplete] = useState<boolean>(false);
     const [editSaleId, setEditSaleId] = useState<string | null>(null);
-    const {isOrgSwitching, isOrgLoading, activeOrganization} = useOrg()
+    const {isOrgSwitching, isOrgLoading, activeOrganization, role} = useOrg()
     const {isOnline} = useNetwork()
 
+    const now = new Date()
+    const [period, setPeriod] = useState<{ year: number, month: number }>({
+        year: now.getFullYear(),
+        month: now.getMonth() + 1,
+    })
+
     const orgId = activeOrganization?.id
-    const {data: sales = [], isLoading: loadingSales} = useQuery({
-        queryKey: ['sales', orgId],
-        queryFn: listSales,
+    const {data: sales = [], isLoading: loadingSales, isFetching} = useQuery({
+        queryKey: ['sales', orgId, period.year, period.month],
+        queryFn: () => listSales(period.year, period.month, role as Roles),
         enabled: !!orgId,
         staleTime: 24 * 60 * 60 * 1000,
     })
 
     const isLoading = loadingSales || isOrgLoading
 
-    const filtered = sales.filter((item) => {
-        const matchSearch =
-            // item.productName.toLowerCase().includes(search.toLowerCase()) ||
-            item.status.toLowerCase().includes(search.toLowerCase());
-        const matchMonth =
-            months.length === 0 ||
-            months.includes(getMonthName(new Date(item.date).getMonth()));
-        return matchSearch && matchMonth;
-    });
+    const filtered = sales.filter((item) =>
+        item?.productName?.toLowerCase().includes(search.toLowerCase()) ||
+        item.status.toLowerCase().includes(search.toLowerCase())
+    );
 
     const totalPages     = Math.ceil(filtered.length / pageSize);
     const paginatedItems = filtered.slice(
         (currentPage - 1) * pageSize,
         currentPage * pageSize
     );
-
-    const handleMonthChange = (value: string[]) => {
-        setMonths(value);
-        setCurrentPage(1);
-    };
 
     const toggleRow = (id: string) => {
         setSelectedIds((prev) => {
@@ -142,7 +137,10 @@ const SalesWrapper = () => {
             <div className="flex flex-col md:flex-row gap-3 mb-5 items-stretch md:items-center">
                 <SearchInput search={search} setSearch={setSearch} placeholder="Search sales..." />
                 <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 no-scrollbar">
-                    <FilterButton value={months} onChange={handleMonthChange} />
+                    <MonthFilter
+                        value={period}
+                        onChange={(p) => { setPeriod(p); setCurrentPage(1); }}
+                    />
                     <Dialog>
                         <DialogTrigger
                             render={
@@ -252,7 +250,7 @@ const SalesWrapper = () => {
                     )
                 }
             >
-                {isLoading ? (
+                {(isLoading || isFetching) ? (
                     Array.from({ length: pageSize }).map((_, index) => (
                         <tr key={index}>
                             <td className="px-4 py-3.5"><Skeleton className="styled-shape rounded-lg h-5 w-5" /></td>

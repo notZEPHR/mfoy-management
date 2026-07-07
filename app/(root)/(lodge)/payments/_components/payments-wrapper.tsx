@@ -1,9 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import {formatCurrency, formatDate, getMonthName} from "@/lib/utils";
+import {formatCurrency, formatDate} from "@/lib/utils";
 import SearchInput from "@/components/search-input";
-import FilterButton from "@/components/filter-button";
 import {
     Dialog,
     DialogContent,
@@ -25,44 +24,41 @@ import {PaymentSkeleton} from "@/components/global-skeletons";
 import {listPayments} from "@/lib/actions/lodge/payments/queries";
 import { useQuery } from "@tanstack/react-query";
 import {Skeleton} from "@/components/ui/skeleton";
+import MonthFilter from "@/components/month-filter";
+import {Roles} from "@/types/utils";
 
 const PaymentsWrapper = () => {
     const [search, setSearch]           = useState("");
-    const [months, setMonths]           = useState<string[]>([]);
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize, setPageSize]       = useState(10);
-    const {isOrgSwitching, activeOrganization, isOrgLoading} = useOrg()
+    const {isOrgSwitching, activeOrganization, isOrgLoading, role} = useOrg()
     const orgId = activeOrganization?.id
 
-    const {data: payments = [], isLoading: loadingPayments} = useQuery({
-        queryKey: ["payments", orgId],
-        queryFn: listPayments,
+    const now = new Date()
+    const [period, setPeriod] = useState<{ year: number, month: number }>({
+        year: now.getFullYear(),
+        month: now.getMonth() + 1,
+    })
+
+    const {data: payments = [], isLoading: loadingPayments, isFetching} = useQuery({
+        queryKey: ["payments", orgId, period.year, period.month],
+        queryFn: () => listPayments(period.year, period.month, role as Roles),
         enabled: !!orgId,
         staleTime: Infinity,
     })
 
     const isLoading = isOrgLoading || loadingPayments;
 
-    const filtered = payments.filter((item) => {
-        const matchSearch =
-            item.guestName.toLowerCase().includes(search.toLowerCase()) ||
-            item.method.toLowerCase().includes(search.toLowerCase())
-        const matchMonth =
-            months.length === 0 ||
-            months.includes(getMonthName(new Date(item.date).getMonth()));
-        return matchSearch && matchMonth;
-    });
+    const filtered = payments.filter((item) =>
+        item.guestName.toLowerCase().includes(search.toLowerCase()) ||
+        item.method.toLowerCase().includes(search.toLowerCase())
+    );
 
     const totalPages     = Math.ceil(filtered.length / pageSize);
     const paginatedItems = filtered.slice(
         (currentPage - 1) * pageSize,
         currentPage * pageSize
     );
-
-    const handleMonthChange = (value: string[]) => {
-        setMonths(value);
-        setCurrentPage(1);
-    };
 
     if (isOrgSwitching) {
         return (
@@ -75,7 +71,10 @@ const PaymentsWrapper = () => {
             <div className="flex flex-col md:flex-row gap-3 mb-5 items-stretch md:items-center">
                 <SearchInput search={search} setSearch={setSearch} placeholder="Search payments..." />
                 <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 no-scrollbar">
-                    <FilterButton value={months} onChange={handleMonthChange} />
+                    <MonthFilter
+                        value={period}
+                        onChange={(p) => { setPeriod(p); setCurrentPage(1); }}
+                    />
                     <ExportButton
                         headers={["Date", "Guest", "Amount", "Method"]}
                         rows={payments.map((p) => [
@@ -110,7 +109,7 @@ const PaymentsWrapper = () => {
                     )
                 }
             >
-                {isLoading ? (
+                {(isLoading || isFetching) ? (
                     Array.from({ length: pageSize }).map((_, index) => (
                         <tr key={index}>
                             <td className="px-4 py-3.5"><Skeleton className="h-5 w-28" /></td>

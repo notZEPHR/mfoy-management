@@ -10,6 +10,8 @@ export const useBookingStatusMutation = (
     optimisticStatus: BookingStatus,
     successMsg: string,
     errorMsg: string,
+    year: number,
+    month: number,
 ) => {
     const queryClient = useQueryClient()
     const { activeOrganization } = useOrg()
@@ -19,23 +21,24 @@ export const useBookingStatusMutation = (
         mutationFn,
         onMutate: async ({ bookingId }) => {
             toast.success(successMsg)
-            await queryClient.cancelQueries({ queryKey: ['bookings', orgId] })
-            const previous = queryClient.getQueryData<Booking[]>(['bookings', orgId])
-            queryClient.setQueryData<Booking[]>(['bookings', orgId], (old) =>
+            await queryClient.cancelQueries({ queryKey: ['bookings', orgId, year, month] })
+            const previous = queryClient.getQueryData<Booking[]>(['bookings', orgId, year, month])
+            queryClient.setQueryData<Booking[]>(['bookings', orgId, year, month], (old) =>
                 old?.map((b) => b.id === bookingId ? { ...b, status: optimisticStatus } : b)
             )
             return { previous }
         },
         onError: (error: Error, _vars, context) => {
             if (context?.previous) {
-                queryClient.setQueryData(['bookings', orgId], context.previous)
+                queryClient.setQueryData(['bookings', orgId, year, month], context.previous)
             }
             toast.error(error.message || errorMsg)
         },
         // onSuccess: () => toast.success(successMsg),
         onSettled: () => {
-            queryClient.invalidateQueries({ queryKey: ['bookings', orgId] })
+            queryClient.invalidateQueries({ queryKey: ['bookings', orgId, year, month] })
             queryClient.invalidateQueries({ queryKey: ['rooms', orgId] })
+            queryClient.invalidateQueries({ queryKey: ['activities', orgId] })
         },
     })
 }

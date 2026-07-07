@@ -1,9 +1,10 @@
 import {organization, user} from "@/drizzle/schema/auth-schema";
-import {index, integer, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import {index, integer, pgTable, text, timestamp, uniqueIndex, uuid, jsonb } from "drizzle-orm/pg-core";
 import {supplier} from "@/drizzle/schema/supplier-schema";
 import {inventoryCategories, measurements} from "@/drizzle/enums";
 import {relations, sql } from "drizzle-orm";
 import {sale} from "@/drizzle/schema/sale-schema";
+import { productType } from "@/drizzle/schema/product-type-schema";
 
 export const inventoryItem = pgTable(
     "inventory_item",
@@ -15,6 +16,11 @@ export const inventoryItem = pgTable(
         name: text("name").notNull(),
         sku: text("sku").notNull(),
         category: inventoryCategories("category").notNull(),
+        typeId: uuid("type_id").references(() => productType.id, {
+            onDelete: "restrict",
+        }),
+        attributes: jsonb("attributes").$type<Record<string, string>>().default({}).notNull(),
+        attributesKey: text("attributes_key").default("").notNull(),
         buyingPrice: integer("buying_price").notNull(),
         sellingPrice: integer("selling_price").notNull(),
         units: integer("units").default(0).notNull(),
@@ -34,6 +40,7 @@ export const inventoryItem = pgTable(
     },
     (table) => [
         uniqueIndex("inventoryItem_org_sku_uidx").on(table.organizationId, table.sku).where(sql`${table.deletedAt} IS NULL`),
+        uniqueIndex("inventoryItem_org_type_attrs_uidx").on(table.organizationId, table.typeId, table.attributesKey).where(sql`${table.deletedAt} IS NULL`),
         index("inventoryItem_organizationId_idx").on(table.organizationId),
         index("inventoryItem_category_idx").on(table.category),
         index("inventoryItem_supplierId_idx").on(table.supplierId),
@@ -56,6 +63,10 @@ export const inventoryItemRelations = relations(
         createdByUser: one(user, {
             fields: [inventoryItem.createdBy],
             references: [user.id],
+        }),
+        productType: one(productType, {
+            fields: [inventoryItem.typeId],
+            references: [productType.id],
         }),
         sales: many(sale),
     }),

@@ -99,8 +99,8 @@ const OnboardingCard = ({ organizationName, organizationType }: OnboardingCardPr
 
     return (
         <div className="min-h-screen bg-background flex items-center justify-center px-4">
-            <div className="bg-card border border-border styled-shape rounded-lg p-8 shadow-xl">
-                <div className="text-center w-full max-w-sm">
+            <div className="bg-card border border-border styled-shape rounded-lg p-8 shadow-xl w-full max-w-xl">
+                <div className="text-center w-full">
                     <div className="relative w-20 h-20 mx-auto mb-8">
                         <svg width="80" height="80" viewBox="0 0 80 80" className="absolute inset-0">
                             <circle

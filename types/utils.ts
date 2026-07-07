@@ -8,6 +8,7 @@ import {supplier} from "@/drizzle/schema/supplier-schema";
 import {inventoryItem} from "@/drizzle/schema/inventory-item-schema";
 import {sale} from "@/drizzle/schema/sale-schema";
 import { Route } from "next";
+import {lodgeItem} from "@/drizzle/schema/lodge-item-schema";
 
 export type OrgType = 'hardware' | 'lodge'
 
@@ -41,7 +42,7 @@ export type Notification = {
     id: string;
     type: string;
     message: string;
-    href: Route;
+    href: Route | string | null;
     time: string | Date;
     read: boolean;
 }
@@ -109,7 +110,7 @@ export interface Invoice {
 
 export type Staff = typeof staff.$inferSelect
 
-export type NotificationSettings = "rooms" | "staff" | "expenses" | "payment" | "bookings" | "low-stock-alert" | "maintenance"
+export type NotificationSettings = "staff" | "maintenance" | "payment" | "rooms" | "expenses" | "bookings" | "low-stock-alert" | "suppliers" | "inventory" | "sales" | "items"
 
 export type Room = typeof room.$inferSelect & {
     currentBooking:{ guestName: string; checkIn: Date | null; checkOut: Date | null } | null;
@@ -121,4 +122,19 @@ export type Booking = typeof booking.$inferSelect & {
     roomNumber: string | null
 }
 
+export type LodgeItem = typeof lodgeItem.$inferSelect & {
+    isLowStock: boolean,
+    isDueSoon: boolean,
+    nextDueAt: Date | null,
+}
+
 export type Payment = typeof payment.$inferSelect
+
+export type Polarity = "higher-is-good" | "higher-is-bad"
+
+export type Change = {
+    pct: number | null;
+    direction: "up" | "down" | "flat";
+    sentiment: "good" | "bad" | "neutral";
+    note?: string;
+}

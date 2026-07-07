@@ -5,6 +5,10 @@ import { headers } from "next/headers"
 import { s3 } from "@/lib/cloudflare/s3-client"
 import { PutObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3"
 import {keyFromUrl} from "@/lib/utils";
+import {apiAuthentication} from "@/lib/server/api-authentication";
+import {Roles} from "@/types/utils";
+
+const MAX_BYTES = 5 * 1024 * 1024;
 
 export const uploadUserImage = async (formData: FormData): Promise<{ url?: string; error?: string }> => {
     const headerList = await headers()
@@ -14,6 +18,8 @@ export const uploadUserImage = async (formData: FormData): Promise<{ url?: strin
 
     const file = formData.get("image") as File | null
     if (!file) return { error: "No file provided" }
+
+    if (file.size > MAX_BYTES) throw new Error("Image size exceeds the limit of 5MB")
 
     if (!["image/png", "image/jpeg"].includes(file.type)) {
         return { error: "Must be a PNG or JPEG image" }
@@ -55,4 +61,21 @@ export const uploadUserImage = async (formData: FormData): Promise<{ url?: strin
         console.error("Avatar upload failed:", error)
         return { error: "Failed to upload image" }
     }
+}
+
+export const resendInvitationMember = async (userRole: Roles, email?: string | null, role?: string | null) => {
+    if (!email || !role) throw new Error("Email and role are required")
+    const {organizationId} = await apiAuthentication()
+
+    if (userRole !== "owner") throw new Error("Unauthorized")
+
+    await auth.api.createInvitation({
+        body: {
+            email,
+            role: role as Roles,
+            organizationId,
+            resend: true,
+        },
+        headers: await headers(),
+    })
 }

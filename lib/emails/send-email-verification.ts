@@ -8,7 +8,7 @@ interface EmailVerificationData {
 
 export const sendEmailVerification = async ({ user, url }: EmailVerificationData) => {
     await sendEmail({
-        from: process.env.POSTMARK_AUTH_EMAIL!,
+        from: `Archispace <${process.env.POSTMARK_AUTH_EMAIL!}>`,
         to: user.email,
         subject: "Verify your email address",
         html: `

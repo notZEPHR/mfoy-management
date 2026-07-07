@@ -1,0 +1,1 @@
+ALTER TYPE "public"."countries" ADD VALUE 'CHN';

@@ -1,7 +1,7 @@
 import { pgEnum } from "drizzle-orm/pg-core";
 
 export const genders = pgEnum("genders", ["male", "female"])
-export const countries = pgEnum("countries", ["TZ", "UG", "KE"])
+export const countries = pgEnum("countries", ["TZ", "UG", "KE", "CHN"])
 export const inventoryCategories = pgEnum("inventory_categories", ["bulk", "finishing", "electrical", "plumbing", "fittings", "tools", "others"])
 export const measurements = pgEnum("measurements", ["kg", "pc", "bgs", "m", "lt"])
 export const saleStatus = pgEnum("sale_status", ["completed", "pending"])
@@ -13,4 +13,4 @@ export const roomStatus = pgEnum("room_status", ["available", "occupied", "maint
 export const maintenanceType = pgEnum("maintenance_type", ["plumbing", "electrical", "hvac", "carpentry", "other"])
 export const bookingStatus = pgEnum("booking_status", ["checked-in", "reserved", "checked-out", "cancelled"])
 export const paymentMethod = pgEnum("payment_method", ["cash", "bank", "mobile"])
-export const notificationType = pgEnum("notification_type", ["rooms", "staff", "expenses", "payment", "bookings", "low-stock-alert", "maintenance", "suppliers", "inventory", "sales"])
+export const notificationType = pgEnum("notification_type", ["rooms", "staff", "expenses", "payment", "bookings", "low-stock-alert", "maintenance", "suppliers", "inventory", "sales", "items"])

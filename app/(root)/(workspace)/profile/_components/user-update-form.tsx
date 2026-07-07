@@ -1,6 +1,6 @@
 'use client'
 
-import {Controller, useForm} from "react-hook-form";
+import {Controller, useForm, useWatch} from "react-hook-form";
 import z from "zod";
 import {UpdateUserSchema} from "@/lib/form-schemas";
 import {zodResolver} from "@hookform/resolvers/zod";
@@ -26,6 +26,13 @@ const UserUpdateForm = ({ defaultValues, isLoading }: UserUpdateFormProps) => {
         resolver: zodResolver(UpdateUserSchema),
         defaultValues
     })
+
+    const name = useWatch({ control, name: "name" })
+    const email = useWatch({ control, name: "email" })
+    const phone = useWatch({ control, name: "phone" })
+    const image = useWatch({ control, name: "image" })
+
+    const isSame = defaultValues.name === name && defaultValues.email === email && defaultValues.phone === phone && defaultValues.image === image
 
     useEffect(() => {
         reset(defaultValues)
@@ -145,8 +152,9 @@ const UserUpdateForm = ({ defaultValues, isLoading }: UserUpdateFormProps) => {
                                             {...field}
                                             type="text"
                                             id="phone"
+                                            maxLength={10}
                                             className="w-full p-5 styled-shape rounded-lg border border-border bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#214079]/40 focus:border-[#214079] transition-all"
-                                            placeholder="Enter supplier phone"
+                                            placeholder="Enter user phone"
                                             disabled={isPending}
                                             aria-label="user phone"
                                             aria-invalid={fieldState.invalid}
@@ -164,7 +172,7 @@ const UserUpdateForm = ({ defaultValues, isLoading }: UserUpdateFormProps) => {
                 <Field>
                     <Button
                         type="submit"
-                        disabled={isPending || !isValid}
+                        disabled={isPending || !isValid || isSame}
                         className="styled-shape rounded-lg w-full py-5 mt-6 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] font-bold text-sm transition-colors shadow-md shadow-[#214079]/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none active:scale-95 active:translate-y-0.5 active:shadow-sm"
                     >
                         {isPending ? <Spinner className="h-5 w-5"/> : "Save profile"}

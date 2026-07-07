@@ -3,9 +3,13 @@
 import {apiAuthentication} from "@/lib/server/api-authentication";
 import {createExpenseAction, deleteExpenseAction, updateExpenseAction} from "@/lib/dal/expenses";
 import {ExpensesValues} from "@/app/(root)/(hardware)/expenses/_components/expense-form";
+import {Roles} from "@/types/utils";
 
-export const addExpense = async (data: ExpensesValues, orgType: string) => {
-    const {organizationId, userId, session} = await apiAuthentication()
+export const addExpense = async (data: ExpensesValues, orgType: string, role: Roles) => {
+    const {organizationId, session, userId} = await apiAuthentication()
+
+    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
+
     const userName = session.user.name
 
     const payload = {...data, date: new Date(data.date)}
@@ -18,8 +22,11 @@ export const addExpense = async (data: ExpensesValues, orgType: string) => {
     }
 };
 
-export const updateExpense = async (data: ExpensesValues, orgType: string) => {
-    const {organizationId, userId, session} = await apiAuthentication()
+export const updateExpense = async (data: ExpensesValues, orgType: string, role: Roles) => {
+    const {organizationId, session, userId} = await apiAuthentication()
+
+    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
+
     const userName = session.user.name
 
     if (!data.id) throw new Error("Expense ID is required")
@@ -35,8 +42,11 @@ export const updateExpense = async (data: ExpensesValues, orgType: string) => {
     }
 }
 
-export const deleteExpense = async (expenseId?: string) => {
-    const {organizationId, userId, session} = await apiAuthentication()
+export const deleteExpense = async (role: Roles, expenseId?: string) => {
+    const {organizationId, session, userId} = await apiAuthentication()
+
+    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
+
     const userName = session.user.name
 
     if (!expenseId) throw new Error("Expense ID is required")

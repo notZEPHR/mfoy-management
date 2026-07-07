@@ -19,7 +19,7 @@ import {addBooking, updateBooking} from "@/lib/actions/lodge/bookings/mutations"
 import { toast } from "sonner";
 import SuccessAnimation from "@/app/(root)/_components/success-animation";
 import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
-import {Room} from "@/types/utils";
+import {Roles, Room} from "@/types/utils";
 
 export type BookingValues = z.input<typeof BookingSchema>
 
@@ -36,7 +36,7 @@ interface BookingFormProps {
 
 const BookingForm = ({ mode, roomData, loadingRooms, roomId, existingBookings = [], defaultValues, onCompleteChange, onClose }: BookingFormProps) => {
     const {isOnline} = useNetwork()
-    const {activeOrganization} = useOrg()
+    const {activeOrganization, role} = useOrg()
     const [isComplete, setIsComplete] = useState(false)
 
     const orgId = activeOrganization?.id;
@@ -99,30 +99,44 @@ const BookingForm = ({ mode, roomData, loadingRooms, roomId, existingBookings = 
     const queryClient = useQueryClient()
     const {mutate: createBookingMutation, isPending: creatingBooking} = useMutation({
         mutationKey: ['create-booking', orgId, room],
-        mutationFn: (values: BookingValues) => addBooking(values),
-        onSuccess: () => {
+        mutationFn: (values: BookingValues) => addBooking(values, role as Roles),
+        onMutate: () => {
+            const toastId = toast.loading("Creating booking...")
+            return {toastId}
+        },
+        onSuccess: (_data, _values, context) => {
+            toast.dismiss(context?.toastId)
             setIsComplete(true);
             onCompleteChange?.(true)
             toast.success("Booking created successfully")
             queryClient.invalidateQueries({ queryKey: ["bookings", orgId] })
             queryClient.invalidateQueries({ queryKey: ["rooms", orgId] })
+            queryClient.invalidateQueries({ queryKey: ["activities", orgId] })
         },
-        onError: (error) => {
+        onError: (error, _values, context) => {
+            toast.dismiss(context?.toastId)
             toast.error(error.message || "Error creating booking")
         }
     })
 
     const {mutate: updateBookingMutation, isPending: updatingBooking} = useMutation({
         mutationKey: ['update-booking', orgId, room],
-        mutationFn: (values: BookingValues) => updateBooking(values),
-        onSuccess: () => {
+        mutationFn: (values: BookingValues) => updateBooking(values, role as Roles),
+        onMutate: () => {
+            const toastId = toast.loading("Updating booking...")
+            return {toastId}
+        },
+        onSuccess: (_data, _values, context) => {
+            toast.dismiss(context?.toastId)
             setIsComplete(true);
             onCompleteChange?.(true)
             toast.success("Booking updated successfully")
             queryClient.invalidateQueries({ queryKey: ["bookings", orgId] })
             queryClient.invalidateQueries({ queryKey: ["rooms", orgId] })
+            queryClient.invalidateQueries({ queryKey: ["activities", orgId] })
         },
-        onError: (error) => {
+        onError: (error, _values, context) => {
+            toast.dismiss(context?.toastId)
             toast.error(error.message || "Error updating booking")
         }
     })

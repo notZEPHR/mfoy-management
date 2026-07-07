@@ -17,6 +17,7 @@ import { toast } from "sonner";
 import SuccessAnimation from "@/app/(root)/_components/success-animation";
 import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
 import { useState } from "react";
+import {Roles} from "@/types/utils";
 
 type SupplierValues = z.input<typeof SupplierSchema>
 
@@ -29,13 +30,13 @@ interface SupplierFormProps {
 
 const SupplierForm = ({ mode, defaultValues, onCompleteChange, onClose }: SupplierFormProps) => {
     const {isOnline} = useNetwork()
-    const {activeOrganization} = useOrg()
+    const {activeOrganization, role} = useOrg()
     const [isComplete, setIsComplete] = useState<boolean>(false)
     const orgId = activeOrganization?.id
 
     const { control, formState: {isValid}, handleSubmit, reset } = useForm<SupplierValues>({
         resolver: zodResolver(SupplierSchema),
-        mode: "onTouched",
+        mode: "onBlur",
         defaultValues: defaultValues ?? {
             name: "",
             contact: "",
@@ -51,12 +52,13 @@ const SupplierForm = ({ mode, defaultValues, onCompleteChange, onClose }: Suppli
         { label: "Tanzania", value: "TZ" },
         { label: "Kenya", value: "KE" },
         { label: "Uganda", value: "UG" },
+        { label: "China", value: "CHN" },
     ]
 
     const queryClient = useQueryClient()
     const {mutate: addSupplierMutation, isPending: addingSupplier} = useMutation({
         mutationKey: ["add-supplier", orgId],
-        mutationFn: async (values: SupplierValues) => addSupplier(values),
+        mutationFn: async (values: SupplierValues) => addSupplier(values, role as Roles),
         onMutate: () => {
             const toastId = toast.loading("Adding supplier...")
             return {toastId}
@@ -68,6 +70,7 @@ const SupplierForm = ({ mode, defaultValues, onCompleteChange, onClose }: Suppli
             onCompleteChange?.(true)
             onClose?.()
             queryClient.invalidateQueries({queryKey: ["suppliers", orgId]})
+            queryClient.invalidateQueries({queryKey: ['activities', orgId]})
         },
         onError: (error, _values, context) => {
             toast.dismiss(context?.toastId)
@@ -78,7 +81,7 @@ const SupplierForm = ({ mode, defaultValues, onCompleteChange, onClose }: Suppli
 
     const {mutate: updateSupplierMutation, isPending: updatingSupplier} = useMutation({
         mutationKey: ["update-supplier", orgId],
-        mutationFn: async (values: SupplierValues) => updateSupplier(values),
+        mutationFn: async (values: SupplierValues) => updateSupplier(values, role as Roles),
         onMutate: () => {
             const toastId = toast.loading("Updating supplier...")
             return {toastId}
@@ -90,6 +93,7 @@ const SupplierForm = ({ mode, defaultValues, onCompleteChange, onClose }: Suppli
             onCompleteChange?.(true)
             onClose?.()
             queryClient.invalidateQueries({queryKey: ["suppliers", orgId]})
+            queryClient.invalidateQueries({queryKey: ['activities', orgId]})
         },
         onError: (error, _values, context) => {
             toast.dismiss(context?.toastId)
@@ -139,7 +143,7 @@ const SupplierForm = ({ mode, defaultValues, onCompleteChange, onClose }: Suppli
                                                     type="text"
                                                     id="name"
                                                     className="w-full p-5 styled-shape rounded-lg border border-border bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#214079]/40 focus:border-[#214079] transition-all"
-                                                    placeholder="Huaxin Co Ltd"
+                                                    placeholder="e.g. Huaxin Co Ltd"
                                                     disabled={addingSupplier || updatingSupplier}
                                                     aria-label="supplier name"
                                                     aria-invalid={fieldState.invalid}
@@ -227,7 +231,7 @@ const SupplierForm = ({ mode, defaultValues, onCompleteChange, onClose }: Suppli
                                                         type="text"
                                                         id="phone"
                                                         className="w-full p-5 styled-shape rounded-lg border border-border bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#214079]/40 focus:border-[#214079] transition-all"
-                                                        placeholder="0712345678"
+                                                        placeholder="e.g. 0712345678"
                                                         disabled={addingSupplier || updatingSupplier}
                                                         aria-label="supplier phone"
                                                         aria-invalid={fieldState.invalid}
@@ -256,7 +260,7 @@ const SupplierForm = ({ mode, defaultValues, onCompleteChange, onClose }: Suppli
                                                         type="text"
                                                         id="region"
                                                         className="w-full p-5 styled-shape rounded-lg border border-border bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#214079]/40 focus:border-[#214079] transition-all"
-                                                        placeholder="Dar es salaam"
+                                                        placeholder="e.g. Dar es salaam"
                                                         disabled={addingSupplier || updatingSupplier}
                                                         aria-label="supplier region"
                                                         aria-invalid={fieldState.invalid}

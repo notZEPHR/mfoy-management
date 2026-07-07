@@ -7,6 +7,8 @@ import PageHeader from "@/components/page-header";
 import {useOrgStore} from "@/lib/store/organization-store";
 import {cn} from "@/lib/utils";
 import {usePathname} from "next/navigation";
+import ArchispaceLoader from "@/components/archispace-loader";
+import { useUIStore } from "@/lib/store/ui-store";
 
 const SidebarWrapper = ({ children }: { children: React.ReactNode }) => {
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
@@ -14,6 +16,7 @@ const SidebarWrapper = ({ children }: { children: React.ReactNode }) => {
     const activeView = useOrgStore((state) => state.activeView)
     const setActiveView = useOrgStore((state) => state.setActiveView)
     const pathname = usePathname()
+    const isSigningOut = useUIStore((state) => state.isSigningOut)
 
     useEffect(() => {
         // Simple mapping of pathname to view ID
@@ -25,6 +28,12 @@ const SidebarWrapper = ({ children }: { children: React.ReactNode }) => {
     }, [pathname, activeView, setActiveView])
 
     const pageTitle = VIEW_META[activeView] || "Dashboard";
+
+    if (isSigningOut) {
+        return (
+            <ArchispaceLoader text="Signing out"/>
+        )
+    }
 
     return (
         <div className="min-h-screen bg-background transition-colors duration-200">

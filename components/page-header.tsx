@@ -48,11 +48,6 @@ const PageHeader = ({ title, sidebarCollapsed, onMenuClick }: PageHeaderProps) =
                 </h1>
             </div>
             <div className="flex items-center gap-1.5">
-                {/*<div className="hidden md:flex items-center gap-2 bg-muted/50 rounded-lg px-3 py-1.5 text-sm text-muted-foreground w-52 cursor-pointer hover:bg-muted transition-colors border border-border">*/}
-                {/*    <Search size={13} />*/}
-                {/*    <span className="flex-1 text-xs">Search anything...</span>*/}
-                {/*    <kbd className="text-[10px] bg-card border border-border px-1.5 py-0.5 rounded font-mono text-muted-foreground">⌘K</kbd>*/}
-                {/*</div>*/}
                 <NotificationDialog orgId={orgId}/>
                 <ThemeToggle/>
                 <SignOutButton/>

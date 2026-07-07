@@ -25,7 +25,7 @@ const ForgotPasswordForm = () => {
 
     const {control, handleSubmit, formState, getValues} = useForm<ForgotPasswordValues>({
         resolver: zodResolver(ForgotPasswordSchema),
-        mode: "onTouched",
+        mode: "onBlur",
         defaultValues: {email: ""}
     })
 
@@ -38,7 +38,6 @@ const ForgotPasswordForm = () => {
         }, {
             onError: (error) => {
                 toast.error(error.error.message || "Error sending password reset email")
-                console.error("Error sending password reset email:", error)
             },
             onSuccess: () => {
                 setSent(true)
@@ -85,7 +84,7 @@ const ForgotPasswordForm = () => {
                                                         {...field}
                                                         type="email"
                                                         id="email"
-                                                        className="w-full p-5 styled-shape rounded-lg border border-border bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#214079]/40 focus:border-[#214079] transition-all"
+                                                        className="shadow-md w-full p-5 styled-shape rounded-lg border border-border bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#214079]/40 focus:border-[#214079] transition-all"
                                                         placeholder="johndoe@gmail.com"
                                                         autoComplete="email webauthn"
                                                         disabled={isSubmitting}
@@ -110,7 +109,7 @@ const ForgotPasswordForm = () => {
                                     <Button
                                         type="submit"
                                         disabled={isSubmitting || !isValid || !isOnline}
-                                        className="styled-shape w-full py-5 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] font-bold styled-shape rounded-lg text-sm transition-colors cursor-pointer"
+                                        className="styled-shape w-full py-5 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] font-bold styled-shape rounded-lg text-sm transition-colors cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm"
                                     >
                                         {isSubmitting ? (
                                             <Spinner className="h-5 w-5"/>

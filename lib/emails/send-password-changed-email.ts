@@ -3,7 +3,7 @@ import { User } from "better-auth";
 
 export const sendPasswordChangedEmail = async ({ user }: { user: User }) => {
     await sendEmail({
-        from: process.env.POSTMARK_AUTH_EMAIL!,
+        from: `Archispace <${process.env.POSTMARK_AUTH_EMAIL!}>`,
         to: user.email,
         subject: "Your password has been changed",
         html: `

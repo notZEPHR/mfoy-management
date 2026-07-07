@@ -53,6 +53,7 @@ export const addStaffAction = async (data: Omit<MutateStaff, "id" | "organizatio
                     email: isUser ? data.email : null,
                     phone: data.phone,
                     role: data.role,
+                    position: data.position,
                     status: data.status,
                     organizationId,
                     createdBy: userId,

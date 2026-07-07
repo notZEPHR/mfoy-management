@@ -8,13 +8,14 @@ import {listRecentActivities} from "@/lib/actions/dashboard/queries";
 import { useQuery } from "@tanstack/react-query";
 import {Skeleton} from "@/components/ui/skeleton";
 import {useOrg} from "@/lib/context/org-context";
+import {Roles} from "@/types/utils";
 
 const ActivityCard = ({ orgId }: { orgId?: string }) => {
-    const {isOrgLoading} = useOrg()
+    const {isOrgLoading, role} = useOrg()
 
     const {data: activities = [], isLoading: loadingActivities} = useQuery({
         queryKey: ['activities', orgId],
-        queryFn: listRecentActivities,
+        queryFn: () => listRecentActivities(role as Roles),
         enabled: !!orgId,
         staleTime: 24 * 60 * 60 * 1000,
     })
@@ -45,7 +46,7 @@ const ActivityCard = ({ orgId }: { orgId?: string }) => {
                         </p>
                     </div>
                 ) : (
-                    activities.map((item) => {
+                    activities.slice(0, 6).map((item) => {
                         const Icon = activityIcons[item.type] || Activity;
                         return (
                             <div key={item.id} className="flex items-start gap-3">

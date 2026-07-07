@@ -25,7 +25,8 @@ import {Spinner} from "@/components/ui/spinner";
 import {useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {getNotificationSettingsAction} from "@/lib/actions/notification-settings/queries";
 import {toggleNotificationSetting} from "@/lib/actions/notification-settings/mutations";
-import {NotificationSettings} from "@/types/utils";
+import {NotificationSettings, Roles} from "@/types/utils";
+import InvitationTab from "@/app/(root)/(workspace)/settings/_components/invitation-tab";
 
 
 
@@ -33,9 +34,9 @@ const SettingsWrapper = () => {
     const [tab, setTab] = useState("general");
     const [deletingOrg, setDeletingOrg] = useState(false);
     const [open, setOpen] = useState(false);
-    const tabs = ["general", "notifications"];
-    // const tabs = ["general", "billing", "integrations", "notifications"];
-    const {isOrgSwitching, activeOrganization, organizations, setActiveOrganization} = useOrg()
+    const tabs = ["general", "notifications", "invitations"];
+    // const tabs = ["general", "billing", "integrations", "notifications", "invitations"];
+    const {isOrgSwitching, activeOrganization, organizations, setActiveOrganization, role} = useOrg()
     const {isPending, session} = useAuth()
     const {isOnline} = useNetwork()
 
@@ -44,7 +45,7 @@ const SettingsWrapper = () => {
 
     const {data: savedSettings, isLoading} = useQuery({
         queryKey: ["notification-settings", orgId, userId],
-        queryFn: getNotificationSettingsAction,
+        queryFn: () => getNotificationSettingsAction(role as Roles),
         enabled: !!userId && !!orgId,
         staleTime: Infinity,
     })
@@ -57,7 +58,7 @@ const SettingsWrapper = () => {
     const queryClient = useQueryClient()
     const { mutate: toggle } = useMutation({
         mutationKey: ["toggle-notification-settings", orgId, userId],
-        mutationFn: ({ key, enabled }: { key: NotificationSettings, enabled: boolean }) => toggleNotificationSetting(key, enabled),
+        mutationFn: ({ key, enabled }: { key: NotificationSettings, enabled: boolean }) => toggleNotificationSetting(key, enabled, role as Roles),
         onMutate: async ({ key, enabled }) => {
             await queryClient.cancelQueries({ queryKey: ["notification-settings", orgId, userId] })
             const previous = queryClient.getQueryData(["notification-settings", orgId, userId])
@@ -87,6 +88,7 @@ const SettingsWrapper = () => {
 
     const handleDeleteOrg = async (orgId?: string) => {
         if (!orgId) return toast.error("Organization ID required")
+        if (role !== "owner") return toast.error("You must be an owner of the organization to delete it.")
 
         const remaining = organizations.filter(org => org.id !== orgId)
 
@@ -177,58 +179,55 @@ const SettingsWrapper = () => {
                             <Skeleton className="w-full h-12 styled-shape rounded-lg" />
                         ) : (
                             <GeneralSettingForm
-                                defaultValues={
-                                    {
-                                        id: activeOrganization?.id,
-                                        name: activeOrganization?.name ?? ""
-                                    }
-                                }
+                                defaultValues={{name: activeOrganization?.name ?? ""}}
                             />
                         )}
                     </div>
 
-                    <div className="bg-card border border-red-500/15 styled-shape rounded-lg p-6">
-                        <h3 className="text-sm font-bold text-foreground mb-1">Danger Zone</h3>
-                        <p className="text-xs text-muted-foreground mb-4">Permanently delete this organization and all its data.</p>
-                        <AlertDialog
-                            open={open}
-                            onOpenChange={setOpen}
-                        >
-                            <AlertDialogTrigger
-                                render={
-                                    <Button disabled={isPending || !isOnline} className="styled-shape rounded-lg w-full py-5 bg-card border border-red-500/30 shadow-lg text-red-500 hover:bg-red-500/8 font-bold text-sm transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none active:scale-95 active:translate-y-0.5 active:shadow-sm">
-                                        Delete Organization
-                                    </Button>
-                                }
-                            />
-                            <AlertDialogContent className="styled-shape rounded-lg">
-                                <AlertDialogHeader>
-                                    <AlertDialogTitle>Delete Organization</AlertDialogTitle>
-                                    <AlertDialogDescription>Are you sure you want to delete this organization? This action cannot be undone</AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter>
-                                    <AlertDialogCancel
-                                        disabled={deletingOrg}
-                                        className="cursor-pointer styled-shape rounded-lg"
-                                    >
-                                        Cancel
-                                    </AlertDialogCancel>
-                                    <Button
-                                        disabled={deletingOrg}
-                                        onClick={() => handleDeleteOrg(orgId)}
-                                        className="bg-destructive text-white hover:bg-destructive/90 cursor-pointer styled-shape rounded-lg"
-                                    >
-                                        {deletingOrg ? <Spinner className="w-5 h-5"/> : "Delete Organization"}
-                                    </Button>
-                                </AlertDialogFooter>
-                            </AlertDialogContent>
-                        </AlertDialog>
-                        {!isOnline && (
-                            <p className="text-xs text-yellow-600 font-medium mt-3">
-                                You must be online to perform this action
-                            </p>
-                        )}
-                    </div>
+                    {role === "owner" && (
+                        <div className="bg-card border border-red-500/15 styled-shape rounded-lg p-6">
+                            <h3 className="text-sm font-bold text-foreground mb-1">Danger Zone</h3>
+                            <p className="text-xs text-muted-foreground mb-4">Permanently delete this organization and all its data.</p>
+                            <AlertDialog
+                                open={open}
+                                onOpenChange={setOpen}
+                            >
+                                <AlertDialogTrigger
+                                    render={
+                                        <Button disabled={isPending || !isOnline} className="styled-shape rounded-lg w-full py-5 bg-card border border-red-500/30 shadow-lg text-red-500 hover:bg-red-500/8 font-bold text-sm transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none active:scale-95 active:translate-y-0.5 active:shadow-sm">
+                                            Delete Organization
+                                        </Button>
+                                    }
+                                />
+                                <AlertDialogContent className="styled-shape rounded-lg">
+                                    <AlertDialogHeader>
+                                        <AlertDialogTitle>Delete Organization</AlertDialogTitle>
+                                        <AlertDialogDescription>Are you sure you want to delete this organization? This action cannot be undone</AlertDialogDescription>
+                                    </AlertDialogHeader>
+                                    <AlertDialogFooter>
+                                        <AlertDialogCancel
+                                            disabled={deletingOrg}
+                                            className="cursor-pointer styled-shape rounded-lg"
+                                        >
+                                            Cancel
+                                        </AlertDialogCancel>
+                                        <Button
+                                            disabled={deletingOrg}
+                                            onClick={() => handleDeleteOrg(orgId)}
+                                            className="bg-destructive text-white hover:bg-destructive/90 cursor-pointer styled-shape rounded-lg"
+                                        >
+                                            {deletingOrg ? <Spinner className="w-5 h-5"/> : "Delete Organization"}
+                                        </Button>
+                                    </AlertDialogFooter>
+                                </AlertDialogContent>
+                            </AlertDialog>
+                            {!isOnline && (
+                                <p className="text-xs text-yellow-600 font-medium mt-3">
+                                    You must be online to perform this action
+                                </p>
+                            )}
+                        </div>
+                    )}
                 </div>
             )}
 
@@ -308,6 +307,8 @@ const SettingsWrapper = () => {
                     )}
                 </div>
             )}
+
+            {tab === "invitations" && <InvitationTab />}
         </div>
     );
 }

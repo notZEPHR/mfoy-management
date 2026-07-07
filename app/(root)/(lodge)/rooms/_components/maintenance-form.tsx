@@ -16,6 +16,7 @@ import {useMutation, useQueryClient } from "@tanstack/react-query";
 import {useOrg} from "@/lib/context/org-context";
 import { toast } from "sonner";
 import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
+import {Roles} from "@/types/utils";
 
 type MaintenanceValues = z.input<typeof MaintenanceSchema>
 
@@ -26,11 +27,11 @@ interface MaintenanceFormProps {
 
 const MaintenanceForm = ({ roomId, onSuccess }: MaintenanceFormProps) => {
     const {isOnline} = useNetwork()
-    const {activeOrganization} = useOrg()
+    const {activeOrganization, role} = useOrg()
 
     const { control, formState: {isValid}, handleSubmit } = useForm<MaintenanceValues>({
         resolver: zodResolver(MaintenanceSchema),
-        mode: "onTouched",
+        mode: "onBlur",
         defaultValues: {
             roomId,
             type: "plumbing",
@@ -43,7 +44,7 @@ const MaintenanceForm = ({ roomId, onSuccess }: MaintenanceFormProps) => {
     const queryClient = useQueryClient()
     const {mutate, isPending} = useMutation({
         mutationKey: ['maintenance', roomId],
-        mutationFn: (data: MaintenanceValues) =>setMaintenance(data),
+        mutationFn: (data: MaintenanceValues) =>setMaintenance(data, role as Roles),
         onSuccess: () => {
             toast.success("Maintenance logged successfully")
             queryClient.invalidateQueries({queryKey: ['rooms', orgId]})

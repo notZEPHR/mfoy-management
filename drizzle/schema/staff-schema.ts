@@ -16,6 +16,7 @@ export const staff = pgTable(
         name: text("name").notNull(),
         gender: genders("gender").notNull(),
         role: staffRole("role").notNull(),
+        position: text("position"),
         status: staffStatus("status").notNull(),
         image: text("image"),
         phone: text("phone").notNull(),

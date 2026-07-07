@@ -46,7 +46,6 @@ const PasswordResetForm = ({ token }: { token: string }) => {
         }, {
             onError: (error) => {
                 toast.error(error.error.message || "Error resetting password")
-                console.error("Error resetting password:", error)
             },
             onSuccess: () => {
                 setSuccess(true)

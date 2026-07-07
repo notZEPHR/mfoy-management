@@ -6,10 +6,12 @@ import {passkey} from "@better-auth/passkey"
 import {sendEmailVerification} from "@/lib/emails/send-email-verification";
 import {sendPasswordResetEmail} from "@/lib/emails/send-password-reset";
 import {sendPasswordChangedEmail} from "@/lib/emails/send-password-changed-email";
-import {member} from "@/drizzle/schema/auth-schema";
-import {desc, eq } from "drizzle-orm";
+import {invitation, member} from "@/drizzle/schema/auth-schema";
+import {desc, eq, and } from "drizzle-orm";
 import {sendOrganizationInviteEmail} from "@/lib/emails/send-organization-invite-email";
-// import {sendWelcomeEmail} from "@/lib/emails/welcome-email";
+import {sendWelcomeEmail} from "@/lib/emails/welcome-email";
+import {staff} from "@/drizzle/schema/staff-schema";
+import {user as userTable} from "@/drizzle/schema/auth-schema";
 
 export const auth = betterAuth({
     appName: "Archispace Management",
@@ -28,11 +30,12 @@ export const auth = betterAuth({
         autoSignInAfterVerification: true,
         sendOnSignUp: true,
         sendVerificationEmail: async ({user, url}: { user: User, url: string}) => {
+            if (user.emailVerified) return;
             await sendEmailVerification({user, url})
         },
-        // afterEmailVerification: async (user: User) => {
-        //     await sendWelcomeEmail({ user })
-        // }
+        afterEmailVerification: async (user: User) => {
+            await sendWelcomeEmail({ user })
+        }
     },
     baseURL: process.env.BETTER_AUTH_URL,
     session: {
@@ -75,6 +78,27 @@ export const auth = betterAuth({
                     }
                 }
             }
+        },
+        user: {
+            create: {
+                before: async (user) => {
+                    const [pendingInvite] = await db
+                        .select({ id: invitation.id })
+                        .from(invitation)
+                        .where(
+                            and(
+                                eq(invitation.email, user.email.toLowerCase()),
+                                eq(invitation.status, "pending")
+                            )
+                        )
+                        .limit(1)
+
+                    if (pendingInvite) {
+                        return { data: { ...user, emailVerified: true } };
+                    }
+                    return { data: user }
+                }
+            }
         }
     },
     plugins: [
@@ -90,6 +114,8 @@ export const auth = betterAuth({
                     }
                 }
             },
+            requireEmailVerificationOnInvitation: false,
+            cancelPendingInvitationsOnReInvite: true,
             sendInvitationEmail: async (data) => {
                 await sendOrganizationInviteEmail({
                     email: data.email,
@@ -97,7 +123,54 @@ export const auth = betterAuth({
                     inviter: data.inviter.user,
                     invitation: data.invitation,
                 })
-            }
+            },
+            organizationHooks: {
+                afterAcceptInvitation: async ({ invitation, user }) => {
+                    const email = invitation.email;
+                    const organizationId = invitation.organizationId;
+
+                    const [staffRow] = await db
+                        .select({ id: staff.id, image: staff.image })
+                        .from(staff)
+                        .where(
+                            and(
+                                eq(staff.email, email),
+                                eq(staff.organizationId, organizationId)
+                            )
+                        );
+
+                    if (!staffRow) return;
+
+                    await db.transaction(async (tx) => {
+                        await tx
+                            .update(staff)
+                            .set({ userId: user.id })
+                            .where(eq(staff.id, staffRow.id))
+
+                        if (staffRow.image && !user.image) {
+                            await tx
+                                .update(userTable)
+                                .set({ image: staffRow.image })
+                                .where(eq(userTable.id, user.id));
+                        }
+
+                        await tx
+                            .update(userTable)
+                            .set({ emailVerified: true })
+                            .where(
+                                and(
+                                    eq(userTable.id, user.id),
+                                    eq(userTable.emailVerified, false)
+                                )
+                            )
+                    })
+                    try {
+                        await sendWelcomeEmail({ user })
+                    } catch (error: any) {
+                        throw new Error("Welcome email failed:", error)
+                    }
+                }
+            },
         }),
         admin(),
         passkey(),

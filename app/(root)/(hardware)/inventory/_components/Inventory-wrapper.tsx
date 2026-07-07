@@ -15,7 +15,7 @@ import {
     DialogTrigger,
     DialogDescription, DialogTitle
 } from "@/components/ui/dialog";
-import ItemForm from "@/app/(root)/(hardware)/inventory/_components/item-form";
+import InventoryItemForm from "@/app/(root)/(hardware)/inventory/_components/inventory-item-form";
 import InfoCard from "@/app/(root)/_components/info-card";
 import SearchInput from "@/components/search-input";
 import FilterPills from "@/components/filter-pills";
@@ -38,6 +38,7 @@ import {Spinner} from "@/components/ui/spinner";
 import {removeInventory} from "@/lib/actions/hardware/inventory/mutations";
 import { toast } from "sonner";
 import RestockForm from "@/app/(root)/(hardware)/inventory/_components/restock-form";
+import {Roles} from "@/types/utils";
 
 const InventoryWrapper = () => {
     const [search, setSearch] = useState("");
@@ -48,18 +49,18 @@ const InventoryWrapper = () => {
     const [isEditFormComplete, setIsEditFormComplete] = useState<boolean>(false);
     const [open, setOpen] = useState(false);
     const [editInventoryId, setEditInventoryId] = useState<string | null>(null);
-    const [deleteSupplierId, setDeleteSupplierId] = useState<string | null>(null);
+    const [deleteInventoryItemId, setDeleteInventoryItemId] = useState<string | null>(null);
     const [isRestockFormComplete, setIsRestockFormComplete] = useState<boolean>(false);
     const [restockInventoryId, setRestockInventoryId] = useState<string | null>(null);
-    const {isOrgSwitching, isOrgLoading, activeOrganization} = useOrg()
+    const {isOrgSwitching, isOrgLoading, activeOrganization, role} = useOrg()
     const {isOnline} = useNetwork()
 
     const orgId = activeOrganization?.id
     const {data: inventoryItems = [], isLoading: loadingInventoryItems} = useQuery({
         queryKey: ["inventory", orgId],
-        queryFn: listInventory,
+        queryFn: () => listInventory(role as Roles),
         enabled: !!orgId,
-        staleTime: 7 * 60 * 60 & 1000,
+        staleTime: 7 * 60 * 60 * 1000,
     })
 
     const isLoading = isOrgLoading || loadingInventoryItems
@@ -76,16 +77,17 @@ const InventoryWrapper = () => {
     const queryClient = useQueryClient()
     const {mutate: removeInventoryMutation, isPending: removingInventory} = useMutation({
         mutationKey: ["remove-inventory", orgId],
-        mutationFn: (id: string) => removeInventory(id),
+        mutationFn: (id: string) => removeInventory(id, role as Roles),
         onMutate: () => {
             const toastId = toast.loading("Removing inventory item...")
             return {toastId}
         },
         onSuccess: (_data, _values, context) => {
-            setDeleteSupplierId(null)
+            setDeleteInventoryItemId(null)
             toast.dismiss(context?.toastId)
             toast.success("Inventory item removed successfully")
-            queryClient.invalidateQueries({ queryKey: ["inventory", orgId] })
+            queryClient.invalidateQueries({ queryKey: ["inventory", orgId]})
+            queryClient.invalidateQueries({ queryKey: ['activities', orgId]})
         },
         onError: (error, _values, context) => {
             toast.dismiss(context?.toastId)
@@ -154,7 +156,7 @@ const InventoryWrapper = () => {
                                 </div>
                             </DialogHeader>
                         )}
-                        <ItemForm
+                        <InventoryItemForm
                             mode="add"
                             onCompleteChange={setIsFormComplete}
                         />
@@ -206,7 +208,7 @@ const InventoryWrapper = () => {
                                     </div>
                                     <div>
                                         <p className="text-sm font-semibold text-foreground max-w-50 truncate">{item.name}</p>
-                                        <p className="text-[10px] text-muted-foreground font-mono">{item.sku}</p>
+                                        <p className="text-[10px] text-muted-foreground font-mono truncate">{item.sku}</p>
                                     </div>
                                 </div>
                             </td>
@@ -247,7 +249,7 @@ const InventoryWrapper = () => {
                                                     </div>
                                                 </DialogHeader>
                                             )}
-                                            <ItemForm
+                                            <InventoryItemForm
                                                 mode="edit"
                                                 onCompleteChange={setIsEditFormComplete}
                                                 onClose={() => setEditInventoryId(null)}
@@ -257,6 +259,7 @@ const InventoryWrapper = () => {
                                                         name: item.name,
                                                         sku: item.sku,
                                                         category: item.category,
+                                                        typeId: item.typeId ?? "",
                                                         units: item.units,
                                                         measurement: item.measurement,
                                                         buyingPrice: item.buyingPrice,
@@ -299,12 +302,12 @@ const InventoryWrapper = () => {
                                             />
                                         </DialogContent>
                                     </Dialog>
-                                    <AlertDialog open={deleteSupplierId === item.id} onOpenChange={(isOpen) => {
-                                        if (!isOpen) setDeleteSupplierId(null)
+                                    <AlertDialog open={deleteInventoryItemId === item.id} onOpenChange={(isOpen) => {
+                                        if (!isOpen) setDeleteInventoryItemId(null)
                                     }}>
                                         <AlertDialogTrigger
                                             render={
-                                                <Button onClick={() => setDeleteSupplierId(item.id)} variant="destructive" size="icon-sm" title="Delete" className="cursor-pointer">
+                                                <Button onClick={() => setDeleteInventoryItemId(item.id)} variant="destructive" size="icon-sm" title="Delete" className="cursor-pointer">
                                                     <Trash2 size={12} />
                                                 </Button>
                                             }

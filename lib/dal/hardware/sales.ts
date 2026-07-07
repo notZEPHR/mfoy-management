@@ -2,7 +2,7 @@ import {sale} from "@/drizzle/schema/sale-schema";
 import {db} from "@/drizzle";
 import {recentActivity} from "@/drizzle/schema/recent-activity-schema";
 import {createNotification} from "@/lib/dal/user-notifications";
-import { eq, and, sql, gte, isNull } from "drizzle-orm";
+import { eq, and, sql, gte, isNull, lt, desc } from "drizzle-orm";
 import {inventoryItem} from "@/drizzle/schema/inventory-item-schema";
 import {Sale} from "@/types/utils";
 
@@ -66,7 +66,10 @@ export const addSalesAction = async (data: Omit<MutateSale, "id" | "organization
     })
 }
 
-export const getSalesAction = async (organizationId: string): Promise<QuerySale[]> => {
+export const getSalesAction = async (organizationId: string, year: number, month: number): Promise<QuerySale[]> => {
+    const startOfMonth = new Date(year, month - 1, 1);
+    const startOfNextMonth = new Date(year, month, 1);
+
     return db
         .select({
             id: sale.id,
@@ -91,8 +94,11 @@ export const getSalesAction = async (organizationId: string): Promise<QuerySale[
             and(
                 eq(sale.organizationId, organizationId),
                 isNull(sale.deletedAt),
+                gte(sale.date, startOfMonth),
+                lt(sale.date, startOfNextMonth),
             )
         )
+        .orderBy(desc(sale.date))
 }
 
 export const updateSalesAction = async (salesId: string, organizationId: string, data: Omit<MutateSale, "id" | "organizationId" | "unitPrice">, userId: string, userName: string) => {

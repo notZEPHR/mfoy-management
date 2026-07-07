@@ -34,6 +34,9 @@ const bebasNeue = Bebas_Neue({
 export const metadata: Metadata = {
   title: "Archispace Management",
   description: "A Management web application for hotels and hardware stores",
+    icons: {
+      icon: "/logo.png"
+    }
 };
 
 export default function RootLayout(props: LayoutProps<"/">) {
