@@ -41,3 +41,6 @@ jobs:
           QSTASH_CURRENT_SIGNING_KEY: sig_placeholder
           QSTASH_NEXT_SIGNING_KEY: sig_placeholder
           ARCJET_KEY: ajkey_placeholder
+          NEXT_PUBLIC_SUPABASE_PROJECT_URL: https://placeholder.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: placeholder-anon-key
+          SUPABASE_SECRET_KEY: placeholder-secret-key
