@@ -58,7 +58,10 @@ const MemberForm = ({ mode, defaultValues, onCompleteChange, onClose }: MemberFo
         { label: "Female", value: "female" },
     ]
 
-    const roles = [
+    const roles = isUser ? [
+        { label: "Owner", value: "owner" },
+        { label: "Administrator", value: "admin" },
+    ] : [
         { label: "Owner", value: "owner" },
         { label: "Administrator", value: "admin" },
         { label: "Member", value: "member" },

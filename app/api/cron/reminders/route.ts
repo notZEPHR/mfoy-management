@@ -68,7 +68,7 @@ async function handler(_req: NextRequest) {
             continue
         }
 
-        const digest = composeDigest("Your lodge", items)
+        const digest = composeDigest(owner.organizationName, items)
 
         const result = await sendSms({
             message: digest,

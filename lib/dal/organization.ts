@@ -1,4 +1,4 @@
-import {invitation, member, user} from "@/drizzle/schema/auth-schema";
+import {invitation, member, organization, user} from "@/drizzle/schema/auth-schema";
 import {and, desc, eq } from "drizzle-orm";
 import {db} from "@/drizzle";
 
@@ -29,9 +29,11 @@ export const getOrgOwner = async (organizationId: string) => {
             userId: user.id,
             name: user.name,
             phoneNumber: user.phone,
+            organizationName: organization.name,
         })
         .from(member)
         .innerJoin(user, eq(member.userId, user.id))
+        .innerJoin(organization, eq(member.organizationId, organization.id))
         .where(
             and(
                 eq(member.organizationId, organizationId),

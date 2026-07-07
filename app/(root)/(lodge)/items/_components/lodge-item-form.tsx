@@ -74,9 +74,9 @@ const LodgeItem = ({ mode, defaultValues, onCompleteChange, onClose }: LodgeItem
             return { toastId }
         },
         onSuccess: (_data, _values, context) => {
+            setIsComplete(true);
             toast.dismiss(context?.toastId)
             toast.success("Item added successfully")
-            setIsComplete(true);
             onCompleteChange?.(true)
             queryClient.invalidateQueries({ queryKey: ["items", orgId] })
             queryClient.invalidateQueries({ queryKey: ["activities", orgId] })
@@ -95,8 +95,8 @@ const LodgeItem = ({ mode, defaultValues, onCompleteChange, onClose }: LodgeItem
             return { toastId }
         },
         onSuccess: (_data, _values, context) => {
-            toast.dismiss(context?.toastId)
             setIsComplete(true);
+            toast.dismiss(context?.toastId)
             onCompleteChange?.(true)
             toast.success("Item updated successfully")
             queryClient.invalidateQueries({ queryKey: ["items", orgId] })
