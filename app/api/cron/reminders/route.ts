@@ -93,6 +93,4 @@ async function handler(_req: NextRequest) {
     })
 }
 
-export const POST = verifySignatureAppRouter(handler, {
-    devMode: process.env.QSTASH_DEV === "true",
-})
+export const POST = verifySignatureAppRouter(handler)
