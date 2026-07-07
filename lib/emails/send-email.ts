@@ -1,6 +1,13 @@
-import {ServerClient} from "postmark";
+import { ServerClient } from "postmark";
 
-const postmarkClient = new ServerClient(process.env.POSTMARK_SERVER_TOKEN!);
+let postmarkClient: ServerClient | null = null;
+
+const getPostmarkClient = () => {
+    if (!postmarkClient) {
+        postmarkClient = new ServerClient(process.env.POSTMARK_SERVER_TOKEN!);
+    }
+    return postmarkClient;
+};
 
 export const sendEmail = ({
                               from,
@@ -15,7 +22,7 @@ export const sendEmail = ({
     html: string,
     text: string
 }) => {
-    return postmarkClient.sendEmail({
+    return getPostmarkClient().sendEmail({
         From: from,
         To: to,
         ReplyTo: process.env.POSTMARK_MAIN_EMAIL!,
