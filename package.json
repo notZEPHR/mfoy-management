@@ -13,7 +13,6 @@
     "auth:generate": "pnpm dlx auth@latest generate --config ./lib/auth/auth.ts --output drizzle/schema/auth-schema.ts --yes",
     "lint": "eslint",
     "cron:reminders": "pnpm dlx tsx --env-file=.env scripts/trigger-reminders.ts"
-
   },
   "dependencies": {
     "@arcjet/ip": "^1.6.1",
@@ -31,6 +30,7 @@
     "@supabase/supabase-js": "^2.108.2",
     "@tanstack/react-query": "^5.101.0",
     "@upstash/qstash": "^2.11.1",
+    "@vercel/speed-insights": "^2.0.0",
     "better-auth": "^1.6.15",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
