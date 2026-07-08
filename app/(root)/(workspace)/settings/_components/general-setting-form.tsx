@@ -48,9 +48,8 @@ const GeneralSettingForm = ({ defaultValues }: GeneralSettingFormProps) => {
             toast.dismiss(context?.toastId)
             toast.success("Organization details updated successfully!")
         },
-        onError: (error, _values, context) => {
+        onError: (_error, _values, context) => {
             toast.dismiss(context?.toastId)
-            toast.error(error.message || "Failed to update organization details. Please try again later.")
         },
     })
 

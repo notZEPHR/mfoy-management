@@ -60,9 +60,8 @@ const ProductTypeForm = ({ mode, defaultValues, onCompleteChange, onClose }: Pro
             invalidate();
             onClose?.();
         },
-        onError: (error, _values, context) => {
+        onError: (_error, _values, context) => {
             toast.dismiss(context?.toastId);
-            toast.error(error.message || "Couldn't save type");
         },
     });
 
@@ -78,9 +77,8 @@ const ProductTypeForm = ({ mode, defaultValues, onCompleteChange, onClose }: Pro
             invalidate();
             onClose?.();
         },
-        onError: (error, _values, context) => {
+        onError: (_error, _values, context) => {
             toast.dismiss(context?.toastId);
-            toast.error(error.message || "Couldn't update type");
         },
     });
 

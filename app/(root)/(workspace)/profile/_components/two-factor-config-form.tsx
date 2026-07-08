@@ -33,22 +33,42 @@ const TwoFactorConfigForm = ({ isEnabled }: { isEnabled: boolean }) => {
 
     const {mutate: enable2FA, isPending: enabling2FA} = useMutation({
         mutationKey: ["enable-2FA"],
-        mutationFn: (password: TwoFactorConfigValues) => enableTwoFactor(password),
-        onSuccess: (data) => {
+        mutationFn: async (password: TwoFactorConfigValues) => {
+            const result = await enableTwoFactor(password)
+            if (result.error) {
+                throw new Error(result.error.message || "Failed to enable 2FA")
+            }
+            return result
+        },
+        onMutate: () => {
+            const toastId = toast.loading("Enabling 2FA...")
+            return { toastId }
+        },
+        onSuccess: (data, _values, context) => {
+            toast.dismiss(context?.toastId)
             setTwoFactorData(data.data)
             reset()
         },
-        onError: (error) => {toast.error(error.message || "Failed to enable 2FA. Please try again.")}
+        onError: (_error, _values, context) => {
+            toast.dismiss(context?.toastId)
+        }
     })
 
     const {mutate: disable2FA, isPending: disabling2FA} = useMutation({
         mutationKey: ["disable-2FA"],
         mutationFn: (password: TwoFactorConfigValues) => disableTwoFactor(password),
-        onSuccess: () => {
+        onMutate: () => {
+            const toastId = toast.loading("Disabling 2FA...")
+            return { toastId }
+        },
+        onSuccess: (_data, _values, context) => {
+            toast.dismiss(context?.toastId)
             toast.success("2FA Disabled!")
             reset()
         },
-        onError: (error) => {toast.error(error.message || "Failed to disable 2FA. Please try again.")}
+        onError: (_error, _values, context) => {
+            toast.dismiss(context?.toastId)
+        }
     })
 
     const handleEnable2FA = (values: TwoFactorConfigValues) => {

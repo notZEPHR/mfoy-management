@@ -54,13 +54,18 @@ const UserUpdateForm = () => {
         mutationKey: ["update-password"],
         mutationFn: ({newPassword, currentPassword}: {newPassword: string, currentPassword: string}) =>
             changePassword({ newPassword, currentPassword, revokeOtherSessions: true }),
-        onSuccess: async () => {
+        onMutate: () => {
+            const toastId = toast.loading("Updating password...")
+            return { toastId }
+        },
+        onSuccess: async (_data, _values, context) => {
+            toast.dismiss(context?.toastId)
             toast.success("Password updated successfully.")
             queryClient.invalidateQueries({ queryKey: ["password-last-changed"] })
             reset()
         },
-        onError: async (error) => {
-            toast.error(error.message || "Failed to update password")
+        onError: async (_error, _values, context) => {
+            toast.dismiss(context?.toastId)
         }
     })
 

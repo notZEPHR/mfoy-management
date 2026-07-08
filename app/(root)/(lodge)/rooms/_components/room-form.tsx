@@ -54,30 +54,40 @@ const RoomForm = ({ mode, defaultValues, onCompleteChange, onClose }: RoomFormPr
     const {mutate: createRoomMutation, isPending: creatingRoom} = useMutation({
         mutationKey: ["create-room", orgId],
         mutationFn: (values: RoomValues) => addRoom(values, role as Roles),
-        onSuccess: () => {
+        onMutate: () => {
+            const toastId = toast.loading("Creating room...")
+            return { toastId }
+        },
+        onSuccess: (_data, _values, context) => {
+            toast.dismiss(context?.toastId)
             setIsComplete(true);
             onCompleteChange?.(true)
             toast.success("Room created successfully")
             queryClient.invalidateQueries({ queryKey: ["rooms", orgId] })
             queryClient.invalidateQueries({ queryKey: ["activities", orgId] })
         },
-        onError: (error) => {
-            toast.error(error.message || "Error creating room")
+        onError: (_error, _values, context) => {
+            toast.dismiss(context?.toastId)
         }
     })
 
     const {mutate: updateRoomMutation, isPending: updatingRoom} = useMutation({
         mutationKey: ["update-room", orgId],
         mutationFn: (values: RoomValues) => updateRoom(values, role as Roles),
-        onSuccess: () => {
+        onMutate: () => {
+            const toastId = toast.loading("Updating room...")
+            return { toastId }
+        },
+        onSuccess: (_data, _values, context) => {
+            toast.dismiss(context?.toastId)
             setIsComplete(true);
             onCompleteChange?.(true)
             toast.success("Room updated successfully")
             queryClient.invalidateQueries({ queryKey: ["rooms", orgId] })
             queryClient.invalidateQueries({ queryKey: ["activities", orgId] })
         },
-        onError: (error) => {
-            toast.error(error.message || "Error updating room")
+        onError: (_error, _values, context) => {
+            toast.dismiss(context?.toastId)
         }
     })
 

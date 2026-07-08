@@ -93,9 +93,8 @@ const ExpensesWrapper = () => {
             queryClient.invalidateQueries({queryKey: ["expenses", orgId]})
             queryClient.invalidateQueries({queryKey: ["activities", orgId]})
         },
-        onError: (error, _values, context) => {
+        onError: (_error, _values, context) => {
             toast.dismiss(context?.toastId)
-            toast.error(error.message || "Error deleting expense.")
         },
     })
 

@@ -75,9 +75,8 @@ const SuppliersWrapper = () => {
             queryClient.invalidateQueries({ queryKey: ['suppliers', orgId]})
             queryClient.invalidateQueries({ queryKey: ['activities', orgId]})
         },
-        onError: (error, _values, context) => {
+        onError: (_error, _values, context) => {
             toast.dismiss(context?.toastId)
-            toast.error(error.message || 'Failed to remove supplier')
         },
     })
 

@@ -72,7 +72,12 @@ const MemberForm = ({ mode, defaultValues, onCompleteChange, onClose }: MemberFo
     const {mutate: addStaffMutation, isPending: addingStaff} = useMutation({
         mutationKey: ["add-staff"],
         mutationFn: (values: MembersValues) => addStaff(values, role as Roles),
-        onSuccess: () => {
+        onMutate: () => {
+            const toastId = toast.loading("Adding staff...")
+            return { toastId }
+        },
+        onSuccess: (_data, _values, context) => {
+            toast.dismiss(context?.toastId)
             setIsComplete(true);
             onCompleteChange?.(true)
             toast.success("Staff added successfully")
@@ -80,23 +85,28 @@ const MemberForm = ({ mode, defaultValues, onCompleteChange, onClose }: MemberFo
             queryClient.invalidateQueries({ queryKey: ["activities", orgId]})
             queryClient.invalidateQueries({ queryKey: ["invitations", orgId]})
         },
-        onError: (error: any) => {
-            toast.error(error.message || "Error adding staff")
+        onError: (_error, _values, context) => {
+            toast.dismiss(context?.toastId)
         },
     })
 
     const {mutate: updateStaffMutation, isPending: updatingStaff} = useMutation({
         mutationKey: ["update-staff"],
         mutationFn: (values: MembersValues) => updateStaff(values, role as Roles),
-        onSuccess: () => {
+        onMutate: () => {
+            const toastId = toast.loading("Updating staff...")
+            return { toastId }
+        },
+        onSuccess: (_data, _values, context) => {
+            toast.dismiss(context?.toastId)
             setIsComplete(true);
             onCompleteChange?.(true)
             toast.success("Staff updated successfully")
             queryClient.invalidateQueries({ queryKey: ["staff", orgId]})
             queryClient.invalidateQueries({ queryKey: ["activities", orgId]})
         },
-        onError: (error: any) => {
-            toast.error(error.message || "Error updating staff")
+        onError: (_error, _values, context) => {
+            toast.dismiss(context?.toastId)
         },
     })
 

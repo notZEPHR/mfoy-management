@@ -57,9 +57,8 @@ const TeamMemberCard = ({ members }: TeamMemberCardProps) => {
             queryClient.invalidateQueries({ queryKey: ['staff', orgId] })
             queryClient.invalidateQueries({ queryKey: ['activities', orgId]})
         },
-        onError: (error, _values, context) => {
+        onError: (_error, _values, context) => {
             toast.dismiss(context?.toastId)
-            toast.error(error.message || 'Failed to delete member')
         }
     })
 
@@ -76,9 +75,8 @@ const TeamMemberCard = ({ members }: TeamMemberCardProps) => {
             queryClient.invalidateQueries({ queryKey: ['staff', orgId] })
             queryClient.invalidateQueries({ queryKey: ['activities', orgId]})
         },
-        onError: (error, _values, context) => {
+        onError: (_error, _values, context) => {
             toast.dismiss(context?.toastId)
-            toast.error(error.message || 'Failed to resend invitation')
         }
     })
 

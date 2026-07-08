@@ -44,13 +44,17 @@ function makeQueryClient() {
                         toast.error(`Server Error: ${error.message}`);
                     }
                 } else {
-                    toast.error(`Error: ${error.message}`);
+                    toast.error(error.message);
                 }
             },
         }),
         mutationCache: new MutationCache({
             onError: (error) => {
-                toast.error(`Error: ${error.message}`);
+                if (error.message?.includes("timed out or was not allowed")) {
+                    toast.error("Passkey setup was cancelled.")
+                } else {
+                    toast.error(error.message)
+                }
             },
         }),
     });

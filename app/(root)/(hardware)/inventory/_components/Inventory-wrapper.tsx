@@ -89,9 +89,8 @@ const InventoryWrapper = () => {
             queryClient.invalidateQueries({ queryKey: ["inventory", orgId]})
             queryClient.invalidateQueries({ queryKey: ['activities', orgId]})
         },
-        onError: (error, _values, context) => {
+        onError: (_error, _values, context) => {
             toast.dismiss(context?.toastId)
-            toast.error(error.message || "Error removing inventory item");
         }
     })
 
