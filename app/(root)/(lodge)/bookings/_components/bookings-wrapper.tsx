@@ -84,7 +84,7 @@ const BookingsWrapper = () => {
         ({ bookingId, roomId, guestName }) => checkIn(role as Roles, bookingId, roomId, guestName),
         "checked-in",
         "Guest checked in",
-        "Failed to check in guest",
+        // "Failed to check in guest",
         period.year,
         period.month
     )
