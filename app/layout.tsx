@@ -9,6 +9,7 @@ import {NetworkProvider} from "@/components/providers/network-provider";
 import {OfflineBanner} from "@/components/network/offiline-banner";
 import TanstackProvider from "@/components/providers/tanstack-provider";
 import RealtimeProvider from "@/components/providers/realtime-provider";
+import { SpeedInsights } from "@vercel/speed-insights/next"
 
 const inter = Inter({
   subsets:['latin'],
@@ -62,6 +63,7 @@ export default function RootLayout(props: LayoutProps<"/">) {
                             </AuthProvider>
                     </TanstackProvider>
                 </NetworkProvider>
+                <SpeedInsights/>
             </body>
           </html>
   );
