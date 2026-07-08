@@ -98,7 +98,6 @@ const AuthForm = ({ type, organizationId, invitationId }: AuthFormProps) => {
             },
             onSuccess: async () => {
                 setSent(true)
-                toast.success("Signed up successfully.");
             }
         })
     }
