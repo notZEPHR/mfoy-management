@@ -63,7 +63,7 @@ const StatCard = ({
                 ) : (
                     <>
                         <p className={cn(
-                            "text-2xl font-bold tracking-tight mb-2",
+                            "text-md md:text-2xl font-bold tracking-tight mb-2",
                             accent ? "text-[#1A1815]" : isLoss ? "text-red-500" : "text-foreground"
                         )} style={{ fontFamily: "var(--font-display)" }}>
                             {type === "currency" ? formatCurrency(value) : value}

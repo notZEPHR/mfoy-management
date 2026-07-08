@@ -64,7 +64,7 @@ export const TeamSkeleton = () => {
                     />
                 </div>
                 <Button disabled className="flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] styled-shape rounded-lg text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer">
-                    <UserPlus size={14} /> Invite Member
+                    <UserPlus size={14} /> Add Staff
                 </Button>
             </div>
 
