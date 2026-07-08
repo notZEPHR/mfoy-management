@@ -50,28 +50,38 @@ const RoomCard = ({ filtered }: RoomCardProps) => {
     const {mutate, isPending} = useMutation({
         mutationKey: ['resolve-maintenance'],
         mutationFn: ({ roomId, logId }: { roomId: string, logId?: string }) => resolveMaintenance(roomId, role as Roles, logId),
-        onSuccess: () => {
+        onMutate: () => {
+            const toastId = toast.loading("Resolving maintenance...")
+            return { toastId }
+        },
+        onSuccess: (_data, _values, context) => {
+            toast.dismiss(context?.toastId)
             setMaintenanceLogRoomId(null)
             toast.success('Maintenance log resolved')
             queryClient.invalidateQueries({ queryKey: ['rooms', orgId] })
             queryClient.invalidateQueries({ queryKey: ['activities', orgId] })
         },
-        onError: (error: any) => {
-            toast.error(error.message || 'Failed to resolve maintenance')
+        onError: (_error, _values, context) => {
+            toast.dismiss(context?.toastId)
         }
     })
 
     const {mutate: removeRoom, isPending: removingRoom} = useMutation({
         mutationKey: ['remove-room'],
         mutationFn: (roomId: string) => deleteRoom(roomId, role as Roles),
-        onSuccess: () => {
+        onMutate: () => {
+            const toastId = toast.loading("Deleting room...")
+            return { toastId }
+        },
+        onSuccess: (_data, _values, context) => {
+            toast.dismiss(context?.toastId)
             setDeleteRoomId(null)
             toast.success('Room deleted')
             queryClient.invalidateQueries({ queryKey: ['rooms', orgId] })
             queryClient.invalidateQueries({ queryKey: ['activities', orgId] })
         },
-        onError: (error: any) => {
-            toast.error(error.message || 'Failed to delete room')
+        onError: (_error, _values, context) => {
+            toast.dismiss(context?.toastId)
         }
     })
 

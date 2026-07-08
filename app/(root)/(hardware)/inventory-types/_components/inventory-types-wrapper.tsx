@@ -58,12 +58,19 @@ const InventoryTypesWrapper = () => {
 
     const { mutate: remove, isPending: removing } = useMutation({
         mutationFn: (id: string) => deleteProductType(id, role as Roles),
-        onSuccess: () => {
+        onMutate: () => {
+            const toastId = toast.loading("Deleting type...");
+            return { toastId };
+        },
+        onSuccess: (_data, _values, context) => {
+            toast.dismiss(context?.toastId);
             setDeleteId(null);
             toast.success("Type deleted");
             queryClient.invalidateQueries({ queryKey: ["product-types", orgId] });
         },
-        onError: (e: any) => toast.error(e.message || "Couldn't delete type"),
+        onError: (_error, _values, context) => {
+            toast.dismiss(context?.toastId);
+        },
     });
 
     return (

@@ -113,9 +113,8 @@ const BookingForm = ({ mode, roomData, loadingRooms, roomId, existingBookings = 
             queryClient.invalidateQueries({ queryKey: ["rooms", orgId] })
             queryClient.invalidateQueries({ queryKey: ["activities", orgId] })
         },
-        onError: (error, _values, context) => {
+        onError: (_error, _values, context) => {
             toast.dismiss(context?.toastId)
-            toast.error(error.message || "Error creating booking")
         }
     })
 
@@ -135,9 +134,8 @@ const BookingForm = ({ mode, roomData, loadingRooms, roomId, existingBookings = 
             queryClient.invalidateQueries({ queryKey: ["rooms", orgId] })
             queryClient.invalidateQueries({ queryKey: ["activities", orgId] })
         },
-        onError: (error, _values, context) => {
+        onError: (_error, _values, context) => {
             toast.dismiss(context?.toastId)
-            toast.error(error.message || "Error updating booking")
         }
     })
 

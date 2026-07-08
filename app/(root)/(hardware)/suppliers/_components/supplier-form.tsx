@@ -72,9 +72,8 @@ const SupplierForm = ({ mode, defaultValues, onCompleteChange, onClose }: Suppli
             queryClient.invalidateQueries({queryKey: ["suppliers", orgId]})
             queryClient.invalidateQueries({queryKey: ['activities', orgId]})
         },
-        onError: (error, _values, context) => {
+        onError: (_error, _values, context) => {
             toast.dismiss(context?.toastId)
-            toast.error(error.message || "Failed to add supplier")
             onCompleteChange?.(false)
         },
     })
@@ -95,9 +94,8 @@ const SupplierForm = ({ mode, defaultValues, onCompleteChange, onClose }: Suppli
             queryClient.invalidateQueries({queryKey: ["suppliers", orgId]})
             queryClient.invalidateQueries({queryKey: ['activities', orgId]})
         },
-        onError: (error, _values, context) => {
+        onError: (_error, _values, context) => {
             toast.dismiss(context?.toastId)
-            toast.error(error.message || "Failed to update supplier")
             onCompleteChange?.(false)
         }
     })

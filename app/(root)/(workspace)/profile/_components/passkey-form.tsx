@@ -43,7 +43,11 @@ const PasskeyForm = ({ passkeys }: PasskeyFormProps) => {
     const queryClient = useQueryClient()
     const {mutate: addPasskey, isPending: addingPasskey} = useMutation({
         mutationKey: ["passkeys"],
-        onMutate: () => {setIsCreating(false)},
+        onMutate: () => {
+            setIsCreating(false)
+            const toastId = toast.loading("Creating passkey...")
+            return {toastId}
+        },
         mutationFn: async (name: string) => {
             const result = await addUserPasskey({name, authenticatorAttachment: "platform"})
             if (result.error) {
@@ -51,34 +55,36 @@ const PasskeyForm = ({ passkeys }: PasskeyFormProps) => {
             }
             return result
         },
-        onSuccess: (result) => {
+        onSuccess: (result, _values, context) => {
+            toast.dismiss(context?.toastId)
             queryClient.setQueryData<Passkey[]>(["passkeys"], (old) =>
                 result.data ? [...(old ?? []), result.data] : old ?? []
             )
             queryClient.invalidateQueries({queryKey: ["passkeys"]})
         },
-        onError: (error) => {
-            if (error.message?.includes("timed out or was not allowed")) {
-                toast.error("Passkey setup was cancelled.")
-            } else {
-                toast.error(error.message || "Failed to create passkey")
-            }
+        onError: (_error, _values, context) => {
+            toast.dismiss(context?.toastId)
         }
     })
 
     const {mutate: removePasskey, isPending: removingPasskey, variables: removingId} = useMutation({
         mutationKey: ["passkeys"],
         mutationFn: (id: string) => removeUserPasskey({id}),
-        onMutate: () => {setDeleteDialogOpen(null)},
-        onSuccess: (_, id) => {
+        onMutate: () => {
+            setDeleteDialogOpen(null)
+            const toastId = toast.loading("Deleting passkey...")
+            return {toastId}
+        },
+        onSuccess: (_, id, context) => {
+            toast.dismiss(context?.toastId)
             toast.success("Passkey deleted successfully!")
             queryClient.setQueryData<Passkey[]>(["passkeys"], (old) =>
                 old?.filter((p) => p.id !== id) ?? []
             )
             queryClient.invalidateQueries({queryKey: ["passkeys"]})
         },
-        onError: (error) => {
-            toast.error(error.message || "Failed to create passkey")
+        onError: (_error, _values, context) => {
+            toast.dismiss(context?.toastId)
         }
     })
 
@@ -139,7 +145,7 @@ const PasskeyForm = ({ passkeys }: PasskeyFormProps) => {
                                             variant="ghost"
                                             size="icon-sm"
                                             disabled={removingPasskey}
-                                            className="shrink-0 text-muted-foreground hover:text-destructive cursor-pointer"
+                                            className="shrink-0 text-muted-foreground hover:text-destructive cursor-pointer styled-shape rounded-lg"
                                         >
                                             {removingPasskey && removingId === passkey.id ? <Spinner className="h-5 w-5"/> : <Trash2 size={14}/>}
                                         </Button>
@@ -151,12 +157,12 @@ const PasskeyForm = ({ passkeys }: PasskeyFormProps) => {
                                         </AlertDialogHeader>
                                         <AlertDialogFooter>
                                             <AlertDialogCancel
-                                                className="cursor-pointer"
+                                                className="styled-shape rounded-lg cursor-pointer"
                                             >
                                                 Cancel
                                             </AlertDialogCancel>
                                             <Button
-                                                className="bg-destructive text-white hover:bg-destructive/90 cursor-pointer"
+                                                className="bg-destructive text-white hover:bg-destructive/90 cursor-pointer styled-shape rounded-lg"
                                                 onClick={() => onDelete(passkey.id)}
                                                 disabled={removingPasskey}
                                             >
@@ -214,7 +220,7 @@ const PasskeyForm = ({ passkeys }: PasskeyFormProps) => {
                             disabled={addingPasskey}
                             type="button"
                             variant="outline"
-                            className="flex-1 py-2.5 rounded-lg cursor-pointer text-sm transition-all active:scale-95 active:translate-y-0.5 active:shadow-sm"
+                            className="flex-1 py-2.5 styled-shape rounded-lg cursor-pointer text-sm transition-all active:scale-95 active:translate-y-0.5 active:shadow-sm"
                             onClick={() => {
                                 setIsCreating(false)
                                 reset()
@@ -225,7 +231,7 @@ const PasskeyForm = ({ passkeys }: PasskeyFormProps) => {
                         <Button
                             type="submit"
                             disabled={addingPasskey}
-                            className="flex-1 py-2.5 rounded-lg bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] font-bold text-sm transition-colors shadow-md shadow-[#214079]/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none active:scale-95 active:translate-y-0.5 active:shadow-sm"
+                            className="flex-1 py-2.5 styled-shape rounded-lg bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] font-bold text-sm transition-colors shadow-md shadow-[#214079]/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none active:scale-95 active:translate-y-0.5 active:shadow-sm"
                         >
                             {addingPasskey ? <Spinner className="h-5 w-5"/> : "Save"}
                         </Button>
@@ -240,7 +246,7 @@ const PasskeyForm = ({ passkeys }: PasskeyFormProps) => {
                         disabled={removingPasskey}
                         type="button"
                         onClick={() => setIsCreating(true)}
-                        className="flex-1 py-5 rounded-lg bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] font-bold text-sm transition-colors shadow-md shadow-[#214079]/20 cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm"
+                        className="flex-1 py-5 styled-shape rounded-lg bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] font-bold text-sm transition-colors shadow-md shadow-[#214079]/20 cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm"
                     >
                         <Plus size={16}/>
                         Create Passkey

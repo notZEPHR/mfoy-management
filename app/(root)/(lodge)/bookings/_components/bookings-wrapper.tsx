@@ -93,7 +93,7 @@ const BookingsWrapper = () => {
         ({ bookingId, roomId, guestName }) => checkOut(role as Roles, bookingId, roomId, guestName),
         "checked-out",
         "Guest checked out",
-        "Failed to check out guest",
+        // "Failed to check out guest",
         period.year,
         period.month
     )
@@ -102,7 +102,7 @@ const BookingsWrapper = () => {
         ({ bookingId, roomId, guestName }) => cancelBooking(role as Roles, bookingId, roomId, guestName),
         "cancelled",
         "Reservation cancelled",
-        "Failed to cancel reservation",
+        // "Failed to cancel reservation",
         period.year,
         period.month
     )

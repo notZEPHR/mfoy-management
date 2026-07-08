@@ -45,13 +45,18 @@ const MaintenanceForm = ({ roomId, onSuccess }: MaintenanceFormProps) => {
     const {mutate, isPending} = useMutation({
         mutationKey: ['maintenance', roomId],
         mutationFn: (data: MaintenanceValues) =>setMaintenance(data, role as Roles),
-        onSuccess: () => {
+        onMutate: () => {
+            const toastId = toast.loading("Logging maintenance...")
+            return {toastId}
+        },
+        onSuccess: (_data, _values, context) => {
+            toast.dismiss(context?.toastId)
             toast.success("Maintenance logged successfully")
             queryClient.invalidateQueries({queryKey: ['rooms', orgId]})
             onSuccess?.()
         },
-        onError: (error) => {
-            toast.error(error.message || "Failed to log maintenance")
+        onError: (_error, _values, context) => {
+            toast.dismiss(context?.toastId)
         },
     })
 

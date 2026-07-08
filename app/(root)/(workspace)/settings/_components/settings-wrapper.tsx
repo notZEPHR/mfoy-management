@@ -75,7 +75,6 @@ const SettingsWrapper = () => {
         },
         onError: (_err, _vars, context) => {
             queryClient.setQueryData(["notification-settings", orgId, userId], context?.previous)
-            toast.error("Couldn't update setting")
         },
         onSettled: () => {
             queryClient.invalidateQueries({ queryKey: ["notification-settings", orgId, userId] })

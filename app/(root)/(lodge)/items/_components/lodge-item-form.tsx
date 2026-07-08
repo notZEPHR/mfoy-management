@@ -81,9 +81,8 @@ const LodgeItem = ({ mode, defaultValues, onCompleteChange, onClose }: LodgeItem
             queryClient.invalidateQueries({ queryKey: ["items", orgId] })
             queryClient.invalidateQueries({ queryKey: ["activities", orgId] })
         },
-        onError: (error, _values, context) => {
+        onError: (_error, _values, context) => {
             toast.dismiss(context?.toastId)
-            toast.error(error.message || "Failed to add item")
         }
     })
 
@@ -102,9 +101,8 @@ const LodgeItem = ({ mode, defaultValues, onCompleteChange, onClose }: LodgeItem
             queryClient.invalidateQueries({ queryKey: ["items", orgId] })
             queryClient.invalidateQueries({ queryKey: ["activities", orgId] })
         },
-        onError: (error, _values, context) => {
+        onError: (_error, _values, context) => {
             toast.dismiss(context?.toastId)
-            toast.error(error.message || "Error updating item")
         }
     })
 

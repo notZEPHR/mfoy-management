@@ -98,24 +98,28 @@ const ExpenseForm = ({ mode, orgType, defaultValues, onCompleteChange, onClose }
             queryClient.invalidateQueries({ queryKey: ["expenses", orgId]})
             queryClient.invalidateQueries({ queryKey: ['activities', orgId]})
         },
-        onError: (error, values, context) => {
+        onError: (_error, _values, context) => {
             toast.dismiss(context?.toastId)
-            toast.error(error.message || `Error recording ${values.values.type}`)
         },
     })
 
     const {mutate: updateExpenseMutation, isPending: updatingExpense} = useMutation({
         mutationKey: ["update-expense"],
         mutationFn: ({ values, orgType }: { values: ExpensesValues, orgType: string }) => updateExpense(values, orgType, role as Roles),
-        onSuccess: () => {
+        onMutate: (values) => {
+            const toastId = toast.loading(`Updating ${values.values.type}...`)
+            return {toastId}
+        },
+        onSuccess: (_data, _values, context) => {
+            toast.dismiss(context?.toastId)
             setIsComplete(true);
             onCompleteChange?.(true)
             toast.success("Expense updated successfully")
             queryClient.invalidateQueries({ queryKey: ["expenses", orgId]})
             queryClient.invalidateQueries({ queryKey: ['activities', orgId]})
         },
-        onError: (error) => {
-            toast.error(error.message || "Error updating expense")
+        onError: (_error, _values, context) => {
+            toast.dismiss(context?.toastId)
         },
     })
 

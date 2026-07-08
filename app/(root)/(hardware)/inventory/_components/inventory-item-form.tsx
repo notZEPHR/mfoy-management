@@ -126,9 +126,8 @@ const InventoryItemForm = ({ mode, defaultValues, onCompleteChange, onClose }: I
             queryClient.invalidateQueries({queryKey: ["product-types", orgId]})
             queryClient.invalidateQueries({queryKey: ['activities', orgId]})
         },
-        onError: (error, _values, context) => {
+        onError: (_error, _values, context) => {
             toast.dismiss(context?.toastId)
-            toast.error(error.message || "Error adding inventory item")
         },
     })
 
@@ -148,9 +147,8 @@ const InventoryItemForm = ({ mode, defaultValues, onCompleteChange, onClose }: I
             queryClient.invalidateQueries({queryKey: ["product-types", orgId]})
             queryClient.invalidateQueries({queryKey: ['activities', orgId]})
         },
-        onError: (error, _values, context) => {
+        onError: (_error, _values, context) => {
             toast.dismiss(context?.toastId)
-            toast.error(error.message || "Error updating inventory item")
         },
     })
 

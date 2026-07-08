@@ -9,7 +9,7 @@ export const useBookingStatusMutation = (
     mutationFn: (args: StatusMutationArgs) => Promise<unknown>,
     optimisticStatus: BookingStatus,
     successMsg: string,
-    errorMsg: string,
+    // errorMsg: string,
     year: number,
     month: number,
 ) => {
@@ -28,11 +28,10 @@ export const useBookingStatusMutation = (
             )
             return { previous }
         },
-        onError: (error: Error, _vars, context) => {
+        onError: (_error: Error, _vars, context) => {
             if (context?.previous) {
                 queryClient.setQueryData(['bookings', orgId, year, month], context.previous)
             }
-            toast.error(error.message || errorMsg)
         },
         // onSuccess: () => toast.success(successMsg),
         onSettled: () => {
