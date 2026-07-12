@@ -22,12 +22,10 @@ const InvitationTab = () => {
     const [cancelId, setCancelId] = useState<string | null>(null);
     const [resendId, setResendId] = useState<string | null>(null);
 
-    const canManage = userRole === "owner" || userRole === "admin";
-
     const { data: invitations, isLoading } = useQuery({
         queryKey: ["invitations", orgId],
         queryFn: () => listOrganizationInvitations(userRole as Roles),
-        enabled: !!orgId && canManage,
+        enabled: !!orgId && userRole === "owner",
         staleTime: 24 * 60 * 60 * 1000,
     });
 
@@ -71,7 +69,7 @@ const InvitationTab = () => {
         onSettled: () => setCancelId(null),
     });
 
-    if (!canManage) {
+    if (userRole !== "owner") {
         return (
             <div className="bg-card shadow-md styled-shape rounded-lg p-8 text-center">
                 <p className="text-sm text-muted-foreground">You don&#39;t have access to manage invitations.</p>

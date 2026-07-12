@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { Clock, CircleCheck, Unlink } from "lucide-react";
+import { Clock, CircleCheck, Unlink, X, Ban } from "lucide-react";
 
-type Reason = "expired" | "used" | "not-found" | "missing";
+type Reason = "expired" | "used" | "rejected" | "canceled" | "not-found" | "missing";
 
 const CONFIG: Record<Reason, {
     eyebrow: string;
@@ -26,6 +26,22 @@ const CONFIG: Record<Reason, {
         icon: CircleCheck,
         iconWrap: "bg-emerald-500/15",
         iconColor: "text-emerald-600",
+    },
+    rejected: {
+        eyebrow: "Rejected",
+        title: "This invitation was rejected",
+        body: "Looks like this invite was rejected by the user.",
+        icon: X,
+        iconWrap: "bg-red-500/15",
+        iconColor: "text-red-600",
+    },
+    canceled: {
+        eyebrow: "Invitation cancelled",
+        title: "This invitation was cancelled",
+        body: "The organization cancelled this invitation. Reach out to them if you think this was a mistake.",
+        icon: Ban,
+        iconWrap: "bg-red-500/15",
+        iconColor: "text-red-600",
     },
     "not-found": {
         eyebrow: "Invalid link",

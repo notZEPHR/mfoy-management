@@ -192,7 +192,7 @@ const ItemsWrapper = () => {
                             </td>
                             <td className="px-4 py-3.5"><StockBadge status={getStockStatus(item.units)} /></td>
                             <td className="px-4 py-3.5">
-                                <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <div className="flex items-center gap-1 opacity:100 lg:opacity-0group-hover:opacity-100 transition-opacity">
                                     <Dialog open={editItemId === item.id} onOpenChange={(open) => {
                                         setEditItemId(open ? item.id : null)
                                         if (!open) {

@@ -32,7 +32,6 @@ const OrganizationSwitcher = ({ collapsed, onOrganizationChange }:OrganizationSw
     const [dialogOpen, setDialogOpen] = useState(false);
     const containerRef = useRef<HTMLDivElement>(null);
     const {activeOrganization, setActiveOrganization, organizations, setOrgSwitching} = useOrg()
-    // const setLoading = useOrgStore((state) => state.setLoading)
 
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {

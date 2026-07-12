@@ -7,12 +7,14 @@ type UserUpdateValues = {
     phone?: string | null | undefined;
     image?: File | string | null | undefined;
 }
-
+const MAX_BYTES = 5 * 1024 * 1024
 export const updateUserData = async ({ data, currentEmail }: { data: UserUpdateValues, currentEmail?: string }) => {
     const { name, email, phone, image } = data
     const emailChanged = email !== currentEmail
 
     let imageUrl: string | null | undefined = undefined
+
+    if (image instanceof File && image.size > MAX_BYTES) throw new Error("Image size exceeds the limit of 5MB")
 
     if (image instanceof File) {
         const formData = new FormData()

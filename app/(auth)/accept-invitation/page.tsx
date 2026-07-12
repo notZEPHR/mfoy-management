@@ -10,10 +10,11 @@ const AcceptInvitation = async (props: PageProps<"/accept-invitation">) => {
     const searchParams = await props.searchParams;
     const invitationId = searchParams.invitationId as string;
     const organizationId = searchParams.organizationId as string;
+    const role = searchParams.role as string;
 
     if (!invitationId || !organizationId) redirect("/");
 
 
-    return <AcceptInvitationRunner organizationId={organizationId} invitationId={invitationId} />
+    return <AcceptInvitationRunner organizationId={organizationId} invitationId={invitationId} role={role} />
 }
 export default AcceptInvitation

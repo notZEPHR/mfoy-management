@@ -47,7 +47,7 @@ const ImportForm = ({ headers, fileName, sheetName, validations, rooms, roomColu
     const file = useWatch({ control, name: "file" })
 
     const onImport = (values: ImportFormValues) => {
-        console.log(values)
+        return values
     }
 
     return (

@@ -167,7 +167,7 @@ const InventoryTypesWrapper = () => {
                             </td>
                             <td className="px-4 py-3.5 text-sm font-bold text-foreground font-mono">{type.itemCount ?? 0}</td>
                             <td className="px-4 py-3.5">
-                                <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <div className="flex items-center gap-1 opacity:100 lg:opacity-0 group-hover:opacity-100 transition-opacity">
                                     <Dialog open={editId === type.id} onOpenChange={(o) => setEditId(o ? type.id : null)}>
                                         <DialogTrigger
                                             render={

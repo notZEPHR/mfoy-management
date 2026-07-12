@@ -15,7 +15,7 @@ import {useNetwork} from "@/components/providers/network-provider";
 import {addStaff, updateStaff} from "@/lib/actions/staff/mutations";
 import { toast } from "sonner";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import {useEffect, useState } from "react";
 import SuccessAnimation from "@/app/(root)/_components/success-animation";
 import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
 import {useOrg} from "@/lib/context/org-context";
@@ -35,7 +35,7 @@ const MemberForm = ({ mode, defaultValues, onCompleteChange, onClose }: MemberFo
     const {activeOrganization, role} = useOrg()
     const [isComplete, setIsComplete] = useState(false)
 
-    const { control, formState: {isValid}, handleSubmit, setValue, reset } = useForm<MembersValues>({
+    const { control, handleSubmit, setValue, reset } = useForm<MembersValues>({
         resolver: zodResolver(MemberSchema),
         mode: "onBlur",
         defaultValues: defaultValues ?? {
@@ -52,6 +52,12 @@ const MemberForm = ({ mode, defaultValues, onCompleteChange, onClose }: MemberFo
     })
 
     const isUser = useWatch({ control, name: "isUser" })
+
+    useEffect(() => {
+        if (isUser) {
+            setValue("role", "admin", { shouldValidate: true})
+        }
+    }, [isUser, setValue]);
 
     const genders = [
         { label: "Male", value: "male" },
@@ -83,6 +89,7 @@ const MemberForm = ({ mode, defaultValues, onCompleteChange, onClose }: MemberFo
             toast.success("Staff added successfully")
             queryClient.invalidateQueries({ queryKey: ["staff", orgId]})
             queryClient.invalidateQueries({ queryKey: ["activities", orgId]})
+            queryClient.invalidateQueries({ queryKey: ['notifications', orgId]})
             queryClient.invalidateQueries({ queryKey: ["invitations", orgId]})
         },
         onError: (_error, _values, context) => {
@@ -437,7 +444,7 @@ const MemberForm = ({ mode, defaultValues, onCompleteChange, onClose }: MemberFo
                             <Field className="flex flex-col items-end gap-3 pt-4">
                                 <Button
                                     type="submit"
-                                    disabled={addingStaff || updatingStaff || !isValid || !isOnline}
+                                    disabled={addingStaff || updatingStaff || !isOnline}
                                     className="styled-shape rounded-lg w-full py-5 mt-6 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] font-bold text-sm transition-colors shadow-md shadow-[#214079]/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none active:scale-95 active:translate-y-0.5 active:shadow-sm"
                                 >
                                     {(addingStaff || updatingStaff) ? <Spinner className="h-5 w-5"/> : mode === "edit" ? "Save changes" : "Add member"}

@@ -13,4 +13,4 @@ export const roomStatus = pgEnum("room_status", ["available", "occupied", "maint
 export const maintenanceType = pgEnum("maintenance_type", ["plumbing", "electrical", "hvac", "carpentry", "other"])
 export const bookingStatus = pgEnum("booking_status", ["checked-in", "reserved", "checked-out", "cancelled"])
 export const paymentMethod = pgEnum("payment_method", ["cash", "bank", "mobile"])
-export const notificationType = pgEnum("notification_type", ["rooms", "staff", "expenses", "payment", "bookings", "low-stock-alert", "maintenance", "suppliers", "inventory", "sales", "items"])
+export const notificationType = pgEnum("notification_type", ["rooms", "staff", "expenses", "payment", "bookings", "low-stock-alert", "maintenance", "suppliers", "inventory", "sales", "items", "invitation"])

@@ -14,7 +14,7 @@ export const sendOrganizationInviteEmail = async ({
                                                       inviter,
                                                       invitation,
                                                   }: OrganizationInviteData) => {
-    const invitationUrl = `${process.env.NEXT_PUBLIC_APP_URL}/user-account-creation?invitationId=${invitation.id}`;
+    const invitationUrl = `${process.env.NEXT_PUBLIC_APP_URL}/user-account-creation?invitationId=${invitation.id}&inviterName=${inviter.name}`;
     const orgName = capitalizeFirstLetter(organization.name);
     const inviterName = capitalizeFirstLetter(inviter.name);
 
@@ -33,7 +33,7 @@ export const sendOrganizationInviteEmail = async ({
             <h2 style="color: #ffffff; font-size: 20px; margin-bottom: 8px;">You've been invited</h2>
             <p style="color: #9ca3b8; font-size: 14px; line-height: 1.6; margin-bottom: 32px;">
                 <strong style="color: #ffffff;">${inviterName}</strong> has invited you to join
-                <strong style="color: #ffffff;">${orgName}</strong> on Archispace. Click the button below to accept. This invitation expires in <strong style="color: #ffffff;">7 days</strong>.
+                <strong style="color: #ffffff;">${orgName}</strong> on Archispace. Click the button below to accept. This invitation expires in <strong style="color: #ffffff;">1 day</strong>.
             </p>
 
             <div style="text-align: center; margin-bottom: 32px;">

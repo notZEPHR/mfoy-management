@@ -55,7 +55,12 @@ const OnboardingCard = ({ organizationName, organizationType }: OnboardingCardPr
             await new Promise(r => setTimeout(r, 800))
             setCurrentStep(2)
 
-            const baseSlug = organizationName.toLowerCase().replace(/\s+/g, "-")
+            const baseSlug = organizationName
+                .toLowerCase()
+                .trim()
+                .replace(/[^a-z0-9]+/g, "-")
+                .replace(/^-+|-+$/g, "")
+
             const { data } = await checkSlug({ slug: baseSlug })
 
             if (data !== null) {
@@ -78,7 +83,6 @@ const OnboardingCard = ({ organizationName, organizationType }: OnboardingCardPr
                             organizationId: org.data.id
                         }, {
                             onError: (error) => {
-                                console.log({error})
                                 setHasError(true)
                                 toast.error(error.error.message || "Failed to set active organization")
                             },

@@ -24,17 +24,19 @@ import {useNetwork} from "@/components/providers/network-provider";
 import ArchispaceLoader from "@/components/archispace-loader";
 import { useRouter } from "next/navigation";
 import { Route } from "next";
+import {checkOrganizationSlug} from "@/lib/actions/organization/queries";
 
 interface AuthFormProps {
     type: "sign-in" | "sign-up"
     organizationId?: string | null
     invitationId?: string | null
+    role?: string | null
 }
 
 type SignUpValues = z.input<typeof SignUpSchema>;
 type SignInValues = z.input<typeof SignInSchema>;
 
-const AuthForm = ({ type, organizationId, invitationId }: AuthFormProps) => {
+const AuthForm = ({ type, organizationId, invitationId, role }: AuthFormProps) => {
     const {isOnline} = useNetwork()
     const {push} = useRouter()
     const [showPassword, setShowPassword] = useState(false);
@@ -82,9 +84,25 @@ const AuthForm = ({ type, organizationId, invitationId }: AuthFormProps) => {
     };
 
     const onSignUp = async (values: SignUpValues) => {
+        const slug = values.organizationName
+            .toLowerCase()
+            .trim()
+            .replace(/[^a-z0-9]+/g, "-")
+            .replace(/^-+|-+$/g, "")
+
+        try {
+            const { available } = await checkOrganizationSlug(slug)
+            if (!available) {toast.error("Organization name is already taken. Please choose a different name."); return}
+        } catch {
+            toast.error("Couldn't verify the organization name. Please try again.")
+            return
+        }
+
+        const fullName = `${values.firstName} ${values.lastName}`
+        const email = values.email.toLowerCase()
         await signUp({
-            name: `${values.firstName} ${values.lastName}`,
-            email: values.email,
+            name: fullName.toLowerCase(),
+            email,
             password: values.password,
             phone: values.phone,
             callbackURL: `/onboarding?name=${encodeURIComponent(values.organizationName)}&type=${encodeURIComponent(values.organizationType)}`
@@ -117,7 +135,7 @@ const AuthForm = ({ type, organizationId, invitationId }: AuthFormProps) => {
             },
             onSuccess: () => {
                 setIsRedirecting(true)
-                push(invitationId ? `/accept-invitation?invitationId=${invitationId}&organizationId=${organizationId}` as Route : "/")
+                push(invitationId ? `/accept-invitation?invitationId=${invitationId}&organizationId=${organizationId}&role=${role}` as Route : "/")
             }
         })
     }
@@ -303,7 +321,7 @@ const AuthForm = ({ type, organizationId, invitationId }: AuthFormProps) => {
                 sent ? (
                     <EmailResend
                         type="sign-up"
-                        text={`We&#39;ve sent a verification link to ${getValues("email")}. Please verify your account to continue.`}
+                        text={`We've sent a verification link to ${getValues("email")}. Please verify your account to continue.`}
                         email={getValues("email")}
                         organizationName={getValues("organizationName")}
                         organizationType={getValues("organizationType")}

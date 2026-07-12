@@ -80,6 +80,7 @@ export const PAYMENT_METHODS = [
 export const VIEW_META: Record<string, string> = {
     dashboard: "Dashboard",
     inventory: "Inventory",
+    inventoryTypes: "Inventory Types",
     items: "Items",
     suppliers: "Suppliers",
     sales: "Sales",

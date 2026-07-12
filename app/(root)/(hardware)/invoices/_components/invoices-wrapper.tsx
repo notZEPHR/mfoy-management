@@ -80,7 +80,7 @@ const InvoicesWrapper = () => {
                         <td className="px-4 py-3.5 text-sm font-bold text-foreground">{formatCurrency(invoice.amount)}</td>
                         <td className="px-4 py-3.5 text-xs text-muted-foreground whitespace-nowrap">{invoice.due}</td>
                         <td className="px-4 py-3.5">
-                            <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <div className="flex items-center gap-1 opacity:100 lg:opacity-0 group-hover:opacity-100 transition-opacity">
                                 <Dialog>
                                     <DialogTrigger
                                         render={

@@ -4,6 +4,7 @@ const SignIn = async (props: PageProps<"/sign-in">) => {
     const searchParams = await props.searchParams;
     const invitationId = searchParams.invitationId as string | undefined;
     const organizationId = searchParams.organizationId as string | undefined;
+    const role = searchParams.role as string | undefined;
 
     return (
         <main>
@@ -11,6 +12,7 @@ const SignIn = async (props: PageProps<"/sign-in">) => {
                 type="sign-in"
                 organizationId={organizationId}
                 invitationId={invitationId}
+                role={role}
             />
         </main>
     )

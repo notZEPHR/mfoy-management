@@ -10,6 +10,7 @@ interface OrgContextType {
     isOrgSwitching: boolean
     activeOrganization: Organization | null
     organizations: Organization[]
+    refetchOrganizations: () => void
     role: string | undefined
     setActiveOrganization: typeof authClient.organization.setActive
     updateOrganization: typeof authClient.organization.update
@@ -19,7 +20,7 @@ interface OrgContextType {
 const OrgContext = createContext<OrgContextType | null>(null)
 
 export const OrgProvider = ({ children }: { children: ReactNode }) => {
-    const { data: organizations } = authClient.useListOrganizations()
+    const { data: organizations, refetch: refetchOrganizations } = authClient.useListOrganizations()
     const { data: activeOrganization, isPending: isOrgLoading } = authClient.useActiveOrganization()
     const [isOrgSwitching, setOrgSwitching] = useState(false)
     const { data: userRole } = authClient.useActiveMemberRole()
@@ -35,6 +36,7 @@ export const OrgProvider = ({ children }: { children: ReactNode }) => {
             isOrgSwitching,
             activeOrganization,
             organizations: organizations ?? [],
+            refetchOrganizations,
             role,
             setActiveOrganization: authClient.organization.setActive,
             updateOrganization: authClient.organization.update,

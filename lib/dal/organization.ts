@@ -44,3 +44,15 @@ export const getOrgOwner = async (organizationId: string) => {
 
     return owner ?? null
 }
+
+export const checkOrganizationSlugAction = async (slug: string): Promise<{ available: boolean }> => {
+    if (!slug) return { available: false }
+
+    const [existing] = await db
+        .select({ id: organization.id })
+        .from(organization)
+        .where(eq(organization.slug, slug))
+        .limit(1)
+
+    return { available: !existing }
+}

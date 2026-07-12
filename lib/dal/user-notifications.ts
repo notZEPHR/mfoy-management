@@ -7,6 +7,7 @@ import { and, eq, desc } from "drizzle-orm"
 
 type NotificationKey = typeof notification.$inferInsert["type"]
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
+type Db = typeof db
 
 const fanOutNotification = async (
     tx: Tx,
@@ -65,6 +66,28 @@ export const createNotification = async (
     if (!created) throw new Error("Failed to create notification")
 
     await fanOutNotification(tx, organizationId, created.id, data.type, excludeUserId)
+}
+
+export const createTargetedNotification = async (
+    db: Db,
+    organizationId: string,
+    data: { type: NotificationKey; message: string; href?: string },
+    userId: string,
+) => {
+    const [row] = await db
+        .insert(notification)
+        .values({ organizationId, type: data.type, message: data.message, href: data.href })
+        .returning({ id: notification.id })
+
+    if (!row) throw new Error("Failed to create notification")
+
+    await db.insert(userNotification).values({
+        notificationId: row.id,
+        userId,
+        read: false,
+    })
+
+    return row
 }
 
 export const getUserNotifications = async (userId: string, organizationId: string) => {
