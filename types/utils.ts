@@ -112,7 +112,7 @@ export type Staff = typeof staff.$inferSelect & {
     invitationStatus?: string | null
 }
 
-export type NotificationSettings = "staff" | "maintenance" | "payment" | "rooms" | "expenses" | "bookings" | "low-stock-alert" | "suppliers" | "inventory" | "sales" | "items"
+export type NotificationSettings = "staff" | "maintenance" | "payment" | "rooms" | "expenses" | "bookings" | "low-stock-alert" | "suppliers" | "inventory" | "sales" | "items" | "invitation"
 
 export type Room = typeof room.$inferSelect & {
     currentBooking:{ guestName: string; checkIn: Date | null; checkOut: Date | null } | null;
