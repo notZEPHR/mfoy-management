@@ -5,6 +5,8 @@ import {apiAuthentication} from "@/lib/server/api-authentication";
 import {MembersValues} from "@/app/(root)/(workspace)/team/_components/member-form";
 import {deleteMemberAction} from "@/lib/dal/staff";
 import {Roles} from "@/types/utils";
+import {auth} from "@/lib/auth/auth";
+import { headers } from "next/headers";
 
 const MAX_BYTES = 5 * 1024 * 1024;
 
@@ -21,7 +23,7 @@ export const addStaff = async (data: MembersValues, role: Roles) => {
 
     const payload = {
         ...rest,
-        email: rest.email && rest.email.trim() !== "" ? rest.email.trim() : null,
+        email: rest.email && rest.email.trim() !== "" ? rest.email.trim().toLowerCase() : null,
     }
 
     try {
@@ -65,6 +67,10 @@ export const deleteMember = async (memberId: string, role: Roles) => {
 
     const userName = session.user.name
     try {
+        await auth.api.removeMember({
+            body: { memberIdOrEmail: memberId, organizationId},
+            headers: await headers()
+        })
         await deleteMemberAction(memberId, organizationId, userId, userName)
         return {message: "Member deleted successfully"}
     } catch (error) {

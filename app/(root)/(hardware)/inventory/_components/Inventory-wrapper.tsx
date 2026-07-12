@@ -213,16 +213,16 @@ const InventoryWrapper = () => {
                             </td>
                             <td className="px-4 py-3.5 text-xs text-muted-foreground capitalize">{item.category}</td>
                             <td className="px-4 py-3.5">
-                          <span className={cn("text-sm font-bold font-mono", item.units === 0 ? "text-red-500" : "text-foreground")}>
-                            {item.units}
-                          </span>
+                              <span className={cn("text-sm font-bold font-mono", item.units === 0 ? "text-red-500" : "text-foreground")}>
+                                {item.units}
+                              </span>
                             </td>
                             <td className="px-4 py-3.5 text-sm font-bold text-foreground font-mono">${item.buyingPrice}</td>
                             <td className="px-4 py-3.5 text-sm font-bold text-foreground font-mono">${item.sellingPrice}</td>
                             <td className="px-4 py-3.5 text-xs text-muted-foreground max-w-37.5 truncate">{item.supplierName}</td>
                             <td className="px-4 py-3.5"><StockBadge status={getStockStatus(item.units)} /></td>
                             <td className="px-4 py-3.5">
-                                <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <div className="flex items-center gap-1 opacity:100 lg:opacity-0 group-hover:opacity-100 transition-opacity">
                                     <Dialog open={editInventoryId === item.id} onOpenChange={(open) => {
                                         setEditInventoryId(open ? item.id : null)
                                         if (!open) {

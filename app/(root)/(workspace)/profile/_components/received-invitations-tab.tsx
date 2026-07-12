@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+// import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Check, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -11,37 +12,59 @@ import { useAuth } from "@/lib/context/auth-context";
 import { useNetwork } from "@/components/providers/network-provider";
 import { getAvatarFallback, getExpiryStatus } from "@/lib/utils";
 import { authClient } from "@/lib/auth/auth-client";
-import {listUserInvitations} from "@/lib/actions/users/queries";
+// import {listUserInvitations} from "@/lib/actions/users/queries";
+import {useOrg} from "@/lib/context/org-context";
+import {dismissInvitationNotifications} from "@/lib/actions/notifications/mutations";
+import {Roles} from "@/types/utils";
 
-const ReceivedInvitationsTab = () => {
+type Invitation = {
+    id: string;
+    role: string | null;
+    status: string;
+    expiresAt: Date;
+    organizationName: string | null;
+    inviterName: string | null;
+};
+
+const ReceivedInvitationsTab = ({ invitations, isLoading }: { invitations: Invitation[], isLoading?: boolean }) => {
     const { session } = useAuth();
     const { isOnline } = useNetwork();
+    const { refetchOrganizations, role } = useOrg();
     const queryClient = useQueryClient();
     const userId = session?.user?.id;
 
     const [acceptId, setAcceptId] = useState<string | null>(null);
     const [declineId, setDeclineId] = useState<string | null>(null);
 
-    const { data: invitations, isLoading } = useQuery({
-        queryKey: ["user-invitations", userId],
-        queryFn: () => listUserInvitations(),
-        enabled: !!userId,
-        staleTime: 24 * 60 * 60 * 1000,
-    });
+    // const { data: invitations, isLoading } = useQuery({
+    //     queryKey: ["user-invitations", userId],
+    //     queryFn: () => listUserInvitations(),
+    //     enabled: !!userId,
+    //     staleTime: 24 * 60 * 60 * 1000,
+    // });
 
     const { mutate: accept } = useMutation({
-        mutationFn: (invitationId: string) =>
-            authClient.organization.acceptInvitation({ invitationId }),
+        mutationFn: async (invitationId: string) => {
+            const { data, error } = await authClient.organization.acceptInvitation({ invitationId })
+            if (error) throw new Error(error.message || "Failed to accept invitation")
+            return data
+        },
         onMutate: (invitationId) => {
             setAcceptId(invitationId);
             const toastId = toast.loading("Accepting invitation...");
             return { toastId };
         },
-        onSuccess: (_data, _values, context) => {
+        onSuccess: async (_data, _values, context) => {
+            try {
+                await dismissInvitationNotifications(role as Roles)
+            } catch (err) {
+                console.error("Failed to dismiss invitation notification", err)
+            }
+            refetchOrganizations()
             toast.dismiss(context?.toastId);
             toast.success("Invitation accepted. Welcome aboard!");
             queryClient.invalidateQueries({ queryKey: ["user-invitations", userId] });
-            queryClient.invalidateQueries({ queryKey: ["organizations"] });
+            queryClient.invalidateQueries({ queryKey: ["notifications"] })
         },
         onError: (error: any, _values, context) => {
             toast.dismiss(context?.toastId);
@@ -51,17 +74,26 @@ const ReceivedInvitationsTab = () => {
     });
 
     const { mutate: decline } = useMutation({
-        mutationFn: (invitationId: string) =>
-            authClient.organization.rejectInvitation({ invitationId }),
+        mutationFn: async (invitationId: string) => {
+            const { data, error } = await authClient.organization.rejectInvitation({ invitationId })
+            if (error) throw new Error(error.message || "Failed to reject invitation")
+            return data
+        },
         onMutate: (invitationId) => {
             setDeclineId(invitationId);
             const toastId = toast.loading("Declining invitation...");
             return { toastId };
         },
-        onSuccess: (_data, _id, context) => {
+        onSuccess: async (_data, _id, context) => {
+            try {
+                await dismissInvitationNotifications(role as Roles)
+            } catch (err) {
+                console.error("Failed to dismiss invitation notification", err)
+            }
             toast.dismiss(context?.toastId);
             toast.success("Invitation declined");
             queryClient.invalidateQueries({ queryKey: ["user-invitations", userId] });
+            queryClient.invalidateQueries({ queryKey: ["notifications"] })
         },
         onError: (error: any, _id, context) => {
             toast.dismiss(context?.toastId);

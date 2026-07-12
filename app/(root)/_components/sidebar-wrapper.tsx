@@ -21,7 +21,7 @@ const SidebarWrapper = ({ children }: { children: React.ReactNode }) => {
     useEffect(() => {
         // Simple mapping of pathname to view ID
         // This could be more robust by matching against sidebar data
-        const view = pathname === "/" ? "dashboard" : pathname.split("/").filter(Boolean)[0]
+        const view = pathname === "/" ? "dashboard" : pathname.split("/").filter(Boolean)[0]?.replace(/-([a-z])/g, (_, c) => c.toUpperCase())
         if (view && view !== activeView) {
             setActiveView(view)
         }

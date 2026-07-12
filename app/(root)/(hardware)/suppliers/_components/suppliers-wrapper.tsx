@@ -229,7 +229,7 @@ const SuppliersWrapper = () => {
                                 {supplier.status === "inactive" && <Badge className="bg-muted text-muted-foreground">Inactive</Badge>}
                             </td>
                             <td className="px-4 py-3.5">
-                                <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <div className="flex items-center gap-1 opacity:100 lg:opacity-0 group-hover:opacity-100 transition-opacity">
                                     <Dialog open={editSupplierId === supplier.id} onOpenChange={(open) => {
                                         if (!open) {
                                             setEditSupplierId(null)

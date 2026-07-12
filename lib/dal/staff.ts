@@ -6,9 +6,10 @@ import {auth} from "@/lib/auth/auth";
 import { headers } from "next/headers";
 import {recentActivity} from "@/drizzle/schema/recent-activity-schema";
 import {Staff} from "@/types/utils";
-import { isNull, and, eq } from "drizzle-orm";
+import { isNull, and, eq, desc, sql } from "drizzle-orm";
 import {keyFromUrl} from "@/lib/utils";
-import {createNotification} from "@/lib/dal/user-notifications";
+import {createNotification, createTargetedNotification} from "@/lib/dal/user-notifications";
+import {invitation, organization, user} from "@/drizzle/schema/auth-schema";
 
 type QueryStaff = Staff
 type MutateStaff = typeof staff.$inferInsert;
@@ -44,6 +45,14 @@ export const addStaffAction = async (data: Omit<MutateStaff, "id" | "organizatio
     }
 
     try {
+        const [orgResults] = await db
+            .select({ name: organization.name })
+            .from(organization)
+            .where(eq(organization.id, organizationId))
+
+        if (!orgResults) throw new Error("No organization of that ID exists.")
+        const orgName = orgResults.name
+
         await db.transaction(async (tx) => {
             const [row] = await tx
                 .insert(staff)
@@ -97,6 +106,21 @@ export const addStaffAction = async (data: Omit<MutateStaff, "id" | "organizatio
                 })
 
                 if (!result.id) throw new Error("Failed to send invite")
+
+                const [invitedUser] = await db
+                    .select({ id: user.id })
+                    .from(user)
+                    .where(eq(user.email, data.email))
+                    .limit(1)
+
+                if (invitedUser) {
+                    await createTargetedNotification(db, organizationId, {
+                        type: "invitation",
+                        message: `${userName} invited you to join ${orgName} as ${data.role}`,
+                        href: `/profile?invitationId=${result.id}`,
+                    }, invitedUser.id)
+                }
+
             } catch (error) {
                 console.error("Invite failed post-commit", error)
                 throw new Error("STAFF_CREATED_INVITE_FAILED")
@@ -120,9 +144,45 @@ export const addStaffAction = async (data: Omit<MutateStaff, "id" | "organizatio
 }
 
 export const getStaffAction = async (organizationId: string): Promise<QueryStaff[]> => {
+    const latestInvitation = db
+        .select({
+            status: invitation.status,
+            email: invitation.email,
+            organizationId: invitation.organizationId,
+            createdAt: invitation.createdAt,
+        })
+        .from(invitation)
+        .where(
+            and(
+                eq(invitation.organizationId, staff.organizationId),
+                eq(invitation.email, staff.email),
+            ),
+        )
+        .orderBy(desc(invitation.createdAt))
+        .limit(1)
+        .as("latest_invitation")
+
     return db
-        .select()
+        .select({
+            id: staff.id,
+            name: staff.name,
+            createdAt: staff.createdAt,
+            organizationId: staff.organizationId,
+            email: staff.email,
+            image: staff.image,
+            updatedAt: staff.updatedAt,
+            role: staff.role,
+            phone: staff.phone,
+            userId: staff.userId,
+            gender: staff.gender,
+            position: staff.position,
+            status: staff.status,
+            createdBy: staff.createdBy,
+            deletedAt: staff.deletedAt,
+            invitationStatus: latestInvitation.status,
+        })
         .from(staff)
+        .leftJoinLateral(latestInvitation, sql`true`)
         .where(
             and(
                 eq(staff.organizationId, organizationId),

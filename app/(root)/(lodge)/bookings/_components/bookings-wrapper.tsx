@@ -271,7 +271,7 @@ const BookingsWrapper = () => {
                                         <DropdownMenuTrigger render={
                                             <Button
                                                 variant="ghost"
-                                                className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors opacity-0 group-hover:opacity-100 cursor-pointer"
+                                                className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors opacity:100 lg:opacity-0 group-hover:opacity-100 cursor-pointer"
                                             >
                                                 <MoreHorizontal size={14} />
                                             </Button>

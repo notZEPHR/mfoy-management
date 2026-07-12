@@ -1,7 +1,8 @@
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
-import {Change, InventoryStatus, Polarity} from "@/types/utils";
+import {Change, InventoryStatus, Polarity, Staff} from "@/types/utils";
 import {AttributeDef} from "@/drizzle/schema/product-type-schema";
+import {Ban, Clock, UserCheck, X} from "lucide-react";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
@@ -347,4 +348,31 @@ export const computeChange = (current: number, previous: number, polarity: Polar
   const pct = ((current - previous) / Math.abs(previous)) * 100;
   const direction = pct > 0 ? "up" : pct < 0 ? "down" : "flat";
   return { pct, direction, sentiment: sentimentFor(direction, polarity) };
+}
+
+export const getStaffStatusBadge = (member: Staff) => {
+  const invited = !member.userId && !!member.email
+
+  if (invited && member.invitationStatus) {
+    switch (member.invitationStatus) {
+      case "pending":
+        return { label: "Invitation pending", Icon: Clock, className: "bg-amber-500/20 text-amber-600" }
+      case "rejected":
+        return { label: "Invitation declined", Icon: X, className: "bg-red-500/15 text-red-600" }
+      case "canceled":
+        return { label: "Invitation cancelled", Icon: Ban, className: "bg-muted text-muted-foreground" }
+      case "expired":
+        return { label: "Invitation expired", Icon: Clock, className: "bg-amber-500/15 text-amber-600" }
+    }
+  }
+
+  // invited but no invitation row yet (just created), or edge cases → treat as pending
+  if (invited) {
+    return { label: "Invitation pending", Icon: Clock, className: "bg-amber-500/20 text-amber-600" }
+  }
+
+  // real member or non-user staff → employment status
+  return member.status === "active"
+      ? { label: "Active", Icon: UserCheck, className: "bg-emerald-500/10 text-emerald-600" }
+      : { label: "On leave", Icon: Clock, className: "bg-amber-500/20 text-amber-600" }
 }

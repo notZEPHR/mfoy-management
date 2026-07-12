@@ -2,7 +2,7 @@
 
 import {apiAuthentication} from "@/lib/server/api-authentication";
 import {
-    clearNotificationsAction,
+    clearNotificationsAction, dismissInvitationNotificationsAction,
     markAllNotificationsReadAction,
     markNotificationReadAction
 } from "@/lib/dal/notifications";
@@ -42,6 +42,19 @@ export const clearNotifications = async (role: Roles) => {
 
     try {
         return await clearNotificationsAction(userId, organizationId)
+    } catch (error) {
+        throw error
+    }
+}
+
+export const dismissInvitationNotifications = async (role: Roles) => {
+    const {userId} = await apiAuthentication()
+
+    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
+
+
+    try {
+        return await dismissInvitationNotificationsAction(userId)
     } catch (error) {
         throw error
     }

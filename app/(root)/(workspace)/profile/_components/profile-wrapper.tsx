@@ -18,7 +18,7 @@ import PasskeyForm from "@/app/(root)/(workspace)/profile/_components/passkey-fo
 import {useAuth} from "@/lib/context/auth-context";
 import {cn, formatTimeAgo} from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
-import {getPasswordLastChanged, getUserPasskeys} from "@/lib/actions/users/queries";
+import {getPasswordLastChanged, getUserPasskeys, listUserInvitations} from "@/lib/actions/users/queries";
 import { useQuery } from "@tanstack/react-query";
 import { Passkey } from "@better-auth/passkey";
 import {Badge} from "@/components/ui/badge";
@@ -26,11 +26,13 @@ import TwoFactorConfigForm from "@/app/(root)/(workspace)/profile/_components/tw
 import { useState } from "react";
 import ReceivedInvitationsTab from "@/app/(root)/(workspace)/profile/_components/received-invitations-tab";
 
-const ProfileWrapper = () => {
+const ProfileWrapper = ({ invitationId }: { invitationId?: string }) => {
+    const defaultTab = invitationId ? "invitations" : "profile";
     const tabs = ["profile", "invitations"]
-    const [tab, setTab] = useState("profile");
+    const [tab, setTab] = useState(defaultTab);
     const {isOrgSwitching} = useOrg()
     const {session, isPending} = useAuth()
+    const userId = session?.user?.id
     const user = session?.user
     const name = user?.name ?? ""
     const email = user?.email ?? ""
@@ -59,6 +61,15 @@ const ProfileWrapper = () => {
         enabled: !!session?.user?.id,
     })
 
+    const { data: invitations = [], isLoading } = useQuery({
+        queryKey: ["user-invitations", userId],
+        queryFn: () => listUserInvitations(),
+        enabled: !!userId,
+        staleTime: 24 * 60 * 60 * 1000,
+    });
+
+    const pendingCount = invitations?.filter((inv) => inv.status === "pending").length ?? 0
+
     const passkeyCount = passkeys.length
 
     if (isOrgSwitching) {
@@ -75,11 +86,16 @@ const ProfileWrapper = () => {
                         key={t}
                         onClick={() => setTab(t)}
                         className={cn(
-                            "px-4 py-2 styled-shape rounded-lg text-sm font-semibold transition-all capitalize bg-muted cursor-pointer",
+                            "relative px-4 py-2 styled-shape rounded-lg text-sm font-semibold transition-all capitalize bg-muted cursor-pointer",
                             tab === t ? "bg-card hover:bg-card text-foreground shadow-sm" : "text-muted-foreground hover:bg-muted hover:text-foreground"
                         )}
                     >
                         {t}
+                        {t === "invitations" && pendingCount > 0 && (
+                            <span className="absolute -top-1 -right-1 inline-flex items-center justify-center h-[18px] px-1.5 rounded-full bg-[#214079] text-white text-[10px] font-bold leading-none tabular-nums">
+                                {pendingCount > 9 ? "9+" : pendingCount}
+                            </span>
+                        )}
                     </Button>
                 ))}
             </div>
@@ -263,7 +279,7 @@ const ProfileWrapper = () => {
                     </div>
                 </div>
             )}
-            {tab === "invitations" && <ReceivedInvitationsTab />}
+            {tab === "invitations" && <ReceivedInvitationsTab invitations={invitations} isLoading={isLoading} />}
         </div>
     );
 }

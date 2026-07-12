@@ -224,7 +224,7 @@ const ExpensesWrapper = () => {
                             <td className="px-4 py-3.5 text-sm font-semibold text-foreground">{purchase.receiver ?? purchase.supplierName ?? purchase.employeeName}</td>
                             <td className="px-4 py-3.5 text-sm font-bold text-foreground">{formatCurrency(purchase.amount)}</td>
                             <td className="px-4 py-3.5">
-                                <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <div className="flex items-center gap-1 opacity:100 lg:opacity-0 group-hover:opacity-100 transition-opacity">
                                     <Dialog open={editExpenseId === purchase.id} onOpenChange={(open) => {
                                         setEditExpenseId(open ? purchase.id : null)
                                         if (!open) setIsEditFormComplete(false)

@@ -22,7 +22,7 @@ interface UserUpdateFormProps {
 }
 
 const UserUpdateForm = ({ defaultValues, isLoading }: UserUpdateFormProps) => {
-    const { control, formState: {isValid}, handleSubmit, reset } = useForm<UserUpdateValues>({
+    const { control, handleSubmit, reset } = useForm<UserUpdateValues>({
         resolver: zodResolver(UpdateUserSchema),
         defaultValues
     })
@@ -172,7 +172,7 @@ const UserUpdateForm = ({ defaultValues, isLoading }: UserUpdateFormProps) => {
                 <Field>
                     <Button
                         type="submit"
-                        disabled={isPending || !isValid || isSame}
+                        disabled={isPending || isSame}
                         className="styled-shape rounded-lg w-full py-5 mt-6 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] font-bold text-sm transition-colors shadow-md shadow-[#214079]/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none active:scale-95 active:translate-y-0.5 active:shadow-sm"
                     >
                         {isPending ? <Spinner className="h-5 w-5"/> : "Save profile"}
