@@ -18,7 +18,20 @@ export const getPasswordStrength = (password: string = "") => {
 
 export const normalizePhoneNumber = (phoneNumber: string) => {
   if (!phoneNumber) return null
-  return "255" + phoneNumber.slice(1)
+
+  // Strip spaces, hyphens, parentheses and a leading "+"
+  const digits = phoneNumber.replace(/[\s\-()]/g, "").replace(/^\+/, "")
+
+  // Already in international format: 255 followed by 9 digits
+  if (/^255\d{9}$/.test(digits)) return digits
+
+  // Local format: leading 0 followed by 9 digits -> replace 0 with 255
+  if (/^0\d{9}$/.test(digits)) return "255" + digits.slice(1)
+
+  // Bare 9-digit subscriber number (no leading 0 or country code)
+  if (/^\d{9}$/.test(digits)) return "255" + digits
+
+  return null
 }
 
 export const formatCurrency = (value: { amount: string }[] | string | number) => {

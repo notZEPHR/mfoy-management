@@ -14,7 +14,7 @@ import {useCallback, useEffect, useState } from "react";
 import {useNetwork} from "@/components/providers/network-provider";
 import {useMutation, useQueryClient } from "@tanstack/react-query";
 import {useOrg} from "@/lib/context/org-context";
-import {formatDate} from "@/lib/utils";
+import {cn, formatDate} from "@/lib/utils";
 import {addBooking, updateBooking} from "@/lib/actions/lodge/bookings/mutations";
 import { toast } from "sonner";
 import SuccessAnimation from "@/app/(root)/_components/success-animation";
@@ -334,7 +334,7 @@ const BookingForm = ({ mode, roomData, loadingRooms, roomId, existingBookings = 
                                             )}
                                         />
                                     </div>
-                                    <div className="grid grid-cols-2 gap-4">
+                                    <div className={cn("grid gap-4", mode === "add" ? "grid-cols-2" : "grid-cols-1")}>
                                         <Controller
                                             name="roomId"
                                             control={control}
@@ -384,6 +384,10 @@ const BookingForm = ({ mode, roomData, loadingRooms, roomId, existingBookings = 
                                                 </Field>
                                             )}
                                         />
+                                        {/* Add only. Status transitions go through the dedicated Check In /
+                                            Check Out / Cancel actions, which also move the room and consume
+                                            per-check-in supplies — an edit here would skip all of that. */}
+                                        {mode === "add" && (
                                         <Controller
                                             name="status"
                                             control={control}
@@ -423,6 +427,7 @@ const BookingForm = ({ mode, roomData, loadingRooms, roomId, existingBookings = 
                                                 </Field>
                                             )}
                                         />
+                                        )}
                                     </div>
 
                                     <div className="grid grid-cols-2 gap-4">

@@ -1,0 +1,2 @@
+ALTER TABLE "lodge_item" ADD COLUMN "per_check_in_units" integer;--> statement-breakpoint
+ALTER TABLE "lodge_item" ADD CONSTRAINT "lodgeItem_per_check_in_units_positive" CHECK ("lodge_item"."per_check_in_units" IS NULL OR "lodge_item"."per_check_in_units" > 0);

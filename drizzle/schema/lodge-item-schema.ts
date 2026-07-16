@@ -13,6 +13,7 @@ export const lodgeItem = pgTable(
         units: integer("units").default(0).notNull(),
         reorderThreshold: integer("reorder_threshold"),
         replaceEveryDays: integer("replace_every_days"),
+        perCheckInUnits: integer("per_check_in_units"),
         lastReplacedAt: timestamp("last_replaced_at"),
         lastRemindedAt: timestamp("last_reminded_at"),
         createdBy: text("created_by").references(() => user.id, {
@@ -36,6 +37,10 @@ export const lodgeItem = pgTable(
         check(
             "lodgeItem_replace_every_days_positive",
             sql`${table.replaceEveryDays} IS NULL OR ${table.replaceEveryDays} > 0`,
+        ),
+        check(
+            "lodgeItem_per_check_in_units_positive",
+            sql`${table.perCheckInUnits} IS NULL OR ${table.perCheckInUnits} > 0`,
         ),
     ],
 );

@@ -1,8 +1,9 @@
 'use server'
 
 import {apiAuthentication} from "@/lib/server/api-authentication";
-import {addItemAction, deleteItemAction, markLodgeItemReplaced, updateItemAction} from "@/lib/dal/lodge/items";
+import {addItemAction, deleteItemAction, markLodgeItemReplaced, restockLodgeItemAction, updateItemAction} from "@/lib/dal/lodge/items";
 import {LodgeItemValues} from "@/app/(root)/(lodge)/items/_components/lodge-item-form";
+import {LodgeRestockValues} from "@/app/(root)/(lodge)/items/_components/lodge-restock-form";
 import {Roles} from "@/types/utils";
 
 export const addItem = async (data: LodgeItemValues, role: Roles) => {
@@ -49,6 +50,20 @@ export const deleteItem = async (itemId: string, role: Roles) => {
 
     try {
         return deleteItemAction(itemId, organizationId, userId, userName)
+    } catch (error) {
+        throw error
+    }
+};
+
+export const restockItem = async (data: LodgeRestockValues, role: Roles) => {
+    const {organizationId, session, userId} = await apiAuthentication()
+
+    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
+
+    const userName = session.user.name
+
+    try {
+        return await restockLodgeItemAction(data, organizationId, userId, userName)
     } catch (error) {
         throw error
     }

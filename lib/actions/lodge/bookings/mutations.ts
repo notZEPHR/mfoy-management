@@ -37,7 +37,9 @@ export const updateBooking = async (data: BookingValues, role: Roles) => {
 
     if (!data.id) throw new Error("Booking ID is required")
 
-    const {id, ...updatedData} = data
+    // status is dropped, not passed through: check in / check out / cancel own those
+    // transitions and carry the side effects (room state, supply consumption) with them.
+    const {id, status: _status, ...updatedData} = data
     const payload = {...updatedData, checkIn: new Date(data.checkIn), checkOut: new Date(data.checkOut)}
 
     try {
