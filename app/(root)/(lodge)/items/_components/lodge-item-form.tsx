@@ -46,6 +46,7 @@ const LodgeItem = ({ mode, defaultValues, onCompleteChange, onClose }: LodgeItem
     const [isComplete, setIsComplete] = useState(false)
     const [lowStockOn, setLowStockOn] = useState(defaultValues?.reorderThreshold != null)
     const [rotationOn, setRotationOn] = useState(defaultValues?.replaceEveryDays != null)
+    const [perCheckInOn, setPerCheckInOn] = useState(defaultValues?.perCheckInUnits != null)
 
     const orgId = activeOrganization?.id;
 
@@ -57,6 +58,7 @@ const LodgeItem = ({ mode, defaultValues, onCompleteChange, onClose }: LodgeItem
             reorderThreshold: null,
             replaceEveryDays: null,
             lastReplacedAt: null,
+            perCheckInUnits: null,
         }
     })
 
@@ -112,6 +114,7 @@ const LodgeItem = ({ mode, defaultValues, onCompleteChange, onClose }: LodgeItem
             reorderThreshold: lowStockOn ? values.reorderThreshold : null,
             replaceEveryDays: rotationOn ? values.replaceEveryDays : null,
             lastReplacedAt: rotationOn ? values.lastReplacedAt : null,
+            perCheckInUnits: perCheckInOn ? values.perCheckInUnits : null,
         }
 
         if (mode === "edit") return updateItemMutation(payload)
@@ -132,12 +135,18 @@ const LodgeItem = ({ mode, defaultValues, onCompleteChange, onClose }: LodgeItem
             setValue("replaceEveryDays", 6 * DAYS_PER_MONTH, { shouldValidate: true })
         }
     }
+    const handlePerCheckInToggle = (on: boolean) => {
+        setPerCheckInOn(on)
+        if (!on) setValue("perCheckInUnits", null, { shouldValidate: true })
+        else if (defaultValues?.perCheckInUnits == null) setValue("perCheckInUnits", 1, { shouldValidate: true })
+    }
 
     const resetAll = () => {
         setIsComplete(false);
         onCompleteChange?.(false)
         setLowStockOn(defaultValues?.reorderThreshold != null)
         setRotationOn(defaultValues?.replaceEveryDays != null)
+        setPerCheckInOn(defaultValues?.perCheckInUnits != null)
         reset(defaultValues)
     }
 
@@ -261,6 +270,52 @@ const LodgeItem = ({ mode, defaultValues, onCompleteChange, onClose }: LodgeItem
                                                         placeholder="e.g. 5"
                                                         disabled={addingItem || updatingItem}
                                                         aria-label="item threshold"
+                                                        aria-invalid={fieldState.invalid}
+                                                    />
+                                                    {fieldState.invalid && (
+                                                        <FieldError errors={[fieldState.error]} />
+                                                    )}
+                                                </Field>
+                                            )}
+                                        />
+                                    )}
+                                    <div className="flex items-center justify-between py-2 mt-2">
+                                        <div className="pr-4">
+                                            <p className="text-sm font-medium text-foreground">Give out on each check-in</p>
+                                            <p className="text-xs text-muted-foreground">Deducts from stock every time a guest checks in.</p>
+                                        </div>
+                                        <div className="w-11 shrink-0">
+                                            <Switch
+                                                checked={perCheckInOn}
+                                                onCheckedChange={handlePerCheckInToggle}
+                                                disabled={addingItem || updatingItem}
+                                                aria-label="toggle per check-in consumption"
+                                            />
+                                        </div>
+                                    </div>
+                                    {perCheckInOn && (
+                                        <Controller
+                                            name="perCheckInUnits"
+                                            control={control}
+                                            render={({ field, fieldState }) => (
+                                                <Field data-invalid={fieldState.invalid} className="pl-1 pb-2">
+                                                    <FieldLabel
+                                                        htmlFor="perCheckInUnits"
+                                                        className="text-xs font-semibold text-foreground mb-1.5 block uppercase tracking-wider"
+                                                    >
+                                                        Units per check-in
+                                                    </FieldLabel>
+                                                    <Input
+                                                        noRing
+                                                        type="number"
+                                                        min={1}
+                                                        id="perCheckInUnits"
+                                                        value={field.value ?? ""}
+                                                        onChange={(e) => field.onChange(e.target.value === "" ? null : Number(e.target.value))}
+                                                        className="w-full p-5 styled-shape rounded-lg border border-border bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#214079]/40 focus:border-[#214079] transition-all"
+                                                        placeholder="e.g. 1"
+                                                        disabled={addingItem || updatingItem}
+                                                        aria-label="units per check-in"
                                                         aria-invalid={fieldState.invalid}
                                                     />
                                                     {fieldState.invalid && (

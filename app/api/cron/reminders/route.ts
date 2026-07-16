@@ -3,13 +3,14 @@ import { verifySignatureAppRouter } from "@upstash/qstash/nextjs"
 import { getItemsNeedingReminder, markReminded } from "@/lib/dal/lodge/items"
 import { getOrgOwner } from "@/lib/dal/organization"
 import { sendSms } from "@/lib/server/beem-sms"
+import { normalizePhoneNumber } from "@/lib/utils"
 
 // QStash calls this daily. It:
 //   1. pulls every active item across all orgs that is low or due-soon
 //   2. groups them per org
 //   3. looks up each org's owner + phone
 //   4. composes a short digest and SMSes the owner via Beem
-//   5. stamps lastRemindedAt so a same-day re-run will double-send
+//   5. stamps lastRemindedAt so a same-day re-run won't double-send
 //
 // No session here — the request is authenticated by QStash's signature, and the
 // owner is derived from the membership table, not any passed-in role.
@@ -38,7 +39,10 @@ function composeDigest(orgName: string, items: ReminderItem[]): string {
     const remainder = named - shown
     const tail = remainder > 0 ? `, +${remainder} more` : ""
 
-    return `${orgName}: ${named} supply item${named === 1 ? "" : "s"} need attention. ${parts.join(". ")}${tail}. — Archispace`
+    // ASCII only. encoding: 0 is GSM-7 and Beem rejects the whole request with
+    // API_UNSUPPORTED_VALUE on any Unicode char — an em dash here silently killed
+    // every digest.
+    return `${orgName}: ${named} supply item${named === 1 ? "" : "s"} need attention. ${parts.join(". ")}${tail}. - Archispace`
 }
 
 async function handler(_req: NextRequest) {
@@ -58,13 +62,19 @@ async function handler(_req: NextRequest) {
 
     const remindedIds: string[] = []
     let orgsNotified = 0
-    const failures: { organizationId: string; reason: string }[] = []
+    // retryable separates "Beem rejected us / was down" (worth another attempt) from
+    // "this org has no owner phone" (config gap — retrying it forever just buries the
+    // signal under red runs).
+    const failures: { organizationId: string; reason: string; retryable: boolean }[] = []
 
     for (const [organizationId, items] of byOrg) {
         const owner = await getOrgOwner(organizationId)
 
-        if (!owner?.phoneNumber) {
-            failures.push({ organizationId, reason: "no owner phone" })
+        // Check the number up front rather than letting sendSms reject it: a missing or
+        // malformed phone is a config gap no retry can fix, and misfiling it as retryable
+        // would put the run in a permanent red-and-retrying state.
+        if (!owner?.phoneNumber || normalizePhoneNumber(owner.phoneNumber) === null) {
+            failures.push({ organizationId, reason: "no valid owner phone", retryable: false })
             continue
         }
 
@@ -79,18 +89,33 @@ async function handler(_req: NextRequest) {
             orgsNotified++
             remindedIds.push(...items.map((i) => i.id))
         } else {
-            failures.push({ organizationId, reason: result.error ?? "sms failed" })
+            failures.push({ organizationId, reason: result.error ?? "sms failed", retryable: true })
         }
     }
 
     await markReminded(remindedIds)
 
-    return NextResponse.json({
-        ok: true,
+    if (failures.length > 0) {
+        console.error("[reminders] digest delivery failures", failures)
+    }
+
+    const body = {
+        ok: failures.length === 0,
         orgsNotified,
         itemsReminded: remindedIds.length,
         failures,
-    })
+    }
+
+    // A delivery failure means the owner never got the digest, so the run did not do its
+    // job — say so with a non-2xx. QStash then retries and the run shows red instead of a
+    // green tick hiding an empty `failures` array nobody reads. Retrying is only safe
+    // because of the lastRemindedAt cooldown: orgs that were reminded are stamped and get
+    // skipped, so a retry re-sends to the failures alone rather than spamming everyone.
+    if (failures.some((f) => f.retryable)) {
+        return NextResponse.json(body, { status: 500 })
+    }
+
+    return NextResponse.json(body)
 }
 
 export const POST = verifySignatureAppRouter(handler)

@@ -77,6 +77,14 @@ export const AddLodgeItemSchema = z.object({
     reorderThreshold: z.int().min(0).nullable().default(null),
     replaceEveryDays: z.int().positive().nullable().default(null),
     lastReplacedAt: z.string().nullable().default(null),
+    perCheckInUnits: z.int().positive().nullable().default(null),
+})
+
+export const LodgeRestockSchema = z.object({
+    itemId: z.string().min(1, "Item is required"),
+    quantity: z.number().min(1, "Quantity must be greater than 0"),
+    unitCost: z.number().min(1, "Cost per unit must be greater than 0"),
+    date: z.string().min(2, "Date must be at least 2 characters"),
 })
 
 export const SupplierSchema = z.object({

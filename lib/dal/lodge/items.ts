@@ -1,19 +1,29 @@
 import {LodgeItem} from "@/types/utils";
 import {recentActivity} from "@/drizzle/schema/recent-activity-schema";
 import {lodgeItem} from "@/drizzle/schema/lodge-item-schema";
+import {expense} from "@/drizzle/schema/expense-schema";
 import {db} from "@/drizzle";
 import {createNotification} from "@/lib/dal/user-notifications";
-import { eq, and, isNull, sql, asc, or } from "drizzle-orm";
+import { eq, and, isNull, sql, asc, or, inArray } from "drizzle-orm";
 
 type QueryLodgeItem = LodgeItem;
 type MutateLodgeItem = typeof lodgeItem.$inferInsert;
 type NewActivity = typeof recentActivity.$inferInsert;
 
 const LEAD_DAYS = 14;
+const REMINDER_COOLDOWN_HOURS = 24;
 
 const isLowStock = sql<boolean>`
     ${lodgeItem.reorderThreshold} IS NOT NULL
     AND ${lodgeItem.units} <= ${lodgeItem.reorderThreshold}
+`;
+
+// An item stays low/due until someone acts on it, so it matches every run. Without
+// this the owner is SMSed on every cron pass — and a QStash retry or a manual
+// re-trigger double-sends within the same run window.
+const isOffCooldown = sql<boolean>`
+    ${lodgeItem.lastRemindedAt} IS NULL
+    OR ${lodgeItem.lastRemindedAt} < now() - make_interval(hours => ${REMINDER_COOLDOWN_HOURS})
 `;
 
 const isDueSoon = sql<boolean>`
@@ -75,6 +85,7 @@ export const getItemAction = async (organizationId: string): Promise<QueryLodgeI
             reorderThreshold: lodgeItem.reorderThreshold,
             replaceEveryDays: lodgeItem.replaceEveryDays,
             lastReplacedAt: lodgeItem.lastReplacedAt,
+            perCheckInUnits: lodgeItem.perCheckInUnits,
             lastRemindedAt: lodgeItem.lastRemindedAt,
             createdBy: lodgeItem.createdBy,
             createdAt: lodgeItem.createdAt,
@@ -196,6 +207,57 @@ export const markLodgeItemReplaced = async (itemId: string, organizationId: stri
     })
 }
 
+export const restockLodgeItemAction = async (data: { itemId: string, quantity: number, unitCost: number, date: string }, organizationId: string, userId: string, userName: string) => {
+    await db.transaction(async (tx) => {
+        if (!data.itemId) throw new Error("Item is required")
+        if (!data.quantity || data.quantity <= 0) throw new Error("Quantity must be greater than zero")
+        if (!data.unitCost || data.unitCost <= 0) throw new Error("Cost per unit must be greater than zero")
+
+        const [itemRow] = await tx
+            .update(lodgeItem)
+            .set({
+                units: sql`${lodgeItem.units} + ${data.quantity}`,
+                // Restocking ends the current low-stock episode. Clearing this means
+                // the next dip reminds straight away instead of serving out the
+                // cooldown left over from the previous episode.
+                lastRemindedAt: null,
+            })
+            .where(and(activeRow(organizationId), eq(lodgeItem.id, data.itemId)))
+            .returning({ name: lodgeItem.name })
+
+        if (!itemRow) throw new Error("Item not found")
+
+        // No supplier on lodge items, so the expense is recorded without one.
+        await tx
+            .insert(expense)
+            .values({
+                organizationId,
+                type: "purchase",
+                date: new Date(data.date),
+                amount: data.unitCost * data.quantity,
+                description: `Restock of ${itemRow.name} (${data.quantity} units)`,
+                createdBy: userId,
+            })
+
+        const newActivity: NewActivity = {
+            organizationId,
+            userId,
+            userName,
+            type: "itemUpdated",
+            title: `Restocked ${itemRow.name} (+${data.quantity})`,
+        }
+        await tx
+            .insert(recentActivity)
+            .values(newActivity)
+
+        await createNotification(tx, organizationId, {
+            type: "items",
+            message: `${itemRow.name} restocked by ${userName}`,
+            href: "/items",
+        }, userId)
+    })
+}
+
 export const getItemsNeedingReminder = async () => {
     return db
         .select({
@@ -210,14 +272,16 @@ export const getItemsNeedingReminder = async () => {
             nextDueAt,
         })
         .from(lodgeItem)
-        .where(and(isNull(lodgeItem.deletedAt), or(isLowStock, isDueSoon)))
+        .where(and(isNull(lodgeItem.deletedAt), or(isLowStock, isDueSoon), isOffCooldown))
         .orderBy(asc(lodgeItem.organizationId), asc(sql`lower(${lodgeItem.name})`));
 }
 
 export const markReminded = async (ids: string[]) => {
     if (ids.length === 0) return;
+    // inArray, not sql`= ANY(${ids})` — the latter binds the array as one scalar param
+    // ("id = ANY(($3))") and the query throws.
     await db
         .update(lodgeItem)
         .set({ lastRemindedAt: new Date() })
-        .where(sql`${lodgeItem.id} = ANY(${ids})`);
+        .where(inArray(lodgeItem.id, ids));
 }

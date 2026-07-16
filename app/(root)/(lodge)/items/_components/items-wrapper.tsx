@@ -20,6 +20,7 @@ import {cn, getStockStatus} from "@/lib/utils";
 import DataTable from "@/app/(root)/_components/data-table";
 import Pagination from "@/app/(root)/_components/pagination";
 import {Skeleton} from "@/components/ui/skeleton";
+import {Spinner} from "@/components/ui/spinner";
 import StockBadge from "@/components/stock-badge";
 import {
     AlertDialog, AlertDialogCancel,
@@ -32,8 +33,11 @@ import {INVENTORY_FILTERS} from "@/constants/utils";
 import FilterPills from "@/components/filter-pills";
 import {useOrg} from "@/lib/context/org-context";
 import {listItems} from "@/lib/actions/lodge/items/queries";
-import { useQuery } from "@tanstack/react-query";
+import {deleteItem} from "@/lib/actions/lodge/items/mutations";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import LodgeItem from "@/app/(root)/(lodge)/items/_components/lodge-item-form";
+import LodgeRestockForm from "@/app/(root)/(lodge)/items/_components/lodge-restock-form";
 import {Roles} from "@/types/utils";
 
 const ItemsWrapper = () => {
@@ -70,6 +74,26 @@ const ItemsWrapper = () => {
 
     const totalPages = Math.ceil(filtered.length / pageSize);
     const paginatedItems = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+
+    const queryClient = useQueryClient()
+    const {mutate: removeItemMutation, isPending: removingItem} = useMutation({
+        mutationKey: ["remove-item", orgId],
+        mutationFn: (id: string) => deleteItem(id, role as Roles),
+        onMutate: () => {
+            const toastId = toast.loading("Removing item...")
+            return {toastId}
+        },
+        onSuccess: (_data, _values, context) => {
+            setDeleteItemId(null)
+            toast.dismiss(context?.toastId)
+            toast.success("Item removed successfully")
+            queryClient.invalidateQueries({ queryKey: ["items", orgId]})
+            queryClient.invalidateQueries({ queryKey: ["activities", orgId]})
+        },
+        onError: (_error, _values, context) => {
+            toast.dismiss(context?.toastId)
+        }
+    })
 
     return (
         <div>
@@ -223,7 +247,11 @@ const ItemsWrapper = () => {
                                                 defaultValues={{
                                                     id: item.id,
                                                     name: item.name,
-                                                    units: item.units
+                                                    units: item.units,
+                                                    reorderThreshold: item.reorderThreshold,
+                                                    replaceEveryDays: item.replaceEveryDays,
+                                                    lastReplacedAt: item.lastReplacedAt ? new Date(item.lastReplacedAt).toISOString() : null,
+                                                    perCheckInUnits: item.perCheckInUnits,
                                                 }}
                                                 onCompleteChange={setIsEditFormComplete}
                                                 onClose={() => setEditItemId(null)}
@@ -255,7 +283,11 @@ const ItemsWrapper = () => {
                                                     </div>
                                                 </DialogHeader>
                                             )}
-
+                                            <LodgeRestockForm
+                                                item={item}
+                                                onCompleteChange={setIsRestockFormComplete}
+                                                onClose={() => setRestockItemId(null)}
+                                            />
                                         </DialogContent>
                                     </Dialog>
                                     <AlertDialog open={deleteItemId === item.id} onOpenChange={(isOpen) => {
@@ -275,17 +307,17 @@ const ItemsWrapper = () => {
                                             </AlertDialogHeader>
                                             <AlertDialogFooter>
                                                 <AlertDialogCancel
-                                                    // disabled={removingItem}
+                                                    disabled={removingItem}
                                                     className="cursor-pointer"
                                                 >
                                                     Cancel
                                                 </AlertDialogCancel>
                                                 <Button
-                                                    // onClick={() => removeItemMutation(item.id)}
-                                                    // disabled={!isOnline || removingItem}
+                                                    onClick={() => removeItemMutation(item.id)}
+                                                    disabled={!isOnline || removingItem}
                                                     className="bg-destructive text-white hover:bg-destructive/90 cursor-pointer"
                                                 >
-                                                    {/*{removingItem ? <Spinner className="h-4 w-4"/> : "Delete"}*/}
+                                                    {removingItem ? <Spinner className="h-4 w-4"/> : "Delete"}
                                                 </Button>
                                             </AlertDialogFooter>
                                         </AlertDialogContent>

@@ -9,7 +9,29 @@
       "Bash(grep -i \"qstash\" .env)",
       "Bash(grep -i \"qstash\" .env.example)",
       "Bash(grep -n \"NEXT_PUBLIC_APP_URL\\\\|BETTER_AUTH_URL\" .env)",
-      "Bash(grep -n \"NEXT_PUBLIC_APP_URL\" .env.local)"
+      "Bash(grep -n \"NEXT_PUBLIC_APP_URL\" .env.local)",
+      "PowerShell(pnpm db:generate)",
+      "PowerShell(pnpm exec tsc --noEmit)",
+      "PowerShell(node _verify_tmp.mjs)",
+      "PowerShell(\"--- env var NAMES present \\(no values\\) ---\"; Get-Content .env | Where-Object { $_ -match '^[A-Z_]+=' } | ForEach-Object { \\($_ -split '=',2\\)[0] } | Sort-Object; \"`n--- NEXT_PUBLIC_APP_URL / QSTASH_DEV values ---\"; Get-Content .env | Where-Object { $_ -match '^\\(NEXT_PUBLIC_APP_URL|QSTASH_DEV\\)=' })",
+      "PowerShell(node _cleanup_tmp.mjs)",
+      "PowerShell(pnpm dlx tsx --env-file=.env _suppression_check.ts)",
+      "PowerShell(pnpm cron:reminders)",
+      "PowerShell(node _restock_check.mjs setup)",
+      "PowerShell(node _restock_check.mjs)",
+      "PowerShell(node _edit_check.mjs)",
+      "PowerShell(pnpm dlx tsx --env-file=.env _cron_probe.ts)",
+      "PowerShell(node _cron_setup.mjs break)",
+      "PowerShell(node _cron_setup.mjs)",
+      "PowerShell(node _cron_setup.mjs restore)",
+      "PowerShell(node _sms_setup.mjs arm)",
+      "PowerShell(pnpm dlx tsx --env-file=.env _beem_diag.ts)",
+      "PowerShell(node _beem_diag.mjs)",
+      "PowerShell(node _sms_setup.mjs)",
+      "PowerShell(\"--- beem-sms.ts: BOM / encoding check ---\"; $bytes = [System.IO.File]::ReadAllBytes\\(\"lib/server/beem-sms.ts\"\\); \"first 4 bytes: $\\($bytes[0..3] -join ','\\)\"; \"has BOM: $\\($bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF\\)\"; \"`n--- replacement chars \\(U+FFFD\\) present? ---\"; $txt = Get-Content -Raw -Encoding UTF8 \"lib/server/beem-sms.ts\"; if \\($txt -match \"�\"\\) { \"YES - mojibake present\" } else { \"no\" }; \"`n--- route.ts composeDigest return ---\"; Select-String -Path \"app/api/cron/reminders/route.ts\" -Pattern \"Archispace\" -Context 1,0)",
+      "PowerShell(pnpm dlx tsx --env-file=.env _mark_check.ts)",
+      "PowerShell(if \\($?\\) { \"typecheck OK\" })",
+      "PowerShell(\"`n--- re-test markReminded ---\")"
     ]
   }
 }

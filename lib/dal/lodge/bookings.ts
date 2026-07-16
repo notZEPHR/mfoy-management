@@ -5,6 +5,7 @@ import {recentActivity} from "@/drizzle/schema/recent-activity-schema";
 import {room} from "@/drizzle/schema/room-schema";
 import { and, desc, eq, gte, isNull, lt, sql } from "drizzle-orm";
 import {payment} from "@/drizzle/schema/payment-schema";
+import {lodgeItem} from "@/drizzle/schema/lodge-item-schema";
 import {formatCurrency} from "@/lib/utils";
 import {createNotification} from "@/lib/dal/user-notifications";
 
@@ -12,6 +13,23 @@ type QueryBooking = Booking;
 type MutateBooking = typeof booking.$inferInsert;
 type NewPayment = typeof payment.$inferInsert;
 type NewActivity = typeof recentActivity.$inferInsert;
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+// Consumables handed out on every check-in (e.g. a bar of soap) are flagged with
+// perCheckInUnits. Decrement each flagged item by its per-check-in amount in a
+// single statement, floored at 0 so a depleted supply never blocks a check-in
+// (the units >= 0 check constraint would otherwise abort the whole transaction).
+// The daily reminder cron picks up anything that dips to its reorder threshold.
+const consumeCheckInItems = (tx: Tx, organizationId: string) =>
+    tx
+        .update(lodgeItem)
+        .set({ units: sql`GREATEST(${lodgeItem.units} - ${lodgeItem.perCheckInUnits}, 0)` })
+        .where(and(
+            eq(lodgeItem.organizationId, organizationId),
+            isNull(lodgeItem.deletedAt),
+            sql`${lodgeItem.perCheckInUnits} IS NOT NULL`,
+        ));
 
 export const createBookingAction = async (data: Omit<MutateBooking, "organizationId" | "createdBy">, organizationId: string, userId: string, userName: string) => {
     await db.transaction(async (tx) => {
@@ -40,6 +58,9 @@ export const createBookingAction = async (data: Omit<MutateBooking, "organizatio
                     eq(room.organizationId, organizationId),
                     eq(room.id, data.roomId)
                 ))
+
+            // Walk-in created directly as checked-in — consume supplies too.
+            await consumeCheckInItems(tx, organizationId)
         }
 
         const newPayment: NewPayment = {
@@ -134,7 +155,7 @@ export const getBookingAction = async (
         )
 }
 
-export const updateBookingAction = async (bookingId: string, organizationId: string, data: Omit<MutateBooking, "id" | "organizationId">, userId: string, userName: string) => {
+export const updateBookingAction = async (bookingId: string, organizationId: string, data: Omit<MutateBooking, "id" | "organizationId" | "status">, userId: string, userName: string) => {
     await db.transaction(async (tx) => {
         await tx
             .update(booking)
@@ -167,7 +188,7 @@ export const updateBookingAction = async (bookingId: string, organizationId: str
 
 export const checkInAction = async (bookingId: string, roomId: string, organizationId: string, guestName: string, userId: string, userName: string) => {
     await db.transaction(async (tx) => {
-        await tx
+        const [bookingResult] = await tx
             .update(booking)
             .set({ status: "checked-in" })
             .where(
@@ -177,6 +198,15 @@ export const checkInAction = async (bookingId: string, roomId: string, organizat
                     eq(booking.status, "reserved")
                 )
             )
+            .returning({ id: booking.id })
+
+        // Only a reserved booking transitions here. If nothing was updated the
+        // booking was already checked in (or cancelled/checked out), so bail
+        // before touching the room, activity log, or supplies — otherwise a
+        // repeated check-in would decrement consumables again.
+        if (!bookingResult) throw new Error("Booking can't be checked in")
+
+        await consumeCheckInItems(tx, organizationId)
 
         const [roomResults] = await tx
             .update(room)
