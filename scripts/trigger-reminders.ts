@@ -27,12 +27,10 @@ async function main() {
     // any non-empty value locally. In prod this would be your real token.
     const client = new Client({ token: process.env.QSTASH_TOKEN ?? "dev" })
 
-    const res = await client.publishJSON({
+    await client.publishJSON({
         url: ROUTE_URL,
         // no body needed; the route reads everything from the DB
     })
-
-    console.log("Published to reminders route:", res)
 }
 
 main().catch((err) => {
