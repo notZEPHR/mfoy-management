@@ -42,16 +42,13 @@ async function main() {
     const client = new Client({ token })
     const destination = `${appUrl.replace(/\/$/, "")}/api/cron/reminders`
 
-    const { scheduleId } = await client.schedules.create({
+    await client.schedules.create({
         destination,
         scheduleId: SCHEDULE_ID,
         cron: CRON,
         method: "POST",
         retries: 3,
     })
-
-    console.log(`Schedule "${scheduleId}" -> ${destination}`)
-    console.log(`Cron "${CRON}" (UTC) — fires 3h later in EAT\n`)
 
     const schedules = await client.schedules.list()
     console.table(
