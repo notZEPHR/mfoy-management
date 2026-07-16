@@ -110,6 +110,7 @@ const BookingForm = ({ mode, roomData, loadingRooms, roomId, existingBookings = 
             onCompleteChange?.(true)
             toast.success("Booking created successfully")
             queryClient.invalidateQueries({ queryKey: ["bookings", orgId] })
+            queryClient.invalidateQueries({ queryKey: ["items", orgId] })
             queryClient.invalidateQueries({ queryKey: ["rooms", orgId] })
             queryClient.invalidateQueries({ queryKey: ["activities", orgId] })
         },
@@ -131,6 +132,7 @@ const BookingForm = ({ mode, roomData, loadingRooms, roomId, existingBookings = 
             onCompleteChange?.(true)
             toast.success("Booking updated successfully")
             queryClient.invalidateQueries({ queryKey: ["bookings", orgId] })
+            queryClient.invalidateQueries({ queryKey: ["items", orgId] })
             queryClient.invalidateQueries({ queryKey: ["rooms", orgId] })
             queryClient.invalidateQueries({ queryKey: ["activities", orgId] })
         },
