@@ -37,7 +37,8 @@ interface RoomCardProps {
 
 const RoomCard = ({ filtered }: RoomCardProps) => {
     const [editRoomId, setEditRoomId] = useState<string | null>(null);
-    const [isBookingFormComplete, setIsBookingFormComplete] = useState<boolean>(false);
+    const [bookingRoomId, setBookingRoomId] = useState<string | null>(null);
+    const [bookingCompleteRoomId, setBookingCompleteRoomId] = useState<string | null>(null);
     const [editFormCompleteRoomId, setEditFormCompleteRoomId] = useState<string | null>(null)
     const [maintenanceFormRoomId, setMaintenanceFormRoomId] = useState<string | null>(null);
     const [maintenanceLogRoomId, setMaintenanceLogRoomId] = useState<string | null>(null);
@@ -207,11 +208,16 @@ const RoomCard = ({ filtered }: RoomCardProps) => {
                         </div>
                         <div className="flex flex-col gap-3">
                             {room.status === "available" && (
-                                <Dialog onOpenChange={(open) => {
-                                    if (!open) {
-                                        setIsBookingFormComplete(false);
-                                    }
-                                }}>
+                                <Dialog
+                                    open={bookingRoomId === room.id}
+                                    onOpenChange={(open) => {
+                                        setBookingRoomId(open ? room.id : null)
+                                        // Reset on open too, not just close: a checked-in booking flips this
+                                        // room to occupied and unmounts the dialog mid-success, so the close
+                                        // event never fires. Clearing on open guarantees a fresh header.
+                                        setBookingCompleteRoomId(null)
+                                    }}
+                                >
                                     <DialogTrigger
                                         render={
                                             <Button className="w-full p-6.5 text-xs font-bold shadow-md bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 styled-shape rounded-lg transition-colors border border-emerald-500/15 cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
@@ -220,7 +226,7 @@ const RoomCard = ({ filtered }: RoomCardProps) => {
                                         }
                                     />
                                     <DialogContent className="styled-shape rounded-lg">
-                                        {!isBookingFormComplete && (
+                                        {bookingCompleteRoomId !== room.id && (
                                             <DialogHeader className="flex flex-row gap-3 pt-3">
                                                 <div className="w-10 h-10 bg-[#214079]/15 styled-shape rounded-lg flex items-center justify-center">
                                                     <Calendar size={18} className="text-[#214079]" />
@@ -236,7 +242,7 @@ const RoomCard = ({ filtered }: RoomCardProps) => {
                                             roomData={filtered}
                                             roomId={room.id}
                                             existingBookings={room.upcomingReservations}
-                                            onCompleteChange={setIsBookingFormComplete}
+                                            onCompleteChange={(complete) => setBookingCompleteRoomId(complete ? room.id : null)}
                                         />
                                     </DialogContent>
                                 </Dialog>
