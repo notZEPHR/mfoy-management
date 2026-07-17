@@ -17,8 +17,9 @@
 9. [Form Validation Schemas](#form-validation-schemas)
 10. [Entity Relationships Diagram (textual)](#entity-relationships-diagram)
 11. [Business Rules & Computed Fields](#business-rules--computed-fields)
-12. [Dashboard Aggregations](#dashboard-aggregations)
-13. [Feature Roadmap (planned tables)](#feature-roadmap)
+12. [Scheduled Jobs (external)](#scheduled-jobs-external)
+13. [Dashboard Aggregations](#dashboard-aggregations)
+14. [Feature Roadmap (planned tables)](#feature-roadmap)
 
 ---
 
@@ -585,6 +586,49 @@ Some have: created_by FK → user.id (audit trail)
 ### Phone Number Format
 - Stored as: `0XXXXXXXXX` (10 digits starting with 0)
 - Normalized for international use: `255XXXXXXXXX` (Tanzania country code)
+
+---
+
+## Scheduled Jobs (external)
+
+### Lodge supply reminders
+
+The daily low-stock / replacement SMS digest is **not scheduled from this repo**. The cron
+lives in the **Upstash QStash console** and is configured by hand. Nothing in the codebase
+creates it, so it will not exist in a new environment until someone creates it there — if
+reminders are silent, check this first.
+
+| | |
+|---|---|
+| Destination | `https://<deployed-domain>/api/cron/reminders` (`POST`, no body) |
+| Cron | `0 8 * * *` with timezone `Africa/Dar_es_Salaam` — **08:00 local** |
+| Retries | 3 |
+| Handler | [`app/api/cron/reminders/route.ts`](app/api/cron/reminders/route.ts) |
+
+The route is authenticated by QStash's request signature, not a session — it needs
+`QSTASH_CURRENT_SIGNING_KEY` and `QSTASH_NEXT_SIGNING_KEY` in the deployed environment, or
+every run returns 403. `BEEM_AFRICA_API_KEY`, `_SECRET_KEY` and `_SENDER_NAME` must also be
+set or every send fails.
+
+If the cron ever needs to move, prefer the console's timezone selector over converting to
+UTC by hand. `0 8 * * *` in UTC is 11:00 in Tanzania, and the mistake is invisible until
+someone notices the SMS arriving three hours late.
+
+To fire a run on demand instead of waiting for the next tick, use the schedule's **Run now**
+in the console, or `pnpm cron:reminders` against a local dev server
+(see `scripts/trigger-reminders.ts`).
+
+### Things that make a run send nothing
+
+- The **item needs a `reorderThreshold`** ("Remind me when stock is low"). This is a separate
+  toggle from "Give out on each check-in" — stock can decrement to 0 and still never be
+  considered low if the threshold is null.
+- The digest goes to the org **owner** (`member.role = 'owner'`), who must have a valid phone.
+- `lastRemindedAt` gives each item a **24h cooldown**, so a second run inside a day is silent
+  by design. Restocking clears it.
+- The route returns **non-2xx when a delivery fails**, so a broken run shows red in QStash and
+  is retried; the DLQ entry's `responseBody` names the exact reason. A green run that sends
+  nothing means nothing was due — check the threshold, not the plumbing.
 
 ---
 
