@@ -31,7 +31,27 @@
       "PowerShell(\"--- beem-sms.ts: BOM / encoding check ---\"; $bytes = [System.IO.File]::ReadAllBytes\\(\"lib/server/beem-sms.ts\"\\); \"first 4 bytes: $\\($bytes[0..3] -join ','\\)\"; \"has BOM: $\\($bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF\\)\"; \"`n--- replacement chars \\(U+FFFD\\) present? ---\"; $txt = Get-Content -Raw -Encoding UTF8 \"lib/server/beem-sms.ts\"; if \\($txt -match \"�\"\\) { \"YES - mojibake present\" } else { \"no\" }; \"`n--- route.ts composeDigest return ---\"; Select-String -Path \"app/api/cron/reminders/route.ts\" -Pattern \"Archispace\" -Context 1,0)",
       "PowerShell(pnpm dlx tsx --env-file=.env _mark_check.ts)",
       "PowerShell(if \\($?\\) { \"typecheck OK\" })",
-      "PowerShell(\"`n--- re-test markReminded ---\")"
+      "PowerShell(\"`n--- re-test markReminded ---\")",
+      "PowerShell(\"--- branch / upstream ---\"; git branch --show-current; git status -sb | Select-Object -First 1; \"`n--- remotes ---\"; git remote -v; \"`n--- last 3 commits ---\"; git log --oneline -3; \"`n--- is HEAD pushed? ---\"; git log --oneline origin/dev -1 2>&1; \"`n--- vercel config present? ---\"; Get-ChildItem -Force -Include vercel.json,.vercelignore -Recurse -Depth 0 -ErrorAction SilentlyContinue | Select-Object Name; if \\(-not \\(Test-Path vercel.json\\)\\) { \"no vercel.json\" }; \"`n--- workflows ---\"; Get-ChildItem .github/workflows -ErrorAction SilentlyContinue | Select-Object Name)",
+      "PowerShell(git fetch --all --quiet 2>&1 | Out-Null; \"--- local vs remote \\(all branches\\) ---\"; git branch -vv; \"`n--- remote branches ---\"; git branch -r; \"`n--- any commits since 9da2306 anywhere? ---\"; git log --all --oneline -8; \"`n--- reflog \\(recent local activity\\) ---\"; git reflog -6; \"`n--- uncommitted changes in working tree? ---\"; $c = \\(git status --porcelain | Measure-Object -Line\\).Lines; \"modified/untracked files: $c\")",
+      "PowerShell(\"--- git status --short ---\"; git status --short; \"`n--- count ---\"; \\(git status --porcelain\\).Count; \"`n--- HEAD ---\"; git log -1 --format=\"%H %s \\(%ci\\)\"; \"`n--- origin/dev HEAD ---\"; git log -1 origin/dev --format=\"%H %s \\(%ci\\)\"; \"`n--- origin/main HEAD ---\"; git log -1 origin/main --format=\"%H %s \\(%ci\\)\")",
+      "PowerShell(\"--- does HEAD already contain our code? ---\"; \"items.ts@HEAD has restockLodgeItemAction : $\\(if \\(git show HEAD:lib/dal/lodge/items.ts | Select-String 'restockLodgeItemAction' -Quiet\\) { 'YES' } else { 'no' }\\)\"; \"beem-sms@HEAD has toGsmSafe             : $\\(if \\(git show HEAD:lib/server/beem-sms.ts | Select-String 'toGsmSafe' -Quiet\\) { 'YES' } else { 'no' }\\)\"; \"`n--- git diff HEAD --stat ---\"; git diff HEAD --stat; \"`n--- is the migration tracked at HEAD? ---\"; git ls-tree HEAD drizzle/migrations/ --name-only | Select-Object -Last 3; \"`n--- assume-unchanged / skip-worktree flags? ---\"; $flagged = git ls-files -v | Where-Object { $_ -cmatch '^[a-z]' }; if \\($flagged\\) { $flagged | Select-Object -First 10 } else { \"none\" })",
+      "PowerShell(\"--- what did 9da2306 actually touch? ---\")",
+      "PowerShell(\"`n--- which commit last touched our new files? ---\")",
+      "PowerShell(\"`n--- full reflog ---\")",
+      "PowerShell(gh auth status 2>&1)",
+      "PowerShell(gh run list --limit 5 2>&1)",
+      "PowerShell(gh pr list --state all --limit 5 2>&1)",
+      "PowerShell(gh api \"repos/notZEPHR/mfoy-management/commits/9da2306/check-runs\" --jq '.check_runs[] | \"\\\\\\(.name\\) | \\\\\\(.status\\) | \\\\\\(.conclusion\\) | \\\\\\(.app.name\\)\"' 2>&1)",
+      "PowerShell(gh api \"repos/notZEPHR/mfoy-management/commits/d9a3749/check-runs\" --jq '.check_runs[] | \"\\\\\\(.name\\) | \\\\\\(.status\\) | \\\\\\(.conclusion\\) | \\\\\\(.app.name\\)\"' 2>&1)",
+      "PowerShell(\"--- gh auth ---\")",
+      "PowerShell(\"`n--- recent workflow runs ---\")",
+      "PowerShell(\"`n--- PRs ---\")",
+      "PowerShell(\"`n--- check-runs on dev HEAD \\(9da2306\\) ---\")",
+      "PowerShell(\"`n--- check-runs on main HEAD \\(d9a3749\\) ---\")",
+      "PowerShell($ProgressPreference='SilentlyContinue'; try { $r = Invoke-RestMethod -Uri \"https://api.github.com/repos/notZEPHR/mfoy-management\" -Headers @{ \"User-Agent\"=\"diag\" } -ErrorAction Stop; \"repo: $\\($r.full_name\\)\"; \"private: $\\($r.private\\)\"; \"created: $\\($r.created_at\\)\"; \"renamed from? -> current name: $\\($r.name\\)\" } catch { \"API says: $\\($_.Exception.Response.StatusCode.value__\\) - repo is private or not found \\(cannot query without auth\\)\" })",
+      "Bash(node -e \"const p=require\\('./package.json'\\); console.log\\(JSON.stringify\\(p.scripts,null,2\\)\\)\")",
+      "PowerShell(node _prod_diag.mjs)"
     ]
   }
 }
