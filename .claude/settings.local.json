@@ -51,7 +51,11 @@
       "PowerShell(\"`n--- check-runs on main HEAD \\(d9a3749\\) ---\")",
       "PowerShell($ProgressPreference='SilentlyContinue'; try { $r = Invoke-RestMethod -Uri \"https://api.github.com/repos/notZEPHR/mfoy-management\" -Headers @{ \"User-Agent\"=\"diag\" } -ErrorAction Stop; \"repo: $\\($r.full_name\\)\"; \"private: $\\($r.private\\)\"; \"created: $\\($r.created_at\\)\"; \"renamed from? -> current name: $\\($r.name\\)\" } catch { \"API says: $\\($_.Exception.Response.StatusCode.value__\\) - repo is private or not found \\(cannot query without auth\\)\" })",
       "Bash(node -e \"const p=require\\('./package.json'\\); console.log\\(JSON.stringify\\(p.scripts,null,2\\)\\)\")",
-      "PowerShell(node _prod_diag.mjs)"
+      "PowerShell(node _prod_diag.mjs)",
+      "PowerShell(node _constraint_diag.mjs)",
+      "PowerShell(\"removed diag script\")",
+      "PowerShell(\"`n--- journal tail ---\")",
+      "PowerShell(node _constraint_test.mjs)"
     ]
   }
 }
