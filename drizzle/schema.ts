@@ -1,6 +1,7 @@
 export * from "@/drizzle/enums"
 export * from "@/drizzle/schema/auth-schema"
 export * from "@/drizzle/schema/booking-schema"
+export * from "@/drizzle/schema/cron-run-schema"
 export * from "@/drizzle/schema/expense-schema"
 export * from "@/drizzle/schema/inventory-item-schema"
 export * from "@/drizzle/schema/invoice-item-schema"

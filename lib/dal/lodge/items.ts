@@ -11,7 +11,12 @@ type MutateLodgeItem = typeof lodgeItem.$inferInsert;
 type NewActivity = typeof recentActivity.$inferInsert;
 
 const LEAD_DAYS = 14;
-const REMINDER_COOLDOWN_HOURS = 24;
+
+// The day boundary the reminder cooldown resets on. Must match the timezone the
+// QStash schedule is anchored to (its cron is UTC unless a tz was set on the
+// schedule), otherwise the reset and the fire time drift apart and land back in
+// the every-other-day bug below.
+const REMINDER_TIMEZONE = "UTC";
 
 const isLowStock = sql<boolean>`
     ${lodgeItem.reorderThreshold} IS NOT NULL
@@ -21,9 +26,15 @@ const isLowStock = sql<boolean>`
 // An item stays low/due until someone acts on it, so it matches every run. Without
 // this the owner is SMSed on every cron pass — and a QStash retry or a manual
 // re-trigger double-sends within the same run window.
+//
+// Deliberately a calendar-day boundary, not a rolling 24h window. The stamp is
+// written *after* the sends complete, so a 24h window put it a second or two past
+// the next day's fire time and the run was skipped — reminders went out every
+// other day. Resetting at midnight makes the check independent of how long a run
+// takes.
 const isOffCooldown = sql<boolean>`
     ${lodgeItem.lastRemindedAt} IS NULL
-    OR ${lodgeItem.lastRemindedAt} < now() - make_interval(hours => ${REMINDER_COOLDOWN_HOURS})
+    OR ${lodgeItem.lastRemindedAt} < date_trunc('day', now() AT TIME ZONE ${REMINDER_TIMEZONE})
 `;
 
 const isDueSoon = sql<boolean>`

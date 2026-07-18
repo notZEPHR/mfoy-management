@@ -212,9 +212,6 @@ const RoomCard = ({ filtered }: RoomCardProps) => {
                                     open={bookingRoomId === room.id}
                                     onOpenChange={(open) => {
                                         setBookingRoomId(open ? room.id : null)
-                                        // Reset on open too, not just close: a checked-in booking flips this
-                                        // room to occupied and unmounts the dialog mid-success, so the close
-                                        // event never fires. Clearing on open guarantees a fresh header.
                                         setBookingCompleteRoomId(null)
                                     }}
                                 >

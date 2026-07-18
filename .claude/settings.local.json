@@ -55,7 +55,9 @@
       "PowerShell(node _constraint_diag.mjs)",
       "PowerShell(\"removed diag script\")",
       "PowerShell(\"`n--- journal tail ---\")",
-      "PowerShell(node _constraint_test.mjs)"
+      "PowerShell(node _constraint_test.mjs)",
+      "Bash(npx drizzle-kit *)",
+      "Bash(npx tsc *)"
     ]
   }
 }
