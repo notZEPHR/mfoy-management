@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { verifySignatureAppRouter } from "@upstash/qstash/nextjs"
 import { getItemsNeedingReminder, markReminded } from "@/lib/dal/lodge/items"
 import { getOrgOwner } from "@/lib/dal/organization"
+import { startCronRun, finishCronRun } from "@/lib/dal/cron-runs"
 import { sendSms } from "@/lib/server/beem-sms"
 import { normalizePhoneNumber } from "@/lib/utils"
 
@@ -45,10 +46,34 @@ function composeDigest(orgName: string, items: ReminderItem[]): string {
     return `${orgName}: ${named} supply item${named === 1 ? "" : "s"} need attention. ${parts.join(". ")}${tail}. - Archispace`
 }
 
+// Opens the audit row before any work, so a crash below is still recorded. Vercel's
+// free plan expires function logs within hours, making this table the only durable
+// answer to "what did the 08:00 run actually do?".
+//
+// The row is opened outside the try: if startCronRun itself throws, the database is
+// unreachable and there is nowhere to record anything anyway — better to fail loudly
+// and let QStash retry than to run the reminders untracked.
 async function handler(_req: NextRequest) {
+    const runId = await startCronRun("reminders")
+
+    try {
+        return await runReminders(runId)
+    } catch (err) {
+        // Recorded, then rethrown — the audit row must not swallow the failure, or
+        // QStash sees a 200 and never retries.
+        await finishCronRun(runId, { error: err instanceof Error ? err.message : String(err) })
+        throw err
+    }
+}
+
+async function runReminders(runId: string) {
     const rows = await getItemsNeedingReminder()
 
+    // Recorded explicitly rather than returning early untracked: "found 0" and
+    // "never ran" look identical otherwise, which is exactly the ambiguity this
+    // table exists to remove.
     if (rows.length === 0) {
+        await finishCronRun(runId, { itemsFound: 0 })
         return NextResponse.json({ ok: true, orgsNotified: 0, message: "nothing due" })
     }
 
@@ -105,6 +130,13 @@ async function handler(_req: NextRequest) {
         itemsReminded: remindedIds.length,
         failures,
     }
+
+    await finishCronRun(runId, {
+        itemsFound: rows.length,
+        orgsNotified,
+        itemsReminded: remindedIds.length,
+        failures,
+    })
 
     // A delivery failure means the owner never got the digest, so the run did not do its
     // job — say so with a non-2xx. QStash then retries and the run shows red instead of a

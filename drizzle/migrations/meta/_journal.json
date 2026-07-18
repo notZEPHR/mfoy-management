@@ -169,6 +169,13 @@
       "when": 1784199360687,
       "tag": "0023_massive_phantom_reporter",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1784391095789,
+      "tag": "0024_spotty_network",
+      "breakpoints": true
     }
   ]
 }
