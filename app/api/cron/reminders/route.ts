@@ -3,6 +3,7 @@ import { verifySignatureAppRouter } from "@upstash/qstash/nextjs"
 import { getItemsNeedingReminder, markReminded } from "@/lib/dal/lodge/items"
 import { getOrgOwner } from "@/lib/dal/organization"
 import { startCronRun, finishCronRun } from "@/lib/dal/cron-runs"
+import { recordSubmissions } from "@/lib/dal/sms-deliveries"
 import { sendSms } from "@/lib/server/beem-sms"
 import { normalizePhoneNumber } from "@/lib/utils"
 
@@ -91,6 +92,16 @@ async function runReminders(runId: string) {
     // "this org has no owner phone" (config gap — retrying it forever just buries the
     // signal under red runs).
     const failures: { organizationId: string; reason: string; retryable: boolean }[] = []
+    // Submission receipts, written to sms_delivery so the delivery poller can later ask
+    // Beem whether each message actually arrived. Captured here because (dest_addr,
+    // request_id) is the DLR lookup key and neither is recoverable after the run.
+    const submissions: {
+        cronRunId: string
+        organizationId: string
+        requestId: string
+        destAddr: string
+        submitCode?: number
+    }[] = []
 
     for (const [organizationId, items] of byOrg) {
         const owner = await getOrgOwner(organizationId)
@@ -110,6 +121,21 @@ async function runReminders(runId: string) {
             recipients: [owner.phoneNumber],
         })
 
+        // Only accepted submissions get a delivery report — Beem has nothing to report on
+        // a message it rejected. Tracking those would just accumulate rows that poll to a
+        // 404 forever, so a rejection is recorded in `failures` and nowhere else.
+        if (result.ok && result.requestId !== undefined) {
+            for (const destAddr of result.recipients ?? []) {
+                submissions.push({
+                    cronRunId: runId,
+                    organizationId,
+                    requestId: String(result.requestId),
+                    destAddr,
+                    submitCode: result.code,
+                })
+            }
+        }
+
         if (result.ok) {
             orgsNotified++
             remindedIds.push(...items.map((i) => i.id))
@@ -119,6 +145,7 @@ async function runReminders(runId: string) {
     }
 
     await markReminded(remindedIds)
+    await recordSubmissions(submissions)
 
     if (failures.length > 0) {
         console.error("[reminders] digest delivery failures", failures)
