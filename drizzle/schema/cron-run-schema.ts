@@ -24,6 +24,11 @@ export const cronRun = pgTable(
         itemsReminded: integer("items_reminded").default(0).notNull(),
         // Same shape the handler returns: { organizationId, reason, retryable }[].
         failures: jsonb("failures").$type<{ organizationId: string; reason: string; retryable: boolean }[]>(),
+        // Free-form per-job counters, for jobs whose interesting numbers are not the
+        // reminder-shaped columns above (the delivery poller reports checked/delivered/
+        // undelivered here). Submission receipts deliberately do *not* live here — they
+        // are rows in sms_delivery, because their status changes after the run ends.
+        detail: jsonb("detail").$type<Record<string, unknown>>(),
         // Set only when the handler threw. A row with an error and a null
         // finishedAt is a run that died partway.
         error: text("error"),

@@ -18,7 +18,36 @@ interface SendSmsResult {
     ok: boolean
     response?: unknown
     error?: string
+    // Beem's handle for the submission. The dashboard and the delivery-report API key
+    // off this, so it is the only way to tie a row there back to a run here — worth
+    // returning even when the submission failed.
+    requestId?: string | number
+    // Beem's own status code for the submission; 100 is "accepted".
+    code?: number
+    // The normalized numbers actually submitted. The delivery-report endpoint is keyed by
+    // (dest_addr, request_id), and it wants the same normalized form that was sent — so
+    // return it rather than making callers re-derive it and risk a mismatch.
+    recipients?: string[]
 }
+
+// Beem answers a successful submission with HTTP 200 and a body like
+//   { successful: true, request_id: 1234, code: 100, message: "Message Submitted Successfully" }
+// but it also answers *rejections* with HTTP 200 and a non-100 code, so the transport
+// status alone says nothing. Pull the fields out defensively: the body is untyped JSON
+// and a shape change upstream must not throw in a cron handler.
+const readBeemBody = (body: unknown) => {
+    if (typeof body !== "object" || body === null) return {}
+    const b = body as Record<string, unknown>
+    return {
+        requestId: typeof b.request_id === "string" || typeof b.request_id === "number" ? b.request_id : undefined,
+        code: typeof b.code === "number" ? b.code : undefined,
+        successful: typeof b.successful === "boolean" ? b.successful : undefined,
+        message: typeof b.message === "string" ? b.message : undefined,
+    }
+}
+
+// Accepted-for-delivery code. Anything else Beem returns is a rejection.
+const BEEM_SUBMIT_OK = 100
 
 // encoding: 0 below is GSM-7. Beem rejects the whole request with API_UNSUPPORTED_VALUE
 // ("Special Characters(Unicode) are not supported") if the message carries any Unicode, so
@@ -56,6 +85,8 @@ export async function sendSms({ message, recipients }: SendSmsArgs): Promise<Sen
         return { ok: false, error: "No valid recipient numbers" }
     }
 
+    const submitted = dest.map((d) => d.dest_addr)
+
     const auth = Buffer.from(`${apiKey}:${secretKey}`).toString("base64")
     const payload = {
         source_addr: senderName,
@@ -75,12 +106,34 @@ export async function sendSms({ message, recipients }: SendSmsArgs): Promise<Sen
         })
 
         const body = await res.json().catch(() => null)
+        const { requestId, code, successful, message } = readBeemBody(body)
 
         if (!res.ok) {
             console.error("Beem SMS request failed", body)
-            return { ok: false, response: body, error: `Beem responded ${res.status}` }
+            return { ok: false, response: body, error: `Beem responded ${res.status}`, requestId, code, recipients: submitted }
         }
-        return { ok: true, response: body }
+
+        // Only call it a failure on *positive* evidence of rejection. An unrecognised or
+        // unparseable body stays a success on purpose: a false failure makes the handler
+        // return 500, QStash retries, and because lastRemindedAt was never stamped the
+        // owner gets the digest twice. Silence is the safer read than a double-send.
+        const rejected = successful === false || (code !== undefined && code !== BEEM_SUBMIT_OK)
+
+        if (rejected) {
+            console.error("Beem SMS rejected", body)
+            return {
+                ok: false,
+                response: body,
+                error: message ?? `Beem rejected the message (code ${code ?? "unknown"})`,
+                requestId,
+                code,
+                recipients: submitted,
+            }
+        }
+
+        // Accepted for delivery — which is not the same as delivered. Whether the handset
+        // ever received it only shows up later in a delivery report, keyed by requestId.
+        return { ok: true, response: body, requestId, code, recipients: submitted }
     } catch (e) {
         return { ok: false, error: e instanceof Error ? e.message : "SMS request failed" }
     }

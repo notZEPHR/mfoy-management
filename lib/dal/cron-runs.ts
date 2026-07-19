@@ -7,6 +7,7 @@ type CronRunResult = {
     orgsNotified?: number;
     itemsReminded?: number;
     failures?: { organizationId: string; reason: string; retryable: boolean }[];
+    detail?: Record<string, unknown>;
     error?: string;
 };
 
