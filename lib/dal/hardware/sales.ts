@@ -4,30 +4,22 @@ import {recentActivity} from "@/drizzle/schema/recent-activity-schema";
 import {createNotification} from "@/lib/dal/user-notifications";
 import { eq, and, sql, gte, isNull, lt, desc } from "drizzle-orm";
 import {inventoryItem} from "@/drizzle/schema/inventory-item-schema";
-import {Sale} from "@/types/utils";
+import {Sale, SaleResult} from "@/types/utils";
 
 type QuerySale = Sale;
 type MutateSale = typeof sale.$inferInsert;
 type NewActivity = typeof recentActivity.$inferInsert;
 
-export const addSalesAction = async (data: Omit<MutateSale, "id" | "organizationId"| "unitPrice" | "createdBy">, organizationId: string, userId: string, userName: string) => {
-    await db.transaction(async (tx) => {
+export const addSalesAction = async (data: Omit<MutateSale, "id" | "organizationId"| "unitPrice" | "createdBy">, organizationId: string, userId: string, userName: string): Promise<SaleResult> => {
+    return db.transaction(async (tx): Promise<SaleResult> => {
         if (!data.inventoryItemId) throw new Error("Inventory item is required");
+        // Without this, a negative quantity satisfies the `units >= quantity`
+        // guard below and the UPDATE adds stock instead of deducting it.
+        if (!data.quantity || data.quantity <= 0) throw new Error("Quantity must be greater than zero");
 
-        const [exists] = await tx
-            .select({ units: inventoryItem.units })
-            .from(inventoryItem)
-            .where(
-                and(
-                    eq(inventoryItem.id, data.inventoryItemId),
-                    eq(inventoryItem.organizationId, organizationId),
-                    isNull(inventoryItem.deletedAt),
-                )
-            )
-
-        if (!exists) throw new Error("Product not found");
-        if (exists.units < data.quantity) throw new Error(`Insufficient stock available. Available stock: ${exists.units}`)
-
+        // The `units >= quantity` guard on the UPDATE is the only stock check. A
+        // separate SELECT beforehand would leave a window for a concurrent sale
+        // to drain the stock, and would report the wrong reason when it did.
         const [productRow] = await tx
             .update(inventoryItem)
             .set({ units: sql`${inventoryItem.units} - ${data.quantity}`})
@@ -41,7 +33,28 @@ export const addSalesAction = async (data: Omit<MutateSale, "id" | "organization
             )
             .returning({ price: inventoryItem.sellingPrice, name: inventoryItem.name })
 
-        if (!productRow) throw new Error("Failed to update product stock. Please try again later");
+        // The UPDATE matched nothing: either the product is gone, or stock is
+        // short. Only this path pays for the extra read that tells them apart.
+        if (!productRow) {
+            const [current] = await tx
+                .select({ units: inventoryItem.units, name: inventoryItem.name })
+                .from(inventoryItem)
+                .where(
+                    and(
+                        eq(inventoryItem.id, data.inventoryItemId),
+                        eq(inventoryItem.organizationId, organizationId),
+                        isNull(inventoryItem.deletedAt),
+                    )
+                )
+
+            if (!current) return { ok: false, reason: "product-not-found" }
+            return {
+                ok: false,
+                reason: "insufficient-stock",
+                productName: current.name,
+                available: current.units,
+            }
+        }
 
         await tx
             .insert(sale)
@@ -63,6 +76,8 @@ export const addSalesAction = async (data: Omit<MutateSale, "id" | "organization
             message: `Sale recorded by ${userName}`,
             href: "/sales",
         }, userId)
+
+        return { ok: true }
     })
 }
 
@@ -101,8 +116,8 @@ export const getSalesAction = async (organizationId: string, year: number, month
         .orderBy(desc(sale.date))
 }
 
-export const updateSalesAction = async (salesId: string, organizationId: string, data: Omit<MutateSale, "id" | "organizationId" | "unitPrice">, userId: string, userName: string) => {
-    await db.transaction(async (tx) => {
+export const updateSalesAction = async (salesId: string, organizationId: string, data: Omit<MutateSale, "id" | "organizationId" | "unitPrice">, userId: string, userName: string): Promise<SaleResult> => {
+    return db.transaction(async (tx): Promise<SaleResult> => {
         if (!data.inventoryItemId) throw new Error("Inventory item is required")
         if (!data.quantity || data.quantity <= 0) throw new Error("Quantity must be greater than zero")
 
@@ -118,7 +133,26 @@ export const updateSalesAction = async (salesId: string, organizationId: string,
         if (!existing) throw new Error("Sale not found")
         if (!existing.inventoryItemId) throw new Error("Product ID not found")
 
-        // 2. restore stock for the OLD item/quantity
+        // 2. decide before writing anything. Returning after the restore below
+        //    would commit it without the matching deduction, inflating stock.
+        const [target] = await tx
+            .select({ units: inventoryItem.units, name: inventoryItem.name })
+            .from(inventoryItem)
+            .where(and(
+                eq(inventoryItem.id, data.inventoryItemId),
+                eq(inventoryItem.organizationId, organizationId),
+                isNull(inventoryItem.deletedAt),
+            ))
+
+        if (!target) return { ok: false, reason: "product-not-found" }
+
+        // Editing a sale of the same product frees up its original quantity.
+        const available = target.units + (existing.inventoryItemId === data.inventoryItemId ? existing.quantity : 0)
+        if (available < data.quantity) {
+            return { ok: false, reason: "insufficient-stock", productName: target.name, available }
+        }
+
+        // 3. restore stock for the OLD item/quantity
         await tx
             .update(inventoryItem)
             .set({ units: sql`${inventoryItem.units} + ${existing.quantity}` })
@@ -127,7 +161,7 @@ export const updateSalesAction = async (salesId: string, organizationId: string,
                 eq(inventoryItem.id, existing.inventoryItemId),
             ))
 
-        // 3. deduct stock for the NEW item/quantity, guarding against oversell
+        // 4. deduct stock for the NEW item/quantity, guarding against oversell
         const [productRow] = await tx
             .update(inventoryItem)
             .set({ units: sql`${inventoryItem.units} - ${data.quantity}` })
@@ -139,15 +173,17 @@ export const updateSalesAction = async (salesId: string, organizationId: string,
             ))
             .returning({ name: inventoryItem.name })
 
-        if (!productRow) throw new Error("Product not found or insufficient stock")
+        // Step 2 already proved the stock covers this, so a miss here means the
+        // row changed under the transaction. Throw to roll the restore back.
+        if (!productRow) throw new Error("Failed to update product stock. Please try again later")
 
-        // 4. update the sale row
+        // 5. update the sale row
         await tx
             .update(sale)
             .set(data)
             .where(and(eq(sale.id, salesId), eq(sale.organizationId, organizationId)))
 
-        // 5. activity + notification (your existing code)
+        // 6. activity + notification (your existing code)
         await tx.insert(recentActivity).values({
             organizationId, userId, userName,
             type: "saleUpdated",
@@ -159,5 +195,7 @@ export const updateSalesAction = async (salesId: string, organizationId: string,
             message: `Sale details for ${productRow.name} updated by ${userName}`,
             href: "/sales",
         }, userId)
+
+        return { ok: true }
     })
 }
