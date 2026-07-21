@@ -379,13 +379,31 @@ export const getStaffStatusBadge = (member: Staff) => {
     }
   }
 
-  // invited but no invitation row yet (just created), or edge cases → treat as pending
   if (invited) {
     return { label: "Invitation pending", Icon: Clock, className: "bg-amber-500/20 text-amber-600" }
   }
 
-  // real member or non-user staff → employment status
   return member.status === "active"
       ? { label: "Active", Icon: UserCheck, className: "bg-emerald-500/10 text-emerald-600" }
       : { label: "On leave", Icon: Clock, className: "bg-amber-500/20 text-amber-600" }
 }
+
+export const readBeemBody = (body: unknown) => {
+  if (typeof body !== "object" || body === null) return {}
+  const b = body as Record<string, unknown>
+  return {
+    requestId: typeof b.request_id === "string" || typeof b.request_id === "number" ? b.request_id : undefined,
+    code: typeof b.code === "number" ? b.code : undefined,
+    successful: typeof b.successful === "boolean" ? b.successful : undefined,
+    message: typeof b.message === "string" ? b.message : undefined,
+  }
+}
+
+export const toGsmSafe = (message: string) =>
+    message
+        .normalize("NFKD")
+        .replace(/[‘’‚‛]/g, "'")
+        .replace(/[“”„‟]/g, '"')
+        .replace(/[‐‑‒–—―−]/g, "-")
+        .replace(/…/g, "...")
+        .replace(/[^\x20-\x7E\r\n]/g, "")

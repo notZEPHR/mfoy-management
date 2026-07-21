@@ -3,10 +3,10 @@
 import {apiAuthentication} from "@/lib/server/api-authentication";
 import {addSalesAction, updateSalesAction} from "@/lib/dal/hardware/sales";
 import {SalesValues} from "@/app/(root)/(hardware)/sales/_components/sales-form";
-import {Roles} from "@/types/utils";
+import {Roles, SaleResult} from "@/types/utils";
 
 
-export const addSale = async (data: SalesValues, role: Roles) => {
+export const addSale = async (data: SalesValues, role: Roles): Promise<SaleResult> => {
     const {organizationId, session, userId} = await apiAuthentication()
 
     if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
@@ -16,14 +16,10 @@ export const addSale = async (data: SalesValues, role: Roles) => {
     const {date, product: inventoryItemId, total, ...rest} = data
     const payload = {date: new Date(date), inventoryItemId, total: total ?? 0, ...rest }
 
-    try {
-        return await addSalesAction(payload, organizationId, userId, userName)
-    } catch (error) {
-        throw error
-    }
+    return addSalesAction(payload, organizationId, userId, userName)
 }
 
-export const updateSale = async (data: SalesValues, role: Roles) => {
+export const updateSale = async (data: SalesValues, role: Roles): Promise<SaleResult> => {
     const {organizationId, session, userId} = await apiAuthentication()
 
     if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
@@ -35,9 +31,5 @@ export const updateSale = async (data: SalesValues, role: Roles) => {
     const {id, date, product: inventoryItemId, total, ...rest} = data
     const payload = {date: new Date(date), inventoryItemId, total: total ?? 0, ...rest }
 
-    try {
-        return await updateSalesAction(id, organizationId, payload, userId, userName)
-    } catch (error) {
-        throw error
-    }
+    return updateSalesAction(id, organizationId, payload, userId, userName)
 }

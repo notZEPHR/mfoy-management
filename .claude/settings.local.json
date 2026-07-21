@@ -57,7 +57,19 @@
       "PowerShell(\"`n--- journal tail ---\")",
       "PowerShell(node _constraint_test.mjs)",
       "Bash(npx drizzle-kit *)",
-      "Bash(npx tsc *)"
+      "Bash(npx tsc *)",
+      "Bash(node -e \"const j=require\\('./drizzle/migrations/meta/_journal.json'\\);console.log\\('entries:',j.entries.length\\);console.log\\(j.entries.slice\\(-3\\).map\\(e=>e.tag\\).join\\('\\\\n'\\)\\)\")",
+      "Bash(git check-ignore *)",
+      "WebFetch(domain:docs.beem.africa)",
+      "Bash(grep -n \"return { ok:\\\\|return {$\\\\|requestId,$\\\\|code,$\\\\|ok: true, response: body\" lib/server/beem-sms.ts)",
+      "Bash(python -)",
+      "Bash(npx eslint *)",
+      "Bash(xargs grep -n \"mapToDriverValue\\\\|toISOString\\\\|mapFromDriverValue\" -A 4)",
+      "Bash(node -e \"console.log\\(require\\('./package.json'\\).dependencies.next, '| react', require\\('./package.json'\\).dependencies.react\\)\")",
+      "Bash(npx jest *)",
+      "Bash(cp /tmp/utils.bak lib/utils.ts)",
+      "Bash(rm -f /tmp/utils.bak)",
+      "Bash(node -e ' *)"
     ]
   }
 }

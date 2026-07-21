@@ -1,6 +1,6 @@
 import "server-only"
 
-import {normalizePhoneNumber} from "@/lib/utils";
+import {normalizePhoneNumber, readBeemBody, toGsmSafe} from "@/lib/utils";
 
 const BEEM_SEND_URL = "https://apisms.beem.africa/v1/send"
 
@@ -30,42 +30,8 @@ interface SendSmsResult {
     recipients?: string[]
 }
 
-// Beem answers a successful submission with HTTP 200 and a body like
-//   { successful: true, request_id: 1234, code: 100, message: "Message Submitted Successfully" }
-// but it also answers *rejections* with HTTP 200 and a non-100 code, so the transport
-// status alone says nothing. Pull the fields out defensively: the body is untyped JSON
-// and a shape change upstream must not throw in a cron handler.
-const readBeemBody = (body: unknown) => {
-    if (typeof body !== "object" || body === null) return {}
-    const b = body as Record<string, unknown>
-    return {
-        requestId: typeof b.request_id === "string" || typeof b.request_id === "number" ? b.request_id : undefined,
-        code: typeof b.code === "number" ? b.code : undefined,
-        successful: typeof b.successful === "boolean" ? b.successful : undefined,
-        message: typeof b.message === "string" ? b.message : undefined,
-    }
-}
-
 // Accepted-for-delivery code. Anything else Beem returns is a rejection.
 const BEEM_SUBMIT_OK = 100
-
-// encoding: 0 below is GSM-7. Beem rejects the whole request with API_UNSUPPORTED_VALUE
-// ("Special Characters(Unicode) are not supported") if the message carries any Unicode, so
-// a single em dash loses the entire send. Messages interpolate org and item names typed by
-// users, so fold the usual suspects down to ASCII and drop whatever is left rather than let
-// one accent silently kill delivery.
-const toGsmSafe = (message: string) =>
-    message
-        // NFKD splits "é" into "e" + a combining accent; the final strip below then drops
-        // the accent, so "Café" survives as "Cafe" instead of vanishing.
-        .normalize("NFKD")
-        // Punctuation has no decomposition, so map it before the strip — otherwise a dash
-        // would disappear rather than degrade to "-".
-        .replace(/[‘’‚‛]/g, "'")
-        .replace(/[“”„‟]/g, '"')
-        .replace(/[‐‑‒–—―−]/g, "-")
-        .replace(/…/g, "...")
-        .replace(/[^\x20-\x7E\r\n]/g, "")
 
 export async function sendSms({ message, recipients }: SendSmsArgs): Promise<SendSmsResult> {
     const apiKey = process.env.BEEM_AFRICA_API_KEY

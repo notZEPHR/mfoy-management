@@ -73,6 +73,16 @@ export type Sale = typeof sale.$inferSelect & {
     productName: string | null;
 }
 
+/**
+ * Outcome of a sale mutation. Expected failures are returned rather than thrown:
+ * a throw crosses the Server Function boundary, where React replaces the message
+ * with a generic string in production builds, so the reason never reaches the user.
+ */
+export type SaleResult =
+    | { ok: true }
+    | { ok: false; reason: "insufficient-stock"; productName: string; available: number }
+    | { ok: false; reason: "product-not-found" }
+
 export type Expense = typeof expense.$inferSelect & {
     supplierName: string | null;
     employeeName: string | null;

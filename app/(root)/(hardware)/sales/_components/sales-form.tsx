@@ -18,10 +18,18 @@ import { toast } from "sonner";
 import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
 import SuccessAnimation from "@/app/(root)/_components/success-animation";
 import {addSale, updateSale} from "@/lib/actions/hardware/sales/mutations";
-import {Roles} from "@/types/utils";
+import {Roles, SaleResult} from "@/types/utils";
 import {listInventory} from "@/lib/actions/hardware/inventory/queries";
 
 export type SalesValues = z.input<typeof SalesSchema>
+
+type SaleFailure = Extract<SaleResult, { ok: false }>
+
+const failureMessage = (result: SaleFailure) => {
+    if (result.reason === "product-not-found") return "That product is no longer available."
+    if (result.available === 0) return `${result.productName} is out of stock.`
+    return `Not enough stock for ${result.productName}. Only ${result.available} left.`
+}
 
 interface SalesFormProps {
     mode: "add" | "edit"
@@ -35,7 +43,7 @@ const SalesForm = ({ mode, defaultValues, onCompleteChange, onClose }: SalesForm
     const {activeOrganization, role} = useOrg()
     const [isComplete, setIsComplete] = useState<boolean>(false)
 
-    const { control, formState: {isValid}, handleSubmit, setValue, reset } = useForm<SalesValues>({
+    const { control, formState: {isValid}, handleSubmit, setValue, setError, reset } = useForm<SalesValues>({
         resolver: zodResolver(SalesSchema),
         mode: "onBlur",
         defaultValues: defaultValues ?? {
@@ -84,6 +92,14 @@ const SalesForm = ({ mode, defaultValues, onCompleteChange, onClose }: SalesForm
     }, [product, inventoryItems, setValue])
 
 
+    // A rejected sale is an expected outcome, not a thrown error, so it is
+    // reported here rather than by the global mutation error handler.
+    const reportFailure = (result: SaleFailure) => {
+        const message = failureMessage(result)
+        toast.error(message)
+        if (result.reason === "insufficient-stock") setError("quantity", { message })
+    }
+
     const queryClient = useQueryClient()
     const {mutate: addSaleMutation, isPending: addingSale} = useMutation({
         mutationKey: ["add-sale", orgId],
@@ -92,8 +108,9 @@ const SalesForm = ({ mode, defaultValues, onCompleteChange, onClose }: SalesForm
             const toastId = toast.loading("Adding sale...")
             return { toastId }
         },
-        onSuccess: (_data, _values, context) => {
+        onSuccess: (result, _values, context) => {
             toast.dismiss(context?.toastId)
+            if (!result.ok) return reportFailure(result)
             setIsComplete(true);
             onCompleteChange?.(true)
             toast.success("Sale added successfully")
@@ -113,8 +130,9 @@ const SalesForm = ({ mode, defaultValues, onCompleteChange, onClose }: SalesForm
             const toastId = toast.loading("Updating sale...")
             return { toastId }
         },
-        onSuccess: (_data, _values, context) => {
+        onSuccess: (result, _values, context) => {
             toast.dismiss(context?.toastId)
+            if (!result.ok) return reportFailure(result)
             setIsComplete(true);
             onCompleteChange?.(true)
             toast.success("Sale updated successfully")
