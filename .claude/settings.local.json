@@ -69,7 +69,9 @@
       "Bash(npx jest *)",
       "Bash(cp /tmp/utils.bak lib/utils.ts)",
       "Bash(rm -f /tmp/utils.bak)",
-      "Bash(node -e ' *)"
+      "Bash(node -e ' *)",
+      "Bash(node -e \"const n=require\\('next/navigation'\\); console.log\\(typeof n.unstable_isUnrecognizedActionError\\)\")",
+      "WebFetch(domain:storage.googleapis.com)"
     ]
   }
 }

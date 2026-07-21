@@ -2,8 +2,31 @@
 
 import React from "react";
 import {isServer, MutationCache, QueryCache, QueryClient, QueryClientProvider,} from "@tanstack/react-query";
+import {unstable_isUnrecognizedActionError} from "next/navigation";
 import {toast} from "sonner";
 import {ApiError} from "@/types/api";
+
+// A deploy rotates every Server Function id, so a tab still running the previous
+// build can no longer reach the server: the request is rejected before it gets
+// anywhere, and nothing it sent is applied. Only a reload re-pairs the two, and
+// Next does not do it for us — it just surfaces the error.
+const reportedAsDeploymentSkew = (error: unknown): boolean => {
+    // `unknown` in, plain boolean out: UnrecognizedActionError adds no members to
+    // Error, so letting the type guard narrow an `Error` at the call site would
+    // leave the caller's remaining branches typed `never`.
+    if (!unstable_isUnrecognizedActionError(error)) return false;
+
+    toast.error("The app was updated. Refresh to continue.", {
+        // A fixed id keeps this to one toast when several calls fail at once.
+        id: "deployment-skew",
+        duration: Infinity,
+        action: {
+            label: "Refresh",
+            onClick: () => window.location.reload(),
+        },
+    })
+    return true;
+}
 
 function makeQueryClient() {
     return new QueryClient({
@@ -12,6 +35,8 @@ function makeQueryClient() {
                 // 1. Sensible retry logic: retry 3 times with exponential backoff
                 // This helps handle intermittent network issues without overwhelming the server.
                 retry: (failureCount, error: any) => {
+                    // The id will never be found again; retrying only delays the toast.
+                    if (unstable_isUnrecognizedActionError(error)) return false;
                     if (error?.type === "NETWORK_ERROR") {
                         return failureCount < 2;
                     }
@@ -38,6 +63,9 @@ function makeQueryClient() {
         // 5. Global Error Handling
         queryCache: new QueryCache({
             onError: (error) => {
+                // Queries reach the server through Server Functions too, so they
+                // hit the deployment mismatch just as mutations do.
+                if (reportedAsDeploymentSkew(error)) return;
                 // Globally handle errors, e.g., show a toast for unexpected errors
                 if (error instanceof ApiError) {
                     if (error.status >= 500) {
@@ -50,6 +78,7 @@ function makeQueryClient() {
         }),
         mutationCache: new MutationCache({
             onError: (error) => {
+                if (reportedAsDeploymentSkew(error)) return;
                 if (error.message?.includes("timed out or was not allowed")) {
                     toast.error("Passkey setup was cancelled.")
                 } else {
