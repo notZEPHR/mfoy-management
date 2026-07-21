@@ -4,3 +4,9 @@ reviews:
     - "!**/*.sql"
     - "!pnpm-lock.yaml"
     - "!**/.next/**"
+  path_instructions:
+    - path: "tests/**"
+      instructions: >
+        Focus on whether assertions actually match the behavior of the code
+        under test, and whether mocks still reflect the real module's shape.
+        Do not comment on naming, structure, or duplication in test files.
