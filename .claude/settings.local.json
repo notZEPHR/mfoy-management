@@ -71,7 +71,9 @@
       "Bash(rm -f /tmp/utils.bak)",
       "Bash(node -e ' *)",
       "Bash(node -e \"const n=require\\('next/navigation'\\); console.log\\(typeof n.unstable_isUnrecognizedActionError\\)\")",
-      "WebFetch(domain:storage.googleapis.com)"
+      "WebFetch(domain:storage.googleapis.com)",
+      "mcp__visualize__read_me",
+      "mcp__visualize__show_widget"
     ]
   }
 }
