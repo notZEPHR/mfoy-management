@@ -9,6 +9,9 @@ import {useAuth} from "@/lib/context/auth-context";
 import { toast } from "sonner"
 import ArchispaceLoader from "@/components/archispace-loader";
 
+const IDLE_BEFORE_WARNING_MS = 55 * 60 * 1000
+const WARNING_DURATION_MS = 60 * 1000
+
 export function IdleProvider({ children }: { children: React.ReactNode }) {
     const router = useRouter()
     const [signingOut, setSigningOut] = useState<boolean>(false)
@@ -34,8 +37,8 @@ export function IdleProvider({ children }: { children: React.ReactNode }) {
     }, [])
 
     const { showWarning, secondsLeft, stayActive } = useIdleWarning({
-        idleBeforeWarning: 55 * 60 * 1000,
-        warningDuration: 60 * 1000,
+        idleBeforeWarning: IDLE_BEFORE_WARNING_MS,
+        warningDuration: WARNING_DURATION_MS,
         onTimeout: signOut,
         onStayActive: refreshSession,
         enabled: !isPending && !!session,
@@ -52,6 +55,7 @@ export function IdleProvider({ children }: { children: React.ReactNode }) {
             <IdleWarningDialog
                 open={showWarning}
                 secondsLeft={secondsLeft}
+                totalSeconds={Math.floor(WARNING_DURATION_MS / 1000)}
                 onStayActive={stayActive}
                 onSignOut={signOut}
             />
