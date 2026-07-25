@@ -47,7 +47,7 @@ export const addInventory = async (data: Omit<MutateInventory, "id" | "organizat
         if (!type) throw new Error("Selected product type no longer exists.");
 
         const defs = type.attributes;
-        const attributesKey = buildAttributesKey(defs, data.attributes ?? {});
+        const attributesKey = buildAttributesKey(defs, data.attributes ?? {}, data.name);
 
         return await addInventoryAction(data, organizationId, attributesKey, userId, userName)
     } catch (error: any) {
@@ -81,7 +81,7 @@ export const updateInventory = async (data: Omit<MutateInventory, "organizationI
     if (!type) throw new Error("Selected product type no longer exists.");
 
     const defs = type.attributes;
-    const attributesKey = buildAttributesKey(defs, data.attributes ?? {});
+    const attributesKey = buildAttributesKey(defs, data.attributes ?? {}, data.name);
 
     const {id, ...rest} = data
     const payload = {...rest}

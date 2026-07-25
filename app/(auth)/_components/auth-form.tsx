@@ -23,7 +23,6 @@ import PasskeyButton from "@/app/(auth)/_components/passkey-button";
 import {useNetwork} from "@/components/providers/network-provider";
 import ArchispaceLoader from "@/components/archispace-loader";
 import { useRouter } from "next/navigation";
-import { Route } from "next";
 import {checkOrganizationSlug} from "@/lib/actions/organization/queries";
 
 interface AuthFormProps {
@@ -135,7 +134,7 @@ const AuthForm = ({ type, organizationId, invitationId, role }: AuthFormProps) =
             },
             onSuccess: () => {
                 setIsRedirecting(true)
-                push(invitationId ? `/accept-invitation?invitationId=${invitationId}&organizationId=${organizationId}&role=${role}` as Route : "/")
+                push(invitationId ? `/accept-invitation?invitationId=${invitationId}&organizationId=${organizationId}&role=${role}` : "/")
             }
         })
     }

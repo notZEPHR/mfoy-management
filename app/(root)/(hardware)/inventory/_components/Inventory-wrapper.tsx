@@ -259,6 +259,7 @@ const InventoryWrapper = () => {
                                                         sku: item.sku,
                                                         category: item.category,
                                                         typeId: item.typeId ?? "",
+                                                        attributes: item.attributes ?? {},
                                                         units: item.units,
                                                         measurement: item.measurement,
                                                         buyingPrice: item.buyingPrice,

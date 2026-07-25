@@ -107,6 +107,17 @@ describe("checkInventoryRows", () => {
             expect(issues).toHaveLength(0)
             expect(valid).toHaveLength(2)
         })
+
+        // Same type and identical attributes, different names (e.g. two cement
+        // brands) are different products, not a duplicate.
+        it("treats identical attributes under different names as distinct products", () => {
+            const { valid, issues } = check([
+                row(2, { ...validRow, Name: "Huaxing cement" }),
+                row(3, { ...validRow, Name: "Dangote cement" }),
+            ])
+            expect(issues).toHaveLength(0)
+            expect(valid).toHaveLength(2)
+        })
     })
 
     describe("a type with no attributes", () => {

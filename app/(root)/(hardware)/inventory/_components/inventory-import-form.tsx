@@ -141,7 +141,7 @@ const InventoryImportForm = ({ onImported }: InventoryImportFormProps) => {
     })
 
     const canImport =
-        stage.name === "preview" && stage.issues.length === 0 && stage.valid.length > 0 && isOnline && !importing
+        stage.name === "preview" && stage.issues.length === 0 && stage.valid.length > 0 && isOnline && !importing && !checking
 
     const rowIssues = stage.name === "preview" ? stage.issues.length : 0
     const uploaderError =

@@ -129,7 +129,7 @@ export const importInventory = async (
             row: r,
             supplierId: supplierByName.get(r.supplierName.trim().toLowerCase())!,
             sku: generateSku(type.category, r.name, defs, r.attributes),
-            attributesKey: buildAttributesKey(defs, r.attributes),
+            attributesKey: buildAttributesKey(defs, r.attributes, r.name),
         }))
 
         // Existing keys: SKU is unique org-wide; attributesKey is unique per type.
