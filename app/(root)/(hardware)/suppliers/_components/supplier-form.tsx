@@ -1,6 +1,6 @@
 'use client'
 
-import {Controller, useForm} from "react-hook-form";
+import {Controller, useForm, useWatch} from "react-hook-form";
 import z from "zod";
 import {SupplierSchema} from "@/lib/form-schemas";
 import {zodResolver} from "@hookform/resolvers/zod";
@@ -34,7 +34,7 @@ const SupplierForm = ({ mode, defaultValues, onCompleteChange, onClose }: Suppli
     const [isComplete, setIsComplete] = useState<boolean>(false)
     const orgId = activeOrganization?.id
 
-    const { control, formState: {isValid}, handleSubmit, reset } = useForm<SupplierValues>({
+    const { control, handleSubmit, reset } = useForm<SupplierValues>({
         resolver: zodResolver(SupplierSchema),
         mode: "onBlur",
         defaultValues: defaultValues ?? {
@@ -47,6 +47,13 @@ const SupplierForm = ({ mode, defaultValues, onCompleteChange, onClose }: Suppli
             status: "active",
         }
     })
+
+    const name = useWatch({ control, name: "name" });
+    const region = useWatch({ control, name: "region" });
+    const country = useWatch({ control, name: "country" });
+    const status = useWatch({ control, name: "status" });
+
+    const isEmpty = !!(name && region && country && status)
 
     const countries = [
         { label: "Tanzania", value: "TZ" },
@@ -64,17 +71,16 @@ const SupplierForm = ({ mode, defaultValues, onCompleteChange, onClose }: Suppli
             return {toastId}
         },
         onSuccess: (_data, _values, context) => {
-            setIsComplete(true);
             toast.dismiss(context?.toastId)
-            toast.success("Supplier added successfully")
+            setIsComplete(true);
             onCompleteChange?.(true)
-            onClose?.()
+            toast.success("Supplier added successfully")
             queryClient.invalidateQueries({queryKey: ["suppliers", orgId]})
             queryClient.invalidateQueries({queryKey: ['activities', orgId]})
         },
-        onError: (_error, _values, context) => {
+        onError: (error, _values, context) => {
             toast.dismiss(context?.toastId)
-            onCompleteChange?.(false)
+            toast.error(error.message || "Failed to update supplier")
         },
     })
 
@@ -86,16 +92,16 @@ const SupplierForm = ({ mode, defaultValues, onCompleteChange, onClose }: Suppli
             return {toastId}
         },
         onSuccess: (_data, _values, context) => {
-            setIsComplete(true);
             toast.dismiss(context?.toastId)
-            toast.success("Supplier updated successfully")
+            setIsComplete(true);
             onCompleteChange?.(true)
-            onClose?.()
+            toast.success("Supplier updated successfully")
             queryClient.invalidateQueries({queryKey: ["suppliers", orgId]})
             queryClient.invalidateQueries({queryKey: ['activities', orgId]})
         },
-        onError: (_error, _values, context) => {
+        onError: (error, _values, context) => {
             toast.dismiss(context?.toastId)
+            toast.error(error.message || "Failed to update supplier")
             onCompleteChange?.(false)
         }
     })
@@ -354,7 +360,7 @@ const SupplierForm = ({ mode, defaultValues, onCompleteChange, onClose }: Suppli
                             <Field className="flex flex-col items-end gap-3 pt-4">
                                 <Button
                                     type="submit"
-                                    disabled={addingSupplier || updatingSupplier || !isValid || !isOnline}
+                                    disabled={addingSupplier || updatingSupplier || !isEmpty || !isOnline}
                                     className="w-full py-5 mt-6 styled-shape rounded-lg bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] font-bold text-sm transition-colors shadow-md shadow-[#214079]/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none active:scale-95 active:translate-y-0.5 active:shadow-sm"
                                 >
                                     {(addingSupplier || updatingSupplier) ? <Spinner className="h-5 w-5"/> : mode === "edit" ? "Save changes" : "Add supplier"}

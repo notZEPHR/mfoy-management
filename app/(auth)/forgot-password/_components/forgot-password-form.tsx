@@ -5,7 +5,7 @@ import {Lock} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import {FieldGroup, FieldSet, Field, FieldError, FieldLabel} from "@/components/ui/field";
-import {Controller, useForm} from "react-hook-form";
+import {Controller, useForm, useWatch} from "react-hook-form";
 import {Input} from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import {ForgotPasswordSchema} from "@/lib/form-schemas";
@@ -29,7 +29,8 @@ const ForgotPasswordForm = () => {
         defaultValues: {email: ""}
     })
 
-    const {isSubmitting, isValid} = formState;
+    const { isSubmitting } = formState;
+    const isEmpty = !!useWatch({ control, name: 'email' })
 
     const onSubmit = async (value: ForgotPasswordValues) => {
         await requestPasswordReset({
@@ -108,7 +109,7 @@ const ForgotPasswordForm = () => {
                                 <Field className="flex flex-col items-end gap-3 pt-4">
                                     <Button
                                         type="submit"
-                                        disabled={isSubmitting || !isValid || !isOnline}
+                                        disabled={isSubmitting || !isEmpty || !isOnline}
                                         className="styled-shape w-full py-5 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] font-bold styled-shape rounded-lg text-sm transition-colors cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm"
                                     >
                                         {isSubmitting ? (

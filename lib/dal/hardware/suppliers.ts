@@ -3,12 +3,18 @@ import {supplier} from "@/drizzle/schema/supplier-schema";
 import {recentActivity} from "@/drizzle/schema/recent-activity-schema";
 import {createNotification} from "@/lib/dal/user-notifications";
 import {Supplier} from "@/types/utils";
-import {eq, and, isNull, sql } from "drizzle-orm";
+import {eq, and, isNull, sql, inArray } from "drizzle-orm";
 import {expense} from "@/drizzle/schema/expense-schema";
 
 type QuerySupplier = Supplier
 type MutateSupplier = typeof supplier.$inferInsert;
 type NewActivity = typeof recentActivity.$inferInsert;
+
+export type ImportSupplierRow = Omit<MutateSupplier, "id" | "organizationId" | "createdBy" | "createdAt" | "updatedAt" | "deletedAt">
+
+export type SupplierImportResult =
+    | { ok: true; inserted: number }
+    | { ok: false; reason: "duplicate-emails"; emails: string[] }
 
 export const createSupplier = async (data: Omit<MutateSupplier, "id" | "organizationId" | "createdBy">, organizationId: string, userId: string, userName: string) => {
     await db.transaction(async (tx) => {
@@ -32,6 +38,59 @@ export const createSupplier = async (data: Omit<MutateSupplier, "id" | "organiza
             message: `${data.name} added as a supplier by ${userName}`,
             href: "/suppliers",
         }, userId)
+    })
+};
+
+/**
+ * Inserts a validated batch of suppliers atomically: either every row lands or
+ * none does, so a rejected import leaves nothing behind and the same file can be
+ * fixed and re-uploaded safely.
+ */
+export const importSuppliers = async (
+    rows: ImportSupplierRow[],
+    organizationId: string,
+    userId: string,
+    userName: string,
+): Promise<SupplierImportResult> => {
+    return db.transaction(async (tx): Promise<SupplierImportResult> => {
+        // Email is unique per (organizationId, email). The client already rejects
+        // repeats within the file, so this catches the other collision: an email
+        // that a live supplier in this org — possibly soft-deleted — already holds.
+        // Reported as data rather than thrown, so the reason survives the Server
+        // Function boundary React redacts in production.
+        const emails = rows.map((row) => row.email).filter((email): email is string => !!email)
+        if (emails.length > 0) {
+            const existing = await tx
+                .select({ email: supplier.email })
+                .from(supplier)
+                .where(and(eq(supplier.organizationId, organizationId), inArray(supplier.email, emails)))
+
+            if (existing.length > 0) {
+                const taken = existing.map((row) => row.email).filter((email): email is string => !!email)
+                return { ok: false, reason: "duplicate-emails", emails: taken }
+            }
+        }
+
+        await tx
+            .insert(supplier)
+            .values(rows.map((row) => ({ ...row, organizationId, createdBy: userId })))
+
+        const activity: NewActivity = {
+            organizationId,
+            userId,
+            userName,
+            type: "supplierImported",
+            title: `Imported ${rows.length} supplier${rows.length === 1 ? "" : "s"}`,
+        }
+        await tx.insert(recentActivity).values(activity)
+
+        await createNotification(tx, organizationId, {
+            type: "suppliers",
+            message: `${rows.length} supplier${rows.length === 1 ? "" : "s"} imported by ${userName}`,
+            href: "/suppliers",
+        }, userId)
+
+        return { ok: true, inserted: rows.length }
     })
 };
 

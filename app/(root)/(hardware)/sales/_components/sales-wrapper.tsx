@@ -23,7 +23,7 @@ import {
     DialogTitle,
     DialogTrigger,
 } from "@/components/ui/dialog";
-import ImportForm from "@/app/(root)/_components/import-form";
+import SalesImportForm from "@/app/(root)/(hardware)/sales/_components/sales-import-form";
 import ExportButton from "@/components/export-button";
 import SalesForm from "@/app/(root)/(hardware)/sales/_components/sales-form";
 import SearchInput from "@/components/search-input";
@@ -51,6 +51,7 @@ const SalesWrapper = () => {
     const [pageSize, setPageSize]       = useState(10);
     const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
     const [open, setOpen]               = useState(false);
+    const [importOpen, setImportOpen]   = useState(false);
     const [isFormComplete, setIsFormComplete] = useState<boolean>(false);
     const [isEditFormComplete, setIsEditFormComplete] = useState<boolean>(false);
     const [editSaleId, setEditSaleId] = useState<string | null>(null);
@@ -64,7 +65,7 @@ const SalesWrapper = () => {
     })
 
     const orgId = activeOrganization?.id
-    const {data: sales = [], isLoading: loadingSales, isFetching} = useQuery({
+    const {data: sales = [], isLoading: loadingSales} = useQuery({
         queryKey: ['sales', orgId, period.year, period.month],
         queryFn: () => listSales(period.year, period.month, role as Roles),
         enabled: !!orgId,
@@ -141,10 +142,10 @@ const SalesWrapper = () => {
                         value={period}
                         onChange={(p) => { setPeriod(p); setCurrentPage(1); }}
                     />
-                    <Dialog>
+                    <Dialog open={importOpen} onOpenChange={setImportOpen}>
                         <DialogTrigger
                             render={
-                                <Button disabled className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground styled-shape rounded-lg text-sm font-bold transition-colors cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
+                                <Button className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground styled-shape rounded-lg text-sm font-bold transition-colors cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
                                     <Upload size={14} /> Import
                                 </Button>
                             }
@@ -159,11 +160,7 @@ const SalesWrapper = () => {
                                     <DialogDescription>Add more than one sales at once</DialogDescription>
                                 </div>
                             </DialogHeader>
-                            <ImportForm
-                                headers={["Date", "Product", "Quantity", "Measurement", "Amount", "Status"]}
-                                fileName="sales_import_template"
-                                sheetName="sales"
-                            />
+                            <SalesImportForm onImported={() => setImportOpen(false)} />
                         </DialogContent>
                     </Dialog>
 
@@ -250,7 +247,7 @@ const SalesWrapper = () => {
                     )
                 }
             >
-                {(isLoading || isFetching) ? (
+                {isLoading ? (
                     Array.from({ length: pageSize }).map((_, index) => (
                         <tr key={index}>
                             <td className="px-4 py-3.5"><Skeleton className="styled-shape rounded-lg h-5 w-5" /></td>
@@ -291,7 +288,9 @@ const SalesWrapper = () => {
                                 <div className="flex items-center gap-1 opacity:100 lg:opacity-0 group-hover:opacity-100 transition-opacity">
                                     <Dialog open={editSaleId === sale.id} onOpenChange={(open) => {
                                         setEditSaleId(open ? sale.id : null)
-                                        if (!open) setIsEditFormComplete(false)
+                                        if (!open) {
+                                            setIsEditFormComplete(false)
+                                        }
                                     }}>
                                         <DialogTrigger
                                             render={
@@ -303,14 +302,17 @@ const SalesWrapper = () => {
                                         <DialogContent>
                                             {!isEditFormComplete && (
                                                 <DialogHeader>
-                                                    <DialogTitle>Add Supplier</DialogTitle>
-                                                    <DialogDescription>Add and manage suppliers</DialogDescription>
+                                                    <DialogTitle>Edit Sale</DialogTitle>
+                                                    <DialogDescription>Update sales details</DialogDescription>
                                                 </DialogHeader>
                                             )}
                                             <SalesForm
                                                 mode="edit"
                                                 onCompleteChange={setIsEditFormComplete}
-                                                onClose={() => setEditSaleId(null)}
+                                                onClose={() => {
+                                                    setEditSaleId(null)
+                                                    setIsEditFormComplete(false)
+                                                }}
                                                 defaultValues={
                                                     {
                                                         id: sale.id,

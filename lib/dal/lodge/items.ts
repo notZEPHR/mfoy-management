@@ -4,11 +4,26 @@ import {lodgeItem} from "@/drizzle/schema/lodge-item-schema";
 import {expense} from "@/drizzle/schema/expense-schema";
 import {db} from "@/drizzle";
 import {createNotification} from "@/lib/dal/user-notifications";
+import {resolveLastReplaced} from "@/lib/utils";
 import { eq, and, isNull, sql, asc, or, inArray } from "drizzle-orm";
 
 type QueryLodgeItem = LodgeItem;
 type MutateLodgeItem = typeof lodgeItem.$inferInsert;
 type NewActivity = typeof recentActivity.$inferInsert;
+
+/** One validated import row: only the fields the import collects. */
+export type ImportLodgeItemRow = {
+    name: string
+    units: number
+    reorderThreshold: number | null
+    perCheckInUnits: number | null
+    replaceEveryDays: number | null
+    lastReplacedAt: string | null
+}
+
+export type LodgeItemImportResult =
+    | { ok: true; inserted: number }
+    | { ok: false; reason: "duplicate-names"; names: string[] }
 
 const LEAD_DAYS = 14;
 
@@ -83,6 +98,65 @@ export const addItemAction = async (data: Omit<MutateLodgeItem, "organizationId"
             message: `${data.units} ${data.name} added by ${userName}`,
             href: "/items",
         }, userId)
+    })
+}
+
+/**
+ * Inserts a validated batch of lodge items atomically. Item name is unique per
+ * organisation (case-insensitive, among active items), so a name already held by
+ * a live item is caught here and returned as data — the whole file is rejected
+ * rather than partly inserted, so a fixed file re-uploads cleanly.
+ */
+export const importLodgeItems = async (
+    rows: ImportLodgeItemRow[],
+    organizationId: string,
+    userId: string,
+    userName: string,
+): Promise<LodgeItemImportResult> => {
+    return db.transaction(async (tx): Promise<LodgeItemImportResult> => {
+        // Compare against this org's live item names, lower-cased to match the
+        // unique index. A conflict is reported as data, not thrown, so the reason
+        // survives the Server Function boundary React redacts in production.
+        const existing = await tx
+            .select({ name: lodgeItem.name })
+            .from(lodgeItem)
+            .where(and(eq(lodgeItem.organizationId, organizationId), isNull(lodgeItem.deletedAt)))
+
+        const taken = new Set(existing.map((row) => row.name.trim().toLowerCase()))
+        const clashes = rows.filter((row) => taken.has(row.name.trim().toLowerCase())).map((row) => row.name)
+        if (clashes.length > 0) return { ok: false, reason: "duplicate-names", names: clashes }
+
+        await tx.insert(lodgeItem).values(
+            rows.map((row) => ({
+                organizationId,
+                name: row.name,
+                units: row.units,
+                reorderThreshold: row.reorderThreshold,
+                perCheckInUnits: row.perCheckInUnits,
+                replaceEveryDays: row.replaceEveryDays,
+                // Same rule as the form: a rotation with no date starts today, so
+                // the reminder query has a non-null anchor and actually fires.
+                lastReplacedAt: resolveLastReplaced(row.replaceEveryDays, row.lastReplacedAt),
+                createdBy: userId,
+            }))
+        )
+
+        const activity: NewActivity = {
+            organizationId,
+            userId,
+            userName,
+            type: "itemImported",
+            title: `Imported ${rows.length} item${rows.length === 1 ? "" : "s"}`,
+        }
+        await tx.insert(recentActivity).values(activity)
+
+        await createNotification(tx, organizationId, {
+            type: "items",
+            message: `${rows.length} item${rows.length === 1 ? "" : "s"} imported by ${userName}`,
+            href: "/items",
+        }, userId)
+
+        return { ok: true, inserted: rows.length }
     })
 }
 

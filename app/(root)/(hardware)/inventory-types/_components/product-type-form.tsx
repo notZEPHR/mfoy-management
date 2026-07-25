@@ -46,8 +46,6 @@ const ProductTypeForm = ({ mode, defaultValues, onCompleteChange, onClose }: Pro
 
     const { fields, append, remove } = useFieldArray({ control, name: "attributes" });
 
-    const invalidate = () => queryClient.invalidateQueries({ queryKey: ["product-types", orgId] });
-
     const { mutate: addType, isPending: addingType } = useMutation({
         mutationFn: (values: FormValues) => createProductType({ name: values.name, category: values.category, attributes: values.attributes }, role as Roles),
         onMutate: () => {
@@ -57,8 +55,9 @@ const ProductTypeForm = ({ mode, defaultValues, onCompleteChange, onClose }: Pro
         onSuccess: (_data, _values, context) => {
             toast.dismiss(context?.toastId);
             toast.success("Type created");
-            invalidate();
-            onClose?.();
+            setIsComplete(true);
+            onCompleteChange?.(true)
+            queryClient.invalidateQueries({ queryKey: ["product-types", orgId] });
         },
         onError: (_error, _values, context) => {
             toast.dismiss(context?.toastId);
@@ -74,8 +73,9 @@ const ProductTypeForm = ({ mode, defaultValues, onCompleteChange, onClose }: Pro
         onSuccess: (_data, _values, context) => {
             toast.dismiss(context?.toastId);
             toast.success("Type updated");
-            invalidate();
-            onClose?.();
+            setIsComplete(true);
+            onCompleteChange?.(true)
+            queryClient.invalidateQueries({ queryKey: ["product-types", orgId] });
         },
         onError: (_error, _values, context) => {
             toast.dismiss(context?.toastId);

@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import {Button} from "@/components/ui/button";
 import {Receipt, Eye, Plus, Upload, Edit2, Trash2} from "lucide-react";
-import ImportForm from "@/app/(root)/_components/import-form";
+import ExpenseImportForm from "@/app/(root)/(hardware)/expenses/_components/expense-import-form";
 import ExportButton from "@/components/export-button";
 import InfoCard from "@/app/(root)/_components/info-card";
 import {formatCurrency, formatDate, toDateInputValue} from "@/lib/utils";
@@ -47,6 +47,7 @@ const ExpendituresWrapper = () => {
     const [isFormComplete, setIsFormComplete] = useState<boolean>(false);
     const [isEditFormComplete, setIsEditFormComplete] = useState<boolean>(false);
     const [dialog, setDialog] = useState(false);
+    const [importOpen, setImportOpen] = useState(false);
     const [editDialog, setEditDialog] = useState(false);
     const {isOrgSwitching, activeOrganization, isOrgLoading, role} = useOrg()
     const [deleteExpenseId, setDeleteExpenseId] = useState<string | undefined>(undefined)
@@ -60,7 +61,7 @@ const ExpendituresWrapper = () => {
         month: now.getMonth() + 1,
     })
 
-    const {data: expenditures = [], isLoading: loadingExpenditures, isFetching} = useQuery({
+    const {data: expenditures = [], isLoading: loadingExpenditures} = useQuery({
         queryKey: ["expenses", orgId, period.year, period.month],
         queryFn: () => listExpenses(period.year, period.month, role as Roles),
         enabled: !!orgId,
@@ -114,10 +115,10 @@ const ExpendituresWrapper = () => {
                         value={period}
                         onChange={(p) => { setPeriod(p); setCurrentPage(1); }}
                     />
-                    <Dialog>
+                    <Dialog open={importOpen} onOpenChange={setImportOpen}>
                         <DialogTrigger
                             render={
-                                <Button disabled className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground styled-shape rounded-lg text-sm font-bold transition-colors cursor-pointer">
+                                <Button className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground styled-shape rounded-lg text-sm font-bold transition-colors cursor-pointer">
                                     <Upload size={14} /> Import
                                 </Button>
                             }
@@ -132,11 +133,7 @@ const ExpendituresWrapper = () => {
                                     <DialogDescription>Add more than one expense at once</DialogDescription>
                                 </div>
                             </DialogHeader>
-                            <ImportForm
-                                headers={["Date", "Type", "Receiver", "Amount", "Description"]}
-                                fileName="expenses_import_template"
-                                sheetName="expenses"
-                            />
+                            <ExpenseImportForm orgType="lodge" onImported={() => setImportOpen(false)} />
                         </DialogContent>
                     </Dialog>
                     <ExportButton
@@ -206,7 +203,7 @@ const ExpendituresWrapper = () => {
                     )
                 }
             >
-                {(isLoading || isFetching) ? (
+                {isLoading ? (
                     Array.from({ length: pageSize }).map((_, index) => (
                         <tr key={index}>
                             <td className="px-4 py-3.5"><Skeleton className="h-5 w-28" /></td>

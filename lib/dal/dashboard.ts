@@ -28,7 +28,12 @@ export const dashboardStats = async (
                 lastMonth: sql<number>`COALESCE(SUM(CASE WHEN ${dateCol} >= ${lastMonth} AND ${dateCol} < ${thisMonth} THEN ${amountCol} ELSE 0 END), 0)::float8`,
             })
             .from(table)
-            .where(eq(table.organizationId, organizationId))
+            .where(
+                and(
+                    eq(table.organizationId, organizationId),
+                    isNull(table.deletedAt),
+                )
+            )
 
     const revenueQuery =
         orgType === "lodge"

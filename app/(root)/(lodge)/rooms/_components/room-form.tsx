@@ -1,6 +1,6 @@
 'use client'
 
-import {Controller, useForm} from "react-hook-form";
+import {Controller, useForm, useWatch} from "react-hook-form";
 import z from "zod";
 import {RoomSchema} from "@/lib/form-schemas";
 import {zodResolver} from "@hookform/resolvers/zod";
@@ -36,7 +36,7 @@ const RoomForm = ({ mode, defaultValues, onCompleteChange, onClose }: RoomFormPr
     const {activeOrganization, role} = useOrg()
     const [isComplete, setIsComplete] = useState(false)
 
-    const { control, formState: {isValid}, handleSubmit, reset } = useForm<RoomValues>({
+    const { control, handleSubmit, reset } = useForm<RoomValues>({
         resolver: zodResolver(RoomSchema),
         mode: "onBlur",
         defaultValues: defaultValues ?? {
@@ -48,6 +48,13 @@ const RoomForm = ({ mode, defaultValues, onCompleteChange, onClose }: RoomFormPr
     })
 
     const maintenanceOrOccupied = mode === "edit" && (defaultValues?.status === "maintenance" || defaultValues?.status === "occupied")
+
+    const number = useWatch({ control, name: "number" });
+    const type = useWatch({ control, name: "type" });
+    const price = useWatch({ control, name: "price" });
+    const status = useWatch({ control, name: "status" });
+
+    const isEmpty = !!(number && type && price && status)
 
     const orgId = activeOrganization?.id
     const queryClient = useQueryClient()
@@ -262,7 +269,7 @@ const RoomForm = ({ mode, defaultValues, onCompleteChange, onClose }: RoomFormPr
                             <Field className="flex flex-col items-end gap-3 pt-4">
                                 <Button
                                     type="submit"
-                                    disabled={creatingRoom || updatingRoom || !isValid}
+                                    disabled={creatingRoom || updatingRoom || !isEmpty}
                                     className="styled-shape rounded-lg w-full py-5 mt-6 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] font-bold text-sm transition-colors shadow-md shadow-[#214079]/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none active:scale-95 active:translate-y-0.5 active:shadow-sm"
                                 >
                                     {creatingRoom || updatingRoom ? <Spinner className="h-5 w-5"/> : mode === "edit" ? "Save changes" : "Add Room"}

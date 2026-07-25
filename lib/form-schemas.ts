@@ -1,4 +1,5 @@
 import z from "zod";
+import {toLocalPhone} from "@/lib/utils";
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
@@ -91,7 +92,11 @@ export const SupplierSchema = z.object({
     id: z.string().optional(),
     name: z.string().min(2, "Name must be at least 2 characters"),
     contact: z.string().optional(),
-    phone: z.string().optional(),
+    phone: z.string()
+        .optional()
+        .refine((val) => !val || val.trim() === "" || toLocalPhone(val) !== null, {
+            message: "Enter a valid phone number (e.g. 0712345678)",
+        }),
     email: z.string().optional(),
     region: z.string().min(1, "Region must have at least 2 characters"),
     country: z.enum(["TZ", "UG", "KE", "CHN"]),

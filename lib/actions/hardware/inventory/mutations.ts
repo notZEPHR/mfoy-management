@@ -5,14 +5,23 @@ import {
     addInventoryAction,
     removeInventoryAction,
     restockInventoryAction,
-    updateInventoryAction
+    updateInventoryAction,
+    importInventory,
+    type ImportInventoryRow,
+    type InventoryImportResult,
 } from "@/lib/dal/hardware/inventory";
 import {inventoryItem} from "@/drizzle/schema/inventory-item-schema";
 import {db} from "@/drizzle";
 import {productType} from "@/drizzle/schema/product-type-schema";
 import {buildAttributesKey} from "@/lib/utils";
+import {InventoryImportRowSchema, type InventoryImportRow} from "@/lib/import/inventory-import";
+import z from "zod";
 import { eq, and } from "drizzle-orm";
 import {Roles} from "@/types/utils";
+
+// The client validates before calling, but a Server Function is a public
+// endpoint: it must not trust that the payload passed through the form.
+const ImportPayloadSchema = z.array(InventoryImportRowSchema).min(1).max(1000);
 
 type MutateInventory = typeof inventoryItem.$inferInsert;
 
@@ -110,4 +119,32 @@ export const removeInventory = async (inventoryId: string, role: Roles) => {
     } catch (error) {
         throw error
     }
+}
+
+export const importInventoryRows = async (
+    rows: InventoryImportRow[],
+    typeId: string,
+    recordPurchases: boolean,
+    role: Roles,
+): Promise<InventoryImportResult> => {
+    const {organizationId, session, userId} = await apiAuthentication()
+
+    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
+
+    if (!typeId) throw new Error("Select a product type.")
+
+    const parsed = ImportPayloadSchema.safeParse(rows)
+    if (!parsed.success) throw new Error("The uploaded data was not in the expected format.")
+
+    const payload: ImportInventoryRow[] = parsed.data.map((row) => ({
+        name: row.name,
+        attributes: row.attributes,
+        units: row.units,
+        measurement: row.measurement,
+        buyingPrice: row.buyingPrice,
+        sellingPrice: row.sellingPrice,
+        supplierName: row.supplierName,
+    }))
+
+    return importInventory(payload, typeId, organizationId, userId, session.user.name, recordPurchases)
 }

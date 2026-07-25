@@ -5,11 +5,20 @@ import {
     checkInAction,
     checkOutAction,
     createBookingAction,
-    updateBookingAction
+    updateBookingAction,
+    importBookings,
+    type ImportBookingRow,
+    type BookingImportResult,
 } from "@/lib/dal/lodge/bookings";
 import {apiAuthentication} from "@/lib/server/api-authentication";
 import {BookingValues} from "@/app/(root)/(lodge)/bookings/_components/booking-form";
+import {BookingImportRowSchema, type BookingImportRow} from "@/lib/import/booking-import";
+import z from "zod";
 import {Roles} from "@/types/utils";
+
+// The client validates before calling, but a Server Function is a public
+// endpoint: it must not trust that the payload passed through the form.
+const ImportPayloadSchema = z.array(BookingImportRowSchema).min(1).max(1000);
 
 export const addBooking = async (data: BookingValues, role: Roles) => {
     const {organizationId, session, userId} = await apiAuthentication()
@@ -26,6 +35,28 @@ export const addBooking = async (data: BookingValues, role: Roles) => {
         console.error("Error creating booking:", error)
         throw error
     }
+};
+
+export const importBookingRows = async (rows: BookingImportRow[], role: Roles): Promise<BookingImportResult> => {
+    const {organizationId, session, userId} = await apiAuthentication()
+
+    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
+
+    const parsed = ImportPayloadSchema.safeParse(rows)
+    if (!parsed.success) throw new Error("The uploaded data was not in the expected format.")
+
+    const payload: ImportBookingRow[] = parsed.data.map((row) => ({
+        guestName: row.guestName,
+        guestPhone: row.guestPhone,
+        from: row.from,
+        to: row.to,
+        roomNumber: row.roomNumber,
+        checkIn: row.checkIn,
+        checkOut: row.checkOut,
+        paymentMethod: row.paymentMethod,
+    }))
+
+    return importBookings(payload, organizationId, userId, session.user.name)
 };
 
 export const updateBooking = async (data: BookingValues, role: Roles) => {

@@ -33,7 +33,7 @@ const LodgeRestockForm = ({ item, onCompleteChange, onClose }: LodgeRestockFormP
     const [isComplete, setIsComplete] = useState(false)
     const orgId = activeOrganization?.id
 
-    const { control, formState: {isValid}, handleSubmit } = useForm<LodgeRestockValues>({
+    const { control, handleSubmit } = useForm<LodgeRestockValues>({
         resolver: zodResolver(LodgeRestockSchema),
         mode: "onBlur",
         defaultValues: {
@@ -44,8 +44,13 @@ const LodgeRestockForm = ({ item, onCompleteChange, onClose }: LodgeRestockFormP
         }
     })
 
-    const quantity = useWatch({ control, name: "quantity" })
-    const unitCost = useWatch({ control, name: "unitCost" })
+    const itemId = useWatch({ control, name: "itemId" });
+    const quantity = useWatch({ control, name: "quantity" });
+    const unitCost = useWatch({ control, name: "unitCost" });
+    const date = useWatch({ control, name: "date" });
+
+    const isEmpty = !!(itemId && quantity && unitCost && date)
+
     const estimatedCost = (Number(unitCost) || 0) * (Number(quantity) || 0)
 
     const queryClient = useQueryClient()
@@ -194,7 +199,7 @@ const LodgeRestockForm = ({ item, onCompleteChange, onClose }: LodgeRestockFormP
                             <Field className="flex flex-col items-end gap-3 pt-4">
                                 <Button
                                     type="submit"
-                                    disabled={restocking || !isValid || !isOnline}
+                                    disabled={restocking || !isEmpty || !isOnline}
                                     className="w-full styled-shape rounded-lg py-5 mt-6 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] font-bold text-sm transition-colors shadow-md shadow-[#214079]/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none active:scale-95 active:translate-y-0.5 active:shadow-sm"
                                 >
                                     {restocking ? <Spinner className="h-5 w-5"/> : "Restock"}

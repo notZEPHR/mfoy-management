@@ -11,7 +11,7 @@ import {
     DialogTrigger
 } from "@/components/ui/dialog";
 import {Button} from "@/components/ui/button";
-import ImportForm from "@/app/(root)/_components/import-form";
+import LodgeItemImportForm from "@/app/(root)/(lodge)/items/_components/lodge-item-import-form";
 import ExportButton from "@/components/export-button";
 import {Plus, Upload, ShoppingBasket, Package, Edit2, Boxes, RefreshCcw, PackagePlus, Trash2 } from "lucide-react";
 import {useNetwork} from "@/components/providers/network-provider";
@@ -48,6 +48,7 @@ const ItemsWrapper = () => {
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
     const [addItem, setAddItem] = useState(false);
+    const [importOpen, setImportOpen] = useState(false);
     const [isItemFormComplete, setIsItemFormComplete] = useState(false);
     const [editItemId, setEditItemId] = useState<string | null>(null);
     const [isEditFormComplete, setIsEditFormComplete] = useState(false);
@@ -57,14 +58,14 @@ const ItemsWrapper = () => {
 
     const orgId = activeOrganization?.id
 
-    const { data: items = [], isLoading: loadingItems } = useQuery({
+    const { data: items = [], isLoading: loadingItems, isFetching } = useQuery({
         queryKey: ["items", orgId],
         queryFn: () => listItems(role as Roles),
         enabled: !!orgId,
         staleTime: Infinity,
     })
 
-    const isLoading = isOrgLoading || loadingItems
+    const isLoading = isOrgLoading || loadingItems || isFetching;
 
     const filtered = items.filter(item => {
         const matchSearch = item.name.toLowerCase().includes(search.toLowerCase());
@@ -101,10 +102,10 @@ const ItemsWrapper = () => {
                 <SearchInput search={search} setSearch={setSearch} placeholder="Search items..."/>
                 <FilterPills filters={INVENTORY_FILTERS} active={filter} onClick={setFilter}/>
                 <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 no-scrollbar">
-                    <Dialog>
+                    <Dialog open={importOpen} onOpenChange={setImportOpen}>
                         <DialogTrigger
                             render={
-                                <Button disabled className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground styled-shape rounded-lg text-sm font-bold transition-colors cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
+                                <Button className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground styled-shape rounded-lg text-sm font-bold transition-colors cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
                                     <Upload size={14} /> Import
                                 </Button>
                             }
@@ -119,11 +120,7 @@ const ItemsWrapper = () => {
                                     <DialogDescription>Add more than one items at once</DialogDescription>
                                 </div>
                             </DialogHeader>
-                            <ImportForm
-                                headers={["Item", "Stock", "Status"]}
-                                fileName="items_import_template"
-                                sheetName="items"
-                            />
+                            <LodgeItemImportForm onImported={() => setImportOpen(false)} />
                         </DialogContent>
                     </Dialog>
 
@@ -189,7 +186,7 @@ const ItemsWrapper = () => {
                     )
                 }
             >
-                {isLoading ? (
+                {(isLoading && items.length === 0) ? (
                     Array.from({ length: pageSize }).map((_, index) => (
                         <tr key={index}>
                             <td className="px-4 py-3.5"><Skeleton className="h-5 w-28" /></td>

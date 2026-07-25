@@ -43,7 +43,7 @@ const ExpenseForm = ({ mode, orgType, defaultValues, onCompleteChange, onClose }
     const [isComplete, setIsComplete] = useState(false)
     const orgId = activeOrganization?.id
 
-    const { control, formState: {isValid}, handleSubmit, reset, setValue } = useForm<ExpensesValues>({
+    const { control, handleSubmit, reset, setValue } = useForm<ExpensesValues>({
         resolver: zodResolver(ExpenseSchema),
         defaultValues: defaultValues ?? {
             type: "expense",
@@ -56,6 +56,15 @@ const ExpenseForm = ({ mode, orgType, defaultValues, onCompleteChange, onClose }
     })
 
     const type = useWatch({ control, name: "type" })
+    const amount = useWatch({ control, name: "amount" })
+    const date = useWatch({ control, name: "date" })
+    const description = useWatch({ control, name: "description" })
+    const receiver = useWatch({ control, name: "receiver" })
+    const salary = useWatch({ control, name: "employeeId" })
+    const recipientCheck = type === 'expense' ? receiver : salary
+
+
+    const isEmpty = !!(amount && date && description && recipientCheck)
 
     useEffect(() => {
         if (type === "expense") {
@@ -98,8 +107,9 @@ const ExpenseForm = ({ mode, orgType, defaultValues, onCompleteChange, onClose }
             queryClient.invalidateQueries({ queryKey: ["expenses", orgId]})
             queryClient.invalidateQueries({ queryKey: ['activities', orgId]})
         },
-        onError: (_error, _values, context) => {
+        onError: (error, _values, context) => {
             toast.dismiss(context?.toastId)
+            toast.error(error.message || "Failed to record expense")
         },
     })
 
@@ -118,8 +128,9 @@ const ExpenseForm = ({ mode, orgType, defaultValues, onCompleteChange, onClose }
             queryClient.invalidateQueries({ queryKey: ["expenses", orgId]})
             queryClient.invalidateQueries({ queryKey: ['activities', orgId]})
         },
-        onError: (_error, _values, context) => {
+        onError: (error, _values, context) => {
             toast.dismiss(context?.toastId)
+            toast.error(error.message || "Failed to update expense")
         },
     })
 
@@ -363,7 +374,7 @@ const ExpenseForm = ({ mode, orgType, defaultValues, onCompleteChange, onClose }
                             <Field className="flex flex-col items-end gap-3 pt-4">
                                 <Button
                                     type="submit"
-                                    disabled={recordingExpense || updatingExpense || !isValid || !isOnline}
+                                    disabled={recordingExpense || updatingExpense || !isEmpty || !isOnline}
                                     className="styled-shape rounded-lg w-full py-5 mt-6 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] font-bold text-sm transition-colors shadow-md shadow-[#214079]/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none active:scale-95 active:translate-y-0.5 active:shadow-sm"
                                 >
                                     {(recordingExpense || updatingExpense) ? <Spinner className="h-5 w-5"/> : mode === "edit" ? "Save changes" : "Add expense"}

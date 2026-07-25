@@ -1,6 +1,6 @@
 'use client'
 
-import {Controller, useForm} from "react-hook-form";
+import {Controller, useForm, useWatch} from "react-hook-form";
 import z from "zod";
 import {AddLodgeItemSchema} from "@/lib/form-schemas";
 import {zodResolver} from "@hookform/resolvers/zod";
@@ -12,6 +12,7 @@ import { useState } from "react";
 import {useNetwork} from "@/components/providers/network-provider";
 import {useMutation, useQueryClient } from "@tanstack/react-query";
 import {useOrg} from "@/lib/context/org-context";
+import {REPLACE_EVERY_OPTIONS} from "@/constants/utils";
 import { toast } from "sonner";
 import SuccessAnimation from "@/app/(root)/_components/success-animation";
 import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
@@ -50,7 +51,7 @@ const LodgeItem = ({ mode, defaultValues, onCompleteChange, onClose }: LodgeItem
 
     const orgId = activeOrganization?.id;
 
-    const { control, formState: {isValid}, handleSubmit, setValue, reset } = useForm<LodgeItemValues>({
+    const { control, handleSubmit, setValue, reset } = useForm<LodgeItemValues>({
         resolver: zodResolver(AddLodgeItemSchema),
         defaultValues: defaultValues ?? {
             name: "",
@@ -62,11 +63,12 @@ const LodgeItem = ({ mode, defaultValues, onCompleteChange, onClose }: LodgeItem
         }
     })
 
-    const months = [
-        {label: "3 Months", value: 1},
-        {label: "6 Months", value: 3},
-        {label: "12 Months", value: 12},
-    ]
+    const name = useWatch({ control, name: "name" });
+    const units = useWatch({ control, name: "units" });
+
+    const isEmpty = !!(name && units);
+
+    const months = REPLACE_EVERY_OPTIONS
     const queryClient = useQueryClient()
     const { mutate: addItemMutation, isPending: addingItem } = useMutation({
         mutationKey: ["add-items", orgId],
@@ -76,15 +78,16 @@ const LodgeItem = ({ mode, defaultValues, onCompleteChange, onClose }: LodgeItem
             return { toastId }
         },
         onSuccess: (_data, _values, context) => {
-            setIsComplete(true);
             toast.dismiss(context?.toastId)
-            toast.success("Item added successfully")
+            setIsComplete(true);
             onCompleteChange?.(true)
+            toast.success("Item added successfully")
             queryClient.invalidateQueries({ queryKey: ["items", orgId] })
             queryClient.invalidateQueries({ queryKey: ["activities", orgId] })
         },
-        onError: (_error, _values, context) => {
+        onError: (error, _values, context) => {
             toast.dismiss(context?.toastId)
+            toast.error(error.message || "Failed to add item")
         }
     })
 
@@ -96,15 +99,16 @@ const LodgeItem = ({ mode, defaultValues, onCompleteChange, onClose }: LodgeItem
             return { toastId }
         },
         onSuccess: (_data, _values, context) => {
-            setIsComplete(true);
             toast.dismiss(context?.toastId)
+            setIsComplete(true);
             onCompleteChange?.(true)
             toast.success("Item updated successfully")
             queryClient.invalidateQueries({ queryKey: ["items", orgId] })
             queryClient.invalidateQueries({ queryKey: ["activities", orgId] })
         },
-        onError: (_error, _values, context) => {
+        onError: (error, _values, context) => {
             toast.dismiss(context?.toastId)
+            toast.error(error.message || "Failed to update item")
         }
     })
 
@@ -419,7 +423,7 @@ const LodgeItem = ({ mode, defaultValues, onCompleteChange, onClose }: LodgeItem
                             <Field className="flex flex-col items-end gap-3 pt-4">
                                 <Button
                                     type="submit"
-                                    disabled={addingItem || updatingItem || !isValid || !isOnline}
+                                    disabled={addingItem || updatingItem || !isEmpty || !isOnline}
                                     className="styled-shape w-full py-5 mt-6 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] font-bold text-sm transition-colors shadow-md shadow-[#214079]/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none active:scale-95 active:translate-y-0.5 active:shadow-sm"
                                 >
                                     {(addingItem || updatingItem) ? <Spinner className="h-5 w-5"/> : mode === "edit" ? "Save changes" : "Add Item"}
