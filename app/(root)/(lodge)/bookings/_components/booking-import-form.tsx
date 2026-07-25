@@ -127,7 +127,7 @@ const BookingImportForm = ({ onImported }: BookingImportFormProps) => {
     })
 
     const canImport =
-        stage.name === "preview" && stage.issues.length === 0 && stage.valid.length > 0 && isOnline && !importing
+        stage.name === "preview" && stage.issues.length === 0 && stage.valid.length > 0 && isOnline && !importing && !checking
 
     // The uploader reflects any problem: a rejected file, or a valid template
     // whose rows still need fixing.

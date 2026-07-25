@@ -327,13 +327,17 @@ export const deriveKey = (label: string) => {
 export const buildAttributesKey = (
     defs: AttributeDef[],
     values: Record<string, string>,
+    name: string,
 ) => {
-  return defs
-      .map((def) => {
-        const raw = (values[def.key] ?? "").trim().toLowerCase();
-        return `${def.key}=${raw}`;
-      })
-      .join("|");
+  const attrs = defs.map((def) => {
+    const raw = (values[def.key] ?? "").trim().toLowerCase();
+    return `${def.key}=${raw}`;
+  });
+  // The name is part of a product's identity: two items of the same type with
+  // identical attributes are still different products when named differently
+  // (e.g. two cement brands, both 50kg / 42.5N). Without it, the uniqueness on
+  // (type, attributesKey) would reject the second brand as a duplicate.
+  return [`name=${name.trim().toLowerCase()}`, ...attrs].join("|");
 }
 
 const abbreviateValue = (value: string) => {

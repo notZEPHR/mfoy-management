@@ -41,7 +41,7 @@ const InventoryItemForm = ({ mode, defaultValues, onCompleteChange, onClose }: I
 
     const orgId = activeOrganization?.id
 
-    const { control, handleSubmit, setValue, reset } = useForm<ItemValues>({
+    const { control, handleSubmit, setValue, setError, clearErrors, reset } = useForm<ItemValues>({
         resolver: zodResolver(AddItemSchema),
         mode: "onBlur",
         defaultValues: defaultValues ?? {
@@ -105,6 +105,20 @@ const InventoryItemForm = ({ mode, defaultValues, onCompleteChange, onClose }: I
         setValue("sku", sku);
     }, [selectedType, name, attributes, defs, setValue]);
 
+    // Every attribute of the selected type must exist in the form value as a
+    // string. An untouched attribute, or one an older item never stored, would
+    // otherwise be undefined — which the record schema rejects with a raw
+    // "expected string, received undefined" before the friendly per-field check
+    // below can run. Only missing keys are filled, so stored values are kept.
+    useEffect(() => {
+        if (defs.length === 0) return;
+        const missing = defs.filter((def) => attributes[def.key] === undefined);
+        if (missing.length === 0) return;
+        const filled = { ...attributes };
+        for (const def of missing) filled[def.key] = "";
+        setValue("attributes", filled);
+    }, [defs, attributes, setValue]);
+
 
     const {data: supplierList = [], isLoading: loadingSuppliers} = useQuery({
         queryKey: ['suppliers', orgId],
@@ -164,6 +178,18 @@ const InventoryItemForm = ({ mode, defaultValues, onCompleteChange, onClose }: I
     })
 
     const onSubmit = (values: ItemValues) => {
+        // The selected type's attributes are required, but which attributes exist
+        // depends on the type, so the static schema cannot enforce them. Check them
+        // here and surface an error on each empty one rather than submitting.
+        const attrs = values.attributes ?? {}
+        const missing = defs.filter((def) => !String(attrs[def.key] ?? "").trim())
+        if (missing.length > 0) {
+            missing.forEach((def) =>
+                setError(`attributes.${def.key}` as const, { type: "required", message: `${def.label} is required` }),
+            )
+            return
+        }
+
         if (mode === "edit") return updateInventoryMutation(values)
         addInventoryMutation(values)
     }
@@ -327,10 +353,13 @@ const InventoryItemForm = ({ mode, defaultValues, onCompleteChange, onClose }: I
                                                                 <Select
                                                                     items={(def.options ?? []).map((o) => ({ label: o, value: o }))}
                                                                     value={field.value ?? ""}
-                                                                    onValueChange={field.onChange}
+                                                                    onValueChange={(value) => {
+                                                                        field.onChange(value)
+                                                                        clearErrors(`attributes.${def.key}` as const)
+                                                                    }}
                                                                     disabled={addingInventory || updatingInventory}
                                                                 >
-                                                                    <SelectTrigger className="cursor-pointer w-full p-5 h-13 styled-shape rounded-lg border border-border bg-background text-sm">
+                                                                    <SelectTrigger aria-invalid={fieldState.invalid} className="cursor-pointer w-full p-5 h-13 styled-shape rounded-lg border border-border bg-background text-sm">
                                                                         <SelectValue placeholder={`Select ${def.label.toLowerCase()}`} />
                                                                     </SelectTrigger>
                                                                     <SelectContent alignItemWithTrigger={false} className="styled-shape rounded-lg">
@@ -345,13 +374,18 @@ const InventoryItemForm = ({ mode, defaultValues, onCompleteChange, onClose }: I
                                                                 <Input
                                                                     noRing
                                                                     value={field.value ?? ""}
-                                                                    onChange={(e) => field.onChange(e.target.value)}
+                                                                    onChange={(e) => {
+                                                                        field.onChange(e.target.value)
+                                                                        clearErrors(`attributes.${def.key}` as const)
+                                                                    }}
                                                                     placeholder={def.label}
                                                                     className="w-full p-5 styled-shape rounded-lg border border-border bg-background text-sm"
                                                                     disabled={addingInventory || updatingInventory}
                                                                     aria-label={def.label}
+                                                                    aria-invalid={fieldState.invalid}
                                                                 />
                                                             )}
+                                                            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
                                                         </Field>
                                                     )}
                                                 />

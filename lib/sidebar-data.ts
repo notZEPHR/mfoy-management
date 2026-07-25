@@ -51,7 +51,7 @@ export const getSidebarData = (orgType: "hardware" | "lodge"): NavGroup[] => {
                     title: "Store",
                     items: [
                         { id: "dashboard", label: "Dashboard", icon: LayoutDashboard, url: "/" },
-                        { id: "inventory-types", label: "Inventory Types", icon: Tag, url: "/inventory-types" as Route },
+                        { id: "inventoryTypes", label: "Inventory Types", icon: Tag, url: "/inventory-types" },
                         { id: "inventory", label: "Inventory", icon: Boxes, url: "/inventory" },
                         { id: "suppliers", label: "Suppliers", icon: Truck, url: "/suppliers" },
                         { id: "sales", label: "Sales", icon: ShoppingCart, url: "/sales" },
@@ -68,7 +68,7 @@ export const getSidebarData = (orgType: "hardware" | "lodge"): NavGroup[] => {
                     title: "Management",
                     items: [
                         { id: "dashboard", label: "Dashboard", icon: LayoutDashboard, url: "/" },
-                        { id: "items", label: "Items", icon: ShoppingBasket, url: "/items"  as Route },
+                        { id: "items", label: "Items", icon: ShoppingBasket, url: "/items" },
                         { id: "rooms", label: "Rooms", icon: Bed, url: "/rooms" },
                         { id: "bookings", label: "Bookings", icon: Calendar, url: "/bookings" },
                         { id: "payments", label: "Payments", icon: CreditCard, url: "/payments" },

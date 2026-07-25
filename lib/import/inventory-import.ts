@@ -131,7 +131,7 @@ export const checkInventoryRows = (
         let preview: InventoryPreviewRow | null = null
         if (parsed.success && supplier && messages.length === 0) {
             sku = generateSku(type.category, candidate.name, defs, attributes)
-            attrKey = buildAttributesKey(defs, attributes)
+            attrKey = buildAttributesKey(defs, attributes, candidate.name)
             preview = { ...parsed.data, sku }
         }
 
