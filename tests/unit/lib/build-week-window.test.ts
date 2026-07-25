@@ -22,11 +22,11 @@ describe('buildWeekWindow', () => {
         it('ends with today', () => {
             const week = buildWeekWindow();
 
-            expect(week[week.length - 1].key).toBe("2026-03-15");
+            expect(week[week.length - 1]!.key).toBe("2026-03-15");
         })
 
         it('starts six days before today', () => {
-            expect(buildWeekWindow()[0].key).toBe("2026-03-09");
+            expect(buildWeekWindow()[0]!.key).toBe("2026-03-09");
         })
 
         it('lists the days in ascending order', () => {
@@ -84,7 +84,7 @@ describe('buildWeekWindow', () => {
         it('spans a year boundary', () => {
             freeze("2026-01-02T12:00:00Z");
 
-            expect(buildWeekWindow()[0].key).toBe("2025-12-27");
+            expect(buildWeekWindow()[0]!.key).toBe("2025-12-27");
         })
 
         it('includes the leap day', () => {
@@ -102,7 +102,7 @@ describe('buildWeekWindow', () => {
 
             const week = buildWeekWindow();
 
-            expect(week[week.length - 1].key).toBe("2026-03-16");
+            expect(week[week.length - 1]!.key).toBe("2026-03-16");
         })
 
         it('stays on the current local day just before midnight local time', () => {
@@ -110,7 +110,7 @@ describe('buildWeekWindow', () => {
 
             const week = buildWeekWindow();
 
-            expect(week[week.length - 1].key).toBe("2026-03-15");
+            expect(week[week.length - 1]!.key).toBe("2026-03-15");
         })
     });
 });

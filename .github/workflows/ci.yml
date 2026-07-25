@@ -25,6 +25,11 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # Unit tests run first: they finish in seconds, so a broken test fails the
+      # run before spending minutes on the build below.
+      - name: Test
+        run: pnpm test
+
       # `next build` generates route types (PageProps/LayoutProps), typechecks,
       # and builds — all in one. No separate typegen or tsc step needed.
       - name: Build
