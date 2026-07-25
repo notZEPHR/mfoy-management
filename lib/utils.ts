@@ -34,6 +34,60 @@ export const normalizePhoneNumber = (phoneNumber: string) => {
   return null
 }
 
+/**
+ * Validates a phone number and returns it in the local 0XXXXXXXXX format the
+ * forms use, or null if it is not a valid Tanzanian number. Because it leans on
+ * normalizePhoneNumber, a bare 9-digit number recovers cleanly — which is how a
+ * spreadsheet that dropped the leading zero from 0745... still resolves.
+ */
+export const toLocalPhone = (phoneNumber: string): string | null => {
+  const normalized = normalizePhoneNumber(phoneNumber)
+  if (!normalized) return null
+  // 255712345678 -> 0712345678
+  return "0" + normalized.slice(3)
+}
+
+/** Whole nights between two dates, floored at zero. */
+export const nightsBetween = (checkIn: Date | string, checkOut: Date | string): number => {
+  const start = new Date(checkIn).getTime()
+  const end = new Date(checkOut).getTime()
+  if (Number.isNaN(start) || Number.isNaN(end)) return 0
+  return Math.max(0, Math.round((end - start) / (1000 * 60 * 60 * 24)))
+}
+
+/**
+ * A booking's status derived from where "now" falls relative to its stay window,
+ * used by the import so the sheet never carries a Status column. checkOut is
+ * assumed to be after checkIn (validated upstream). Boundaries: on the check-in
+ * instant the guest is in; on the check-out instant they have left.
+ */
+export const deriveBookingStatus = (
+    checkIn: Date | string,
+    checkOut: Date | string,
+    now: Date = new Date(),
+): "reserved" | "checked-in" | "checked-out" => {
+  const start = new Date(checkIn)
+  const end = new Date(checkOut)
+  if (now < start) return "reserved"
+  if (now >= end) return "checked-out"
+  return "checked-in"
+}
+
+/**
+ * The anchor date a lodge item's replacement cycle counts from. Rotation is on
+ * exactly when replaceEveryDays is set; a blank lastReplacedAt then starts the
+ * cycle today (matching the form's "leave blank to start the cycle today" hint).
+ * The reminder query requires this to be non-null, so without the fallback a
+ * rotation set up with no date silently never reminds. Rotation off clears it.
+ */
+export const resolveLastReplaced = (
+    replaceEveryDays: number | null | undefined,
+    lastReplacedAt: string | Date | null | undefined,
+): Date | null => {
+  if (replaceEveryDays == null) return null
+  return lastReplacedAt ? new Date(lastReplacedAt) : new Date()
+}
+
 export const formatCurrency = (value: { amount: string }[] | string | number) => {
   const total = Array.isArray(value)
       ? value.reduce((sum, item) => sum + Number(item.amount), 0)
@@ -41,9 +95,11 @@ export const formatCurrency = (value: { amount: string }[] | string | number) =>
 
   if (isNaN(total)) return "TSh 0"
 
-  if (total >= 100_000_000) {
-    const millions = Math.round(total / 1_000_000)
-    return `TSh ${millions} Mil`
+  if (Math.abs(total) >= 100_000_000) {
+    // Build from the magnitude and prepend the sign, so a loss reads "-TSh 150 Mil"
+    // like the locale's "-TSh 250,000" rather than putting the minus after "TSh".
+    const millions = Math.round(Math.abs(total) / 1_000_000)
+    return `${total < 0 ? "-" : ""}TSh ${millions} Mil`
   }
 
   return total.toLocaleString("sw-TZ", {
@@ -407,3 +463,7 @@ export const toGsmSafe = (message: string) =>
         .replace(/[‐‑‒–—―−]/g, "-")
         .replace(/…/g, "...")
         .replace(/[^\x20-\x7E\r\n]/g, "")
+
+export const emptyStringToNull = (value: string | null | undefined) => {
+  return typeof value === 'string' && value.trim() === '' ? null : value
+}

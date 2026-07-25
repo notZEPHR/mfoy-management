@@ -42,7 +42,7 @@ const UserCreationForm = ({ organizationId, invitationId, orgName, name, email, 
     const {signUp} = useAuth()
     const {push} = useRouter()
     const [showPassword, setShowPassword] = useState(false);
-    const {control, formState: {isValid, isSubmitting}, setValue, handleSubmit} = useForm<AcceptInviteValues>({
+    const { control, formState: { isSubmitting }, setValue, handleSubmit } = useForm<AcceptInviteValues>({
         resolver: zodResolver(AcceptInviteSchema),
         defaultValues: {
             name,
@@ -55,6 +55,9 @@ const UserCreationForm = ({ organizationId, invitationId, orgName, name, email, 
     const password = useWatch({ control, name: "password" })
     const rules = getPasswordStrength(password)
     const rulesMet = rules.length && rules.hasSpecial && rules.hasNumber && rules.hasUpper
+
+    const isEmpty = !!(name && email && phone && password)
+
 
     const generatePassword = () => {
         const charset = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*";
@@ -318,8 +321,8 @@ const UserCreationForm = ({ organizationId, invitationId, orgName, name, email, 
                             <Field className="flex flex-col items-end gap-3 pt-4">
                                 <Button
                                     type="submit"
-                                    disabled={isSubmitting || !isValid || !rulesMet || !isOnline}
-                                    data-disabled={isSubmitting || !isValid || !rulesMet || !isOnline}
+                                    disabled={isSubmitting || !isEmpty || !rulesMet || !isOnline}
+                                    data-disabled={isSubmitting || !isEmpty || !rulesMet || !isOnline}
                                     className="flex gap-2 items-center justify-center w-full py-5 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] font-bold styled-shape rounded-lg text-sm transition-colors shadow-md shadow-[#214079]/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none active:scale-95 active:translate-y-0.5 active:shadow-sm"
                                 >
                                     {isSubmitting ? (

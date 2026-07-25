@@ -39,6 +39,7 @@ const InventoryTypesWrapper = () => {
     const [editId, setEditId] = useState<string | null>(null);
     const [deleteId, setDeleteId] = useState<string | null>(null);
     const [isFormComplete, setIsFormComplete] = useState<boolean>(false);
+    const [isEditFormComplete, setIsEditFormComplete] = useState<boolean>(false);
 
     const { data: types = [], isLoading: loadingTypes } = useQuery({
         queryKey: ["product-types", orgId],
@@ -168,7 +169,12 @@ const InventoryTypesWrapper = () => {
                             <td className="px-4 py-3.5 text-sm font-bold text-foreground font-mono">{type.itemCount ?? 0}</td>
                             <td className="px-4 py-3.5">
                                 <div className="flex items-center gap-1 opacity:100 lg:opacity-0 group-hover:opacity-100 transition-opacity">
-                                    <Dialog open={editId === type.id} onOpenChange={(o) => setEditId(o ? type.id : null)}>
+                                    <Dialog open={editId === type.id} onOpenChange={(open) => {
+                                        setEditId(open ? type.id : null)
+                                        if (!open) {
+                                            setIsEditFormComplete(false)
+                                        }
+                                    }}>
                                         <DialogTrigger
                                             render={
                                                 <Button variant="ghost" size="icon-sm" title="Edit" className="dark:hover:bg-foreground/10 cursor-pointer">
@@ -177,18 +183,24 @@ const InventoryTypesWrapper = () => {
                                             }
                                         />
                                         <DialogContent>
-                                            <DialogHeader className="flex flex-row gap-3 pt-3">
-                                                <div className="w-10 h-10 bg-[#214079]/15 styled-shape rounded-lg flex items-center justify-center">
-                                                    <Tag size={18} className="text-[#214079]" />
-                                                </div>
-                                                <div className="leading-2">
-                                                    <DialogTitle>Edit type</DialogTitle>
-                                                    <DialogDescription>Update this type and its attributes</DialogDescription>
-                                                </div>
-                                            </DialogHeader>
+                                            {!isEditFormComplete && (
+                                                <DialogHeader className="flex flex-row gap-3 pt-3">
+                                                    <div className="w-10 h-10 bg-[#214079]/15 styled-shape rounded-lg flex items-center justify-center">
+                                                        <Tag size={18} className="text-[#214079]" />
+                                                    </div>
+                                                    <div className="leading-2">
+                                                        <DialogTitle>Edit type</DialogTitle>
+                                                        <DialogDescription>Update this type and its attributes</DialogDescription>
+                                                    </div>
+                                                </DialogHeader>
+                                            )}
                                             <ProductTypeForm
                                                 mode="edit"
-                                                onClose={() => setEditId(null)}
+                                                onCompleteChange={setIsEditFormComplete}
+                                                onClose={() => {
+                                                    setEditId(null)
+                                                    setIsEditFormComplete(false)
+                                                }}
                                                 defaultValues={{
                                                     id: type.id,
                                                     name: type.name,

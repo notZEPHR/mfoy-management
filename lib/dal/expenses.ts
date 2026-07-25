@@ -11,6 +11,20 @@ type QueryExpense = Expense;
 type MutateExpense = typeof expense.$inferInsert;
 type NewActivity = typeof recentActivity.$inferInsert;
 
+/** One import row after the client's checks: receiver is raw, staff unresolved. */
+export type ImportExpenseRow = {
+    date: Date
+    type: "expense" | "salary"
+    receiver: string | null
+    amount: number
+    description: string | null
+}
+
+export type ExpenseImportResult =
+    | { ok: true; inserted: number }
+    | { ok: false; reason: "unknown-staff"; names: string[] }
+    | { ok: false; reason: "ambiguous-staff"; names: string[] }
+
 export const createExpenseAction = async (data: Omit<MutateExpense, "organizationId" | "createdBy">, organizationId: string, userId: string, userName: string, orgType: string) => {
     await db.transaction(async (tx) => {
         const [expenseRow] = await tx
@@ -49,9 +63,89 @@ export const createExpenseAction = async (data: Omit<MutateExpense, "organizatio
     })
 }
 
+/**
+ * Inserts a validated batch of expenses atomically. Salary rows have their
+ * Receiver re-resolved to an employeeId against live staff here — the client's
+ * resolution is only a preview — so a staff member renamed or removed between
+ * preview and submit is caught rather than silently mis-linked. Either every row
+ * lands or none does, so a rejected import can be fixed and re-uploaded safely.
+ */
+export const importExpenses = async (
+    rows: ImportExpenseRow[],
+    organizationId: string,
+    userId: string,
+    userName: string,
+    orgType: string,
+): Promise<ExpenseImportResult> => {
+    return db.transaction(async (tx): Promise<ExpenseImportResult> => {
+        // Build a name -> ids map over this org's live staff, once.
+        const members = await tx
+            .select({ id: staff.id, name: staff.name })
+            .from(staff)
+            .where(and(eq(staff.organizationId, organizationId), isNull(staff.deletedAt)))
+
+        const staffByName = new Map<string, string[]>()
+        members.forEach((member) => {
+            const key = member.name.trim().toLowerCase()
+            staffByName.set(key, [...(staffByName.get(key) ?? []), member.id])
+        })
+
+        const unknown = new Set<string>()
+        const ambiguous = new Set<string>()
+        const resolvedEmployeeId = new Map<number, string>()
+
+        rows.forEach((row, i) => {
+            if (row.type !== "salary") return
+            const name = (row.receiver ?? "").trim()
+            const ids = staffByName.get(name.toLowerCase()) ?? []
+            if (ids.length === 0) unknown.add(name)
+            else if (ids.length > 1) ambiguous.add(name)
+            else resolvedEmployeeId.set(i, ids[0]!)
+        })
+
+        // Reported as data, not thrown, so the reason survives the Server Function
+        // boundary React redacts in production. Unknown is reported before ambiguous.
+        if (unknown.size > 0) return { ok: false, reason: "unknown-staff", names: [...unknown] }
+        if (ambiguous.size > 0) return { ok: false, reason: "ambiguous-staff", names: [...ambiguous] }
+
+        await tx.insert(expense).values(
+            rows.map((row, i) => ({
+                organizationId,
+                type: row.type,
+                date: row.date,
+                // A salary's recipient is the linked staff row, not free text; an
+                // expense's is the text the user typed.
+                receiver: row.type === "salary" ? null : row.receiver,
+                supplierId: null,
+                employeeId: row.type === "salary" ? resolvedEmployeeId.get(i)! : null,
+                amount: row.amount,
+                description: row.description,
+                createdBy: userId,
+            }))
+        )
+
+        const activity: NewActivity = {
+            organizationId,
+            userId,
+            userName,
+            type: "expenseImported",
+            title: `Imported ${rows.length} expense${rows.length === 1 ? "" : "s"}`,
+        }
+        await tx.insert(recentActivity).values(activity)
+
+        await createNotification(tx, organizationId, {
+            type: "expenses",
+            message: `${rows.length} expense${rows.length === 1 ? "" : "s"} imported by ${userName}`,
+            href: orgType === "hardware" ? "/expenses" : "/expenditures",
+        }, userId)
+
+        return { ok: true, inserted: rows.length }
+    })
+}
+
 export const updateExpenseAction = async (expenseId: string, organizationId: string, data: Omit<MutateExpense, "id" | "organizationId">, userId: string, userName: string, orgType: string) => {
     await db.transaction(async (tx) => {
-        await tx
+        const [result] = await tx
             .update(expense)
             .set(data)
             .where(
@@ -60,6 +154,12 @@ export const updateExpenseAction = async (expenseId: string, organizationId: str
                     eq(expense.id, expenseId)
                 )
             )
+            .returning({ id: expense.id })
+
+        console.log({result})
+        if (!result) {
+            throw new Error('Something went wrong')
+        }
 
         const newActivity: NewActivity = {
             organizationId,

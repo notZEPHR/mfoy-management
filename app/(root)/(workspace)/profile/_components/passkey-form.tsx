@@ -1,7 +1,7 @@
 'use client'
 
 import {useState} from "react";
-import {Controller, useForm} from "react-hook-form";
+import {Controller, useForm, useWatch} from "react-hook-form";
 import z from "zod";
 import {PasskeySchema} from "@/lib/form-schemas";
 import {zodResolver} from "@hookform/resolvers/zod";
@@ -39,6 +39,8 @@ const PasskeyForm = ({ passkeys }: PasskeyFormProps) => {
         defaultValues: {name: ""}
     })
 
+    const name = useWatch({ control, name: "name" });
+    const isEmpty = !!name
 
     const queryClient = useQueryClient()
     const {mutate: addPasskey, isPending: addingPasskey} = useMutation({
@@ -230,7 +232,7 @@ const PasskeyForm = ({ passkeys }: PasskeyFormProps) => {
                         </Button>
                         <Button
                             type="submit"
-                            disabled={addingPasskey}
+                            disabled={addingPasskey || !isEmpty}
                             className="flex-1 py-2.5 styled-shape rounded-lg bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] font-bold text-sm transition-colors shadow-md shadow-[#214079]/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none active:scale-95 active:translate-y-0.5 active:shadow-sm"
                         >
                             {addingPasskey ? <Spinner className="h-5 w-5"/> : "Save"}

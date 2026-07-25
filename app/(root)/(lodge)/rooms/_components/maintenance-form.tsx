@@ -1,6 +1,6 @@
 'use client'
 
-import {Controller, useForm} from "react-hook-form";
+import {Controller, useForm, useWatch} from "react-hook-form";
 import z from "zod";
 import {MaintenanceSchema} from "@/lib/form-schemas";
 import {zodResolver} from "@hookform/resolvers/zod";
@@ -29,7 +29,7 @@ const MaintenanceForm = ({ roomId, onSuccess }: MaintenanceFormProps) => {
     const {isOnline} = useNetwork()
     const {activeOrganization, role} = useOrg()
 
-    const { control, formState: {isValid}, handleSubmit } = useForm<MaintenanceValues>({
+    const { control, handleSubmit } = useForm<MaintenanceValues>({
         resolver: zodResolver(MaintenanceSchema),
         mode: "onBlur",
         defaultValues: {
@@ -38,6 +38,10 @@ const MaintenanceForm = ({ roomId, onSuccess }: MaintenanceFormProps) => {
             note: ""
         }
     })
+
+    const type = useWatch({ control, name: "type" })
+
+    const isEmpty = !!(roomId && type)
 
     const orgId = activeOrganization?.id
 
@@ -154,7 +158,7 @@ const MaintenanceForm = ({ roomId, onSuccess }: MaintenanceFormProps) => {
                         <Field className="flex flex-col items-end gap-3 pt-4">
                             <Button
                                 type="submit"
-                                disabled={isPending || !isValid || !isOnline}
+                                disabled={isPending || !isEmpty || !isOnline}
                                 className="w-full py-3 mt-6 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] font-bold text-sm transition-colors shadow-md shadow-[#214079]/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none"
                             >
                                 {isPending ? <Spinner className="h-5 w-5"/> : "Log Maintenance"}

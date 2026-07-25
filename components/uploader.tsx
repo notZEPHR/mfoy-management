@@ -13,6 +13,9 @@ interface UploaderProps {
     accept?: string
     description?: string
     error?: boolean
+    // Shown in place of "Ready" when a picked file was rejected (e.g. the wrong
+    // import template), so the chip itself signals the problem, not just a toast.
+    errorMessage?: string
 }
 
 type UploadState = "idle" | "uploading" | "done"
@@ -53,6 +56,7 @@ const Uploader = ({
                       accept,
                       description = "Any file",
                       error,
+                      errorMessage,
                   }: UploaderProps) => {
     const inputRef = useRef<HTMLInputElement>(null)
 
@@ -183,22 +187,24 @@ const Uploader = ({
             )}
 
             {isDone && value && (
-                <div className="w-full styled-shape rounded-lg border border-[#214079]/30 bg-[#214079]/5 px-5 py-4">
+                <div className={`w-full styled-shape rounded-lg border px-5 py-4 ${error ? "border-destructive/40 bg-destructive/5" : "border-[#214079]/30 bg-[#214079]/5"}`}>
                     <div className="flex items-center gap-4">
-                        <div className="relative w-15 h-15 rounded-lg shrink-0 overflow-hidden bg-[#214079]/15 flex items-center justify-center">
+                        <div className={`relative w-15 h-15 rounded-lg shrink-0 overflow-hidden flex items-center justify-center ${error ? "bg-destructive/15" : "bg-[#214079]/15"}`}>
                             <FilePreviewIcon
                                 file={value instanceof File ? value : null}
                                 preview={preview}
-                                className="h-10 w-10 text-[#214079]"
+                                className={`h-10 w-10 ${error ? "text-destructive" : "text-[#214079]"}`}
                             />
                         </div>
                         <div className="flex-1 min-w-0">
                             <p className="text-sm font-medium text-foreground truncate max-w-50">{displayName}</p>
                             {displaySize && <p className="text-xs text-muted-foreground mt-0.5">{displaySize}</p>}
                             <div className="mt-2 flex items-center gap-1.5">
-                                <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                                <p className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">
-                                    {typeof value === "string" ? "Current file" : "Ready"}
+                                <div className={`w-1.5 h-1.5 rounded-full shrink-0 ${error ? "bg-destructive" : "bg-emerald-500"}`} />
+                                <p className={`text-xs font-medium ${error ? "text-destructive" : "text-emerald-600 dark:text-emerald-400"}`}>
+                                    {error
+                                        ? (errorMessage ?? "File not accepted")
+                                        : (typeof value === "string" ? "Current file" : "Ready")}
                                 </p>
                             </div>
                         </div>

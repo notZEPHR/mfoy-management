@@ -43,7 +43,9 @@ const SalesForm = ({ mode, defaultValues, onCompleteChange, onClose }: SalesForm
     const {activeOrganization, role} = useOrg()
     const [isComplete, setIsComplete] = useState<boolean>(false)
 
-    const { control, formState: {isValid}, handleSubmit, setValue, setError, reset } = useForm<SalesValues>({
+    console.log({isComplete})
+
+    const { control, handleSubmit, setValue, setError, reset } = useForm<SalesValues>({
         resolver: zodResolver(SalesSchema),
         mode: "onBlur",
         defaultValues: defaultValues ?? {
@@ -72,6 +74,12 @@ const SalesForm = ({ mode, defaultValues, onCompleteChange, onClose }: SalesForm
 
     const product = useWatch({ control, name: "product" })
     const quantity = useWatch({ control, name: "quantity"})
+    const measurement = useWatch({ control, name: "measurement"})
+    const total = useWatch({ control, name: "total"})
+    const date = useWatch({ control, name: "date"})
+    const status = useWatch({ control, name: "status"})
+
+    const isEmpty = !!(product && quantity && measurement && total && date && status)
 
     const getProductPrice = useCallback((productId: string) => {
         const product = inventoryItems.find((product) => product.id === productId)
@@ -118,8 +126,9 @@ const SalesForm = ({ mode, defaultValues, onCompleteChange, onClose }: SalesForm
             queryClient.invalidateQueries({ queryKey: ["inventory", orgId]})
             queryClient.invalidateQueries({ queryKey: ['activities', orgId]})
         },
-        onError: (_error, _values, context) => {
+        onError: (error, _values, context) => {
             toast.dismiss(context?.toastId)
+            toast.error(error.message || "Failed to add sale")
         },
     })
 
@@ -140,8 +149,9 @@ const SalesForm = ({ mode, defaultValues, onCompleteChange, onClose }: SalesForm
             queryClient.invalidateQueries({ queryKey: ["inventory", orgId]})
             queryClient.invalidateQueries({ queryKey: ['activities', orgId]})
         },
-        onError: (_error, _values, context) => {
+        onError: (error, _values, context) => {
             toast.dismiss(context?.toastId)
+            toast.error(error.message || "Failed to update sale")
         },
     })
 
@@ -381,7 +391,7 @@ const SalesForm = ({ mode, defaultValues, onCompleteChange, onClose }: SalesForm
                             <Field className="flex flex-col items-end gap-3 pt-4">
                                 <Button
                                     type="submit"
-                                    disabled={addingSale || updatingSale || !isValid || !isOnline}
+                                    disabled={addingSale || updatingSale || !isEmpty || !isOnline}
                                     className="w-full styled-shape rounded-lg py-5 mt-6 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] font-bold text-sm transition-colors shadow-md shadow-[#214079]/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none active:scale-95 active:translate-y-0.5 active:shadow-sm"
                                 >
                                     {(addingSale || updatingSale) ? <Spinner className="h-5 w-5"/> : mode === "edit" ? "Save changes" : "Add sale"}

@@ -6,10 +6,29 @@ import {createNotification} from "@/lib/dal/user-notifications";
 import {Inventory} from "@/types/utils";
 import {supplier} from "@/drizzle/schema/supplier-schema";
 import {expense} from "@/drizzle/schema/expense-schema";
+import {productType} from "@/drizzle/schema/product-type-schema";
+import {generateSku, buildAttributesKey} from "@/lib/utils";
 
 type QueryInventory = Inventory;
 type MutateInventory = typeof inventoryItem.$inferInsert
 type NewActivity = typeof recentActivity.$inferInsert;
+
+/** One validated import row: supplier as a name, sku/attributesKey derived here. */
+export type ImportInventoryRow = {
+    name: string
+    attributes: Record<string, string>
+    units: number
+    measurement: MutateInventory["measurement"]
+    buyingPrice: number
+    sellingPrice: number
+    supplierName: string
+}
+
+export type InventoryImportResult =
+    | { ok: true; inserted: number }
+    | { ok: false; reason: "unknown-type" }
+    | { ok: false; reason: "unknown-suppliers"; names: string[] }
+    | { ok: false; reason: "duplicates"; items: string[] }
 
 export const addInventoryAction = async (data: Omit<MutateInventory, "id" | "organizationId" | "attributesKey" | "createdBy">, organizationId: string, attributesKey: string, userId: string, userName: string) => {
     await db.transaction(async (tx) => {
@@ -67,6 +86,127 @@ export const addInventoryAction = async (data: Omit<MutateInventory, "id" | "org
             message: `${data.name} was added to inventory by ${userName}`,
             href: "/inventory",
         }, userId)
+    })
+}
+
+/**
+ * Inserts a validated batch of inventory items of one product type, atomically.
+ * Category comes from the type; sku and attributesKey are recomputed here (never
+ * trusted from the client), and both unique keys — (org, sku) and
+ * (org, typeId, attributesKey) — are checked within the batch and against
+ * existing items. When recordPurchases is set, one aggregated purchase expense
+ * per supplier is written, since the import is the only path a bulk purchase can
+ * be recorded (the expense import excludes the purchase type).
+ */
+export const importInventory = async (
+    rows: ImportInventoryRow[],
+    typeId: string,
+    organizationId: string,
+    userId: string,
+    userName: string,
+    recordPurchases: boolean,
+): Promise<InventoryImportResult> => {
+    return db.transaction(async (tx): Promise<InventoryImportResult> => {
+        const [type] = await tx
+            .select({ id: productType.id, category: productType.category, attributes: productType.attributes })
+            .from(productType)
+            .where(and(eq(productType.id, typeId), eq(productType.organizationId, organizationId), isNull(productType.deletedAt)))
+
+        if (!type) return { ok: false, reason: "unknown-type" }
+        const defs = type.attributes
+
+        // Resolve supplier names against live suppliers.
+        const supplierRows = await tx
+            .select({ id: supplier.id, name: supplier.name })
+            .from(supplier)
+            .where(and(eq(supplier.organizationId, organizationId), isNull(supplier.deletedAt)))
+
+        const supplierByName = new Map(supplierRows.map((s) => [s.name.trim().toLowerCase(), s.id]))
+        const unknown = [...new Set(rows.filter((r) => !supplierByName.has(r.supplierName.trim().toLowerCase())).map((r) => r.supplierName))]
+        if (unknown.length > 0) return { ok: false, reason: "unknown-suppliers", names: unknown }
+
+        const prepared = rows.map((r) => ({
+            row: r,
+            supplierId: supplierByName.get(r.supplierName.trim().toLowerCase())!,
+            sku: generateSku(type.category, r.name, defs, r.attributes),
+            attributesKey: buildAttributesKey(defs, r.attributes),
+        }))
+
+        // Existing keys: SKU is unique org-wide; attributesKey is unique per type.
+        const existing = await tx
+            .select({ sku: inventoryItem.sku, typeId: inventoryItem.typeId, attributesKey: inventoryItem.attributesKey })
+            .from(inventoryItem)
+            .where(and(eq(inventoryItem.organizationId, organizationId), isNull(inventoryItem.deletedAt)))
+
+        const existingSkus = new Set(existing.map((e) => e.sku))
+        const existingAttrKeys = new Set(existing.filter((e) => e.typeId === typeId).map((e) => e.attributesKey))
+
+        const seenAttr = new Set<string>()
+        const seenSku = new Set<string>()
+        const dupes: string[] = []
+        prepared.forEach((p) => {
+            if (existingAttrKeys.has(p.attributesKey) || seenAttr.has(p.attributesKey)) {
+                dupes.push(`${p.row.name} (already in inventory)`)
+            } else if (existingSkus.has(p.sku) || seenSku.has(p.sku)) {
+                dupes.push(`${p.row.name} (SKU ${p.sku} already used)`)
+            }
+            seenAttr.add(p.attributesKey)
+            seenSku.add(p.sku)
+        })
+        if (dupes.length > 0) return { ok: false, reason: "duplicates", items: [...new Set(dupes)] }
+
+        await tx.insert(inventoryItem).values(prepared.map((p) => ({
+            organizationId,
+            name: p.row.name,
+            sku: p.sku,
+            category: type.category,
+            typeId,
+            attributes: p.row.attributes,
+            attributesKey: p.attributesKey,
+            buyingPrice: p.row.buyingPrice,
+            sellingPrice: p.row.sellingPrice,
+            units: p.row.units,
+            measurement: p.row.measurement,
+            supplierId: p.supplierId,
+            createdBy: userId,
+        })))
+
+        // One purchase expense per supplier, summed over that supplier's stocked rows.
+        if (recordPurchases) {
+            const bySupplier = new Map<string, number>()
+            prepared.forEach((p) => {
+                if (p.row.units > 0) {
+                    bySupplier.set(p.supplierId, (bySupplier.get(p.supplierId) ?? 0) + p.row.buyingPrice * p.row.units)
+                }
+            })
+            const expenses = [...bySupplier.entries()].map(([supplierId, amount]) => ({
+                organizationId,
+                type: "purchase" as const,
+                date: new Date(),
+                supplierId,
+                amount,
+                description: "Purchase of goods (import)",
+                createdBy: userId,
+            }))
+            if (expenses.length > 0) await tx.insert(expense).values(expenses)
+        }
+
+        const activity: NewActivity = {
+            organizationId,
+            userId,
+            userName,
+            type: "inventoryImported",
+            title: `Imported ${rows.length} item${rows.length === 1 ? "" : "s"} to inventory`,
+        }
+        await tx.insert(recentActivity).values(activity)
+
+        await createNotification(tx, organizationId, {
+            type: "inventory",
+            message: `${rows.length} item${rows.length === 1 ? "" : "s"} imported to inventory by ${userName}`,
+            href: "/inventory",
+        }, userId)
+
+        return { ok: true, inserted: rows.length }
     })
 }
 

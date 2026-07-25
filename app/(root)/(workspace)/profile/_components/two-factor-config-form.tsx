@@ -1,7 +1,7 @@
 'use client'
 
 import {useState} from "react"
-import {Controller, useForm} from "react-hook-form";
+import {Controller, useForm, useWatch} from "react-hook-form";
 import z from "zod";
 import {TwoFactorSchema} from "@/lib/form-schemas";
 import {zodResolver} from "@hookform/resolvers/zod";
@@ -26,10 +26,13 @@ const TwoFactorConfigForm = ({ isEnabled }: { isEnabled: boolean }) => {
     const [showPassword, setShowPassword] = useState(false)
     const [twoFactorData, setTwoFactorData] = useState<TwoFactorData | null>(null)
 
-    const { control, handleSubmit, formState: { isValid }, reset } = useForm<TwoFactorConfigValues>({
+    const { control, handleSubmit, reset } = useForm<TwoFactorConfigValues>({
         resolver: zodResolver(TwoFactorSchema),
         defaultValues: {password: ""}
     })
+
+    const password = useWatch({ control, name: "password" });
+    const isEmpty = !!password
 
     const {mutate: enable2FA, isPending: enabling2FA} = useMutation({
         mutationKey: ["enable-2FA"],
@@ -144,7 +147,7 @@ const TwoFactorConfigForm = ({ isEnabled }: { isEnabled: boolean }) => {
                 <Field>
                     <Button
                         type="submit"
-                        disabled={enabling2FA || disabling2FA || !isValid}
+                        disabled={enabling2FA || disabling2FA || !isEmpty}
                         className="styled-shape rounded-lg w-full py-5 mt-6 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] font-bold text-sm transition-colors shadow-md shadow-[#214079]/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none active:scale-95 active:translate-y-0.5 active:shadow-sm"
                     >
                         {enabling2FA || disabling2FA

@@ -11,7 +11,7 @@ import {
     DialogTrigger
 } from "@/components/ui/dialog";
 import {Button} from "@/components/ui/button";
-import ImportForm from "@/app/(root)/_components/import-form";
+import BookingImportForm from "@/app/(root)/(lodge)/bookings/_components/booking-import-form";
 import ExportButton from "@/components/export-button";
 import {ArrowUpRight, Calendar, ArrowDownLeft, Edit2, Eye, MoreHorizontal, Plus, Upload, XCircle } from "lucide-react";
 import InfoCard from "@/app/(root)/_components/info-card";
@@ -35,7 +35,6 @@ import {useNetwork} from "@/components/providers/network-provider";
 import {listBookings} from "@/lib/actions/lodge/bookings/queries";
 import {useQuery} from "@tanstack/react-query";
 import {Skeleton} from "@/components/ui/skeleton";
-import {BOOKING_STATUS, PAYMENT_METHODS} from "@/constants/utils";
 import {listRooms} from "@/lib/actions/lodge/rooms/queries";
 import {cancelBooking, checkIn, checkOut} from "@/lib/actions/lodge/bookings/mutations";
 import {useBookingStatusMutation} from "@/lib/hooks/use-booking-status-mutation";
@@ -48,6 +47,7 @@ const BookingsWrapper = () => {
     const [cancelBookingDialog, setCancelBookingDialog] = useState<boolean>(false)
     const [booking, setBooking] = useState<Booking | null>(null)
     const [addBooking, setAddBooking] = useState<boolean>(false)
+    const [importOpen, setImportOpen] = useState<boolean>(false)
     const [bookingId, setBookingId] = useState<string | null>(null);
     const [editBookingId, setEditBookingId] = useState<string | null>(null);
     const [isBookingFormComplete, setIsBookingFormComplete] = useState<boolean>(false);
@@ -69,7 +69,6 @@ const BookingsWrapper = () => {
         staleTime: 24 * 60 * 60 * 1000,
     })
 
-    const roomOptions = roomData.map((r) => ({ number: r.number, price: Number(r.price) }))
 
     const {data: bookings = [], isLoading: isBookingsLoading, isFetching} = useQuery({
         queryKey: ['bookings', orgId, period.year, period.month],
@@ -130,10 +129,10 @@ const BookingsWrapper = () => {
                         value={period}
                         onChange={(p) => { setPeriod(p); setCurrentPage(1); }}
                     />
-                    <Dialog>
+                    <Dialog open={importOpen} onOpenChange={setImportOpen}>
                         <DialogTrigger
                             render={
-                                <Button disabled className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground styled-shape rounded-lg text-sm font-bold transition-colors cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
+                                <Button className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground styled-shape rounded-lg text-sm font-bold transition-colors cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
                                     <Upload size={14} /> Import
                                 </Button>
                             }
@@ -148,23 +147,7 @@ const BookingsWrapper = () => {
                                     <DialogDescription>Add more than one bookings at once</DialogDescription>
                                 </div>
                             </DialogHeader>
-                            <ImportForm
-                                headers={["Guest", "Phone", "From", "To", "Room", "Check In", "Check Out", "Nights", "Amount", "Payment Method", "Status"]}
-                                fileName="bookings_import_template"
-                                sheetName="bookings"
-                                rooms={roomOptions}
-                                roomColumn={5}
-                                checkInColumn={6}
-                                checkOutColumn={7}
-                                nightsColumn={8}
-                                amountColumn={9}
-                                validations={[
-                                    { column: 6, type: "date" },
-                                    { column: 7, type: "date" },
-                                    { column: 10, type: "list", options: PAYMENT_METHODS.map((m) => m.value) },
-                                    { column: 11, type: "list", options: BOOKING_STATUS.map((s) => s.value) },
-                                ]}
-                            />
+                            <BookingImportForm onImported={() => setImportOpen(false)} />
                         </DialogContent>
                     </Dialog>
 

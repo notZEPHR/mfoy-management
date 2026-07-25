@@ -41,7 +41,7 @@ const BookingForm = ({ mode, roomData, loadingRooms, roomId, existingBookings = 
 
     const orgId = activeOrganization?.id;
 
-    const { control, formState: {isValid}, handleSubmit, setValue, reset } = useForm<BookingValues>({
+    const { control, handleSubmit, setValue, reset } = useForm<BookingValues>({
         resolver: zodResolver(BookingSchema),
         defaultValues: defaultValues ?? {
             guestName: "",
@@ -62,9 +62,19 @@ const BookingForm = ({ mode, roomData, loadingRooms, roomId, existingBookings = 
         return {label: `Room ${room.number}`, value: room.id}
     })
 
+    const guestName = useWatch({ control, name: "guestName" })
+    const guestPhone = useWatch({ control, name: "guestPhone" })
+    const from = useWatch({ control, name: "from" })
+    const to = useWatch({ control, name: "to" })
     const room = useWatch({control, name: "roomId"})
+    const status = useWatch({ control, name: "status" })
     const checkIn = useWatch({control, name: "checkIn"})
     const checkOut = useWatch({control, name: "checkOut"})
+    const paymentMethod = useWatch({ control, name: "paymentMethod" })
+    const amount = useWatch({ control, name: "amount" })
+    const nights = useWatch({ control, name: "nights" })
+
+    const isEmpty = !!(guestName && guestPhone && from && to && room && status && checkIn && checkOut && paymentMethod && amount && nights)
 
     const conflictingBooking = existingBookings.find((b) =>
         checkIn && checkOut && b.checkIn && b.checkOut &&
@@ -566,7 +576,7 @@ const BookingForm = ({ mode, roomData, loadingRooms, roomId, existingBookings = 
                             <Field className="flex flex-col items-end gap-3 pt-4">
                                 <Button
                                     type="submit"
-                                    disabled={creatingBooking || updatingBooking || !isValid || !isOnline || !!conflictingBooking}
+                                    disabled={creatingBooking || updatingBooking || !isEmpty || !isOnline || !!conflictingBooking}
                                     className="styled-shape w-full py-5 mt-6 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] font-bold text-sm transition-colors shadow-md shadow-[#214079]/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none active:scale-95 active:translate-y-0.5 active:shadow-sm"
                                 >
                                     {(creatingBooking || updatingBooking) ? <Spinner className="h-5 w-5"/> : mode === "edit" ? "Save changes" : "Create Booking"}

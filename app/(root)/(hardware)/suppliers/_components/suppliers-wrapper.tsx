@@ -15,7 +15,7 @@ import {
     DialogTitle,
     DialogTrigger
 } from "@/components/ui/dialog";
-import ImportForm from "@/app/(root)/_components/import-form";
+import SupplierImportForm from "@/app/(root)/(hardware)/suppliers/_components/supplier-import-form";
 import Pagination from "@/app/(root)/_components/pagination";
 import {Countries, Roles, SupplierStatus} from "@/types/utils";
 import {
@@ -49,16 +49,17 @@ const SuppliersWrapper = () => {
     const [editSupplierId, setEditSupplierId] = useState<string | null>(null);
     const [deleteSupplierId, setDeleteSupplierId] = useState<string | null>(null);
     const [open, setOpen] = useState(false);
+    const [importOpen, setImportOpen] = useState(false);
 
     const orgId = activeOrganization?.id;
-    const {data: suppliers = [], isLoading: loadingSuppliers} = useQuery({
+    const {data: suppliers = [], isLoading: loadingSuppliers, isFetching} = useQuery({
         queryKey: ['suppliers', orgId],
         queryFn: () => listSuppliers(role as Roles),
         enabled: !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000,
     })
 
-    const isLoading = isOrgLoading || loadingSuppliers;
+    const isLoading = isOrgLoading || loadingSuppliers || isFetching;
 
     const queryClient = useQueryClient()
     const {mutate: removeSupplierMutation, isPending: removingSupplier} = useMutation({
@@ -99,10 +100,10 @@ const SuppliersWrapper = () => {
             <div className="flex flex-col md:flex-row gap-3 mb-5 items-stretch md:items-center">
                 <SearchInput search={search} setSearch={setSearch} placeholder="Search suppliers..." />
                 <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 no-scrollbar">
-                    <Dialog>
+                    <Dialog open={importOpen} onOpenChange={setImportOpen}>
                         <DialogTrigger
                             render={
-                                <Button disabled className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground styled-shape rounded-lg text-sm font-bold transition-colors cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
+                                <Button className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground styled-shape rounded-lg text-sm font-bold transition-colors cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
                                     <Upload size={14} /> Import
                                 </Button>
                             }
@@ -117,11 +118,7 @@ const SuppliersWrapper = () => {
                                     <DialogDescription>Add more than one suppliers at once</DialogDescription>
                                 </div>
                             </DialogHeader>
-                            <ImportForm
-                                headers={["Supplier Name", "Contact Person", "Phone", "Email", "Region", "Country", "Status"]}
-                                fileName="suppliers_import_template"
-                                sheetName="suppliers"
-                            />
+                            <SupplierImportForm onImported={() => setImportOpen(false)} />
                         </DialogContent>
                     </Dialog>
                     <ExportButton
@@ -194,7 +191,7 @@ const SuppliersWrapper = () => {
                     )
                 }
             >
-                {isLoading ? (
+                {(isLoading && suppliers.length === 0) ? (
                     Array.from({ length: pageSize }).map((_, index) => (
                         <tr key={index}>
                             <td className="px-4 py-3.5"><Skeleton className="h-5 w-28" /></td>
@@ -231,8 +228,8 @@ const SuppliersWrapper = () => {
                             <td className="px-4 py-3.5">
                                 <div className="flex items-center gap-1 opacity:100 lg:opacity-0 group-hover:opacity-100 transition-opacity">
                                     <Dialog open={editSupplierId === supplier.id} onOpenChange={(open) => {
+                                        setEditSupplierId(open ? supplier.id : null)
                                         if (!open) {
-                                            setEditSupplierId(null)
                                             setIsEditFormComplete(false)
                                         }
                                     }}>
@@ -253,7 +250,10 @@ const SuppliersWrapper = () => {
                                             <SupplierForm
                                                 mode="edit"
                                                 onCompleteChange={setIsEditFormComplete}
-                                                onClose={() => setEditSupplierId(null)}
+                                                onClose={() => {
+                                                    setEditSupplierId(null)
+                                                    setIsEditFormComplete(false)
+                                                }}
                                                 defaultValues={
                                                     {
                                                         id: supplier.id,

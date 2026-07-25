@@ -81,6 +81,133 @@ export const addSalesAction = async (data: Omit<MutateSale, "id" | "organization
     })
 }
 
+export type ImportSaleInput = {
+    date: Date
+    product: string
+    quantity: number
+    status: "completed" | "pending"
+}
+
+export type SalesImportResult =
+    | { ok: true; inserted: number }
+    | { ok: false; reason: "unknown-products"; names: string[] }
+    | { ok: false; reason: "ambiguous-products"; names: string[] }
+    | { ok: false; reason: "insufficient-stock"; shortfalls: { product: string; available: number; requested: number }[] }
+
+/**
+ * Imports a batch of sales atomically. Product names are resolved against live
+ * inventory, prices and totals are derived from the product record, and stock is
+ * checked in aggregate before any deduction — so either the whole file lands or
+ * none of it does, and a rejected import leaves stock untouched.
+ *
+ * Every expected failure is returned as data rather than thrown, so its reason
+ * survives the Server Function boundary React redacts in production.
+ */
+export const importSales = async (
+    rows: ImportSaleInput[],
+    organizationId: string,
+    userId: string,
+    userName: string,
+): Promise<SalesImportResult> => {
+    return db.transaction(async (tx): Promise<SalesImportResult> => {
+        const items = await tx
+            .select({
+                id: inventoryItem.id,
+                name: inventoryItem.name,
+                sellingPrice: inventoryItem.sellingPrice,
+                measurement: inventoryItem.measurement,
+                units: inventoryItem.units,
+            })
+            .from(inventoryItem)
+            .where(and(eq(inventoryItem.organizationId, organizationId), isNull(inventoryItem.deletedAt)))
+
+        // A name can map to zero, one, or several products; only a lone match is usable.
+        const byName = new Map<string, typeof items>()
+        for (const item of items) {
+            const key = item.name.trim().toLowerCase()
+            byName.set(key, [...(byName.get(key) ?? []), item])
+        }
+
+        const unknown = new Set<string>()
+        const ambiguous = new Set<string>()
+        const resolved: { row: ImportSaleInput; item: typeof items[number] }[] = []
+
+        for (const row of rows) {
+            const matches = byName.get(row.product.trim().toLowerCase()) ?? []
+            if (matches.length === 0) unknown.add(row.product)
+            else if (matches.length > 1) ambiguous.add(row.product)
+            else resolved.push({ row, item: matches[0]! })
+        }
+
+        // Resolution problems are reported before, and instead of, any stock work.
+        if (unknown.size > 0) return { ok: false, reason: "unknown-products", names: [...unknown] }
+        if (ambiguous.size > 0) return { ok: false, reason: "ambiguous-products", names: [...ambiguous] }
+
+        // Total demand per product, weighed against one stock figure each.
+        const demand = new Map<string, number>()
+        for (const { row, item } of resolved) {
+            demand.set(item.id, (demand.get(item.id) ?? 0) + row.quantity)
+        }
+
+        const shortfalls: { product: string; available: number; requested: number }[] = []
+        for (const [id, requested] of demand) {
+            const item = items.find((i) => i.id === id)!
+            if (requested > item.units) {
+                shortfalls.push({ product: item.name, available: item.units, requested })
+            }
+        }
+        if (shortfalls.length > 0) return { ok: false, reason: "insufficient-stock", shortfalls }
+
+        // One guarded deduction per product. The check above already proved these
+        // pass; the gte guard is a backstop against a concurrent sale, and a miss
+        // throws to roll the whole batch back.
+        for (const [id, requested] of demand) {
+            const [updated] = await tx
+                .update(inventoryItem)
+                .set({ units: sql`${inventoryItem.units} - ${requested}` })
+                .where(and(
+                    eq(inventoryItem.id, id),
+                    eq(inventoryItem.organizationId, organizationId),
+                    isNull(inventoryItem.deletedAt),
+                    gte(inventoryItem.units, requested),
+                ))
+                .returning({ id: inventoryItem.id })
+            if (!updated) throw new Error("Stock changed during import. Please try again.")
+        }
+
+        await tx.insert(sale).values(
+            resolved.map(({ row, item }) => ({
+                organizationId,
+                date: row.date,
+                inventoryItemId: item.id,
+                quantity: row.quantity,
+                measurement: item.measurement,
+                unitPrice: item.sellingPrice,
+                total: item.sellingPrice * row.quantity,
+                status: row.status,
+                createdBy: userId,
+            }))
+        )
+
+        const activity: NewActivity = {
+            organizationId,
+            userId,
+            userName,
+            type: "saleImported",
+            title: `Imported ${resolved.length} sale${resolved.length === 1 ? "" : "s"}`,
+        }
+        await tx.insert(recentActivity).values(activity)
+
+        await createNotification(tx, organizationId, {
+            type: "sales",
+            message: `${resolved.length} sale${resolved.length === 1 ? "" : "s"} imported by ${userName}`,
+            href: "/sales",
+        }, userId)
+
+        return { ok: true, inserted: resolved.length }
+    })
+}
+
 export const getSalesAction = async (organizationId: string, year: number, month: number): Promise<QuerySale[]> => {
     const startOfMonth = new Date(year, month - 1, 1);
     const startOfNextMonth = new Date(year, month, 1);

@@ -41,7 +41,7 @@ const InventoryItemForm = ({ mode, defaultValues, onCompleteChange, onClose }: I
 
     const orgId = activeOrganization?.id
 
-    const { control, formState: {isValid}, handleSubmit, setValue, reset } = useForm<ItemValues>({
+    const { control, handleSubmit, setValue, reset } = useForm<ItemValues>({
         resolver: zodResolver(AddItemSchema),
         mode: "onBlur",
         defaultValues: defaultValues ?? {
@@ -69,6 +69,15 @@ const InventoryItemForm = ({ mode, defaultValues, onCompleteChange, onClose }: I
     const attributesRaw = useWatch({ control, name: "attributes" });
     const attributes = useMemo(() => attributesRaw ?? {}, [attributesRaw]);
     const name = useWatch({ control, name: "name" });
+    const category = useWatch({ control, name: "category" });
+    const units = useWatch({ control, name: "units" });
+    const measurement = useWatch({ control, name: "measurement" });
+    const sku = useWatch({ control, name: "sku" });
+    const buyingPrice = useWatch({ control, name: "buyingPrice" });
+    const sellingPrice = useWatch({ control, name: "sellingPrice" });
+    const supplierId = useWatch({ control, name: "supplierId" });
+
+    const isEmpty = !!(typeId && attributesRaw && name && category && units && measurement && sku && buyingPrice && sellingPrice && supplierId)
 
     const selectedType = useMemo(
         () => types.find((t) => t.id === typeId),
@@ -117,17 +126,18 @@ const InventoryItemForm = ({ mode, defaultValues, onCompleteChange, onClose }: I
             return {toastId}
         },
         onSuccess: (_data, _values, context) => {
-            onCompleteChange?.(true)
-            setIsComplete(true)
             toast.dismiss(context?.toastId)
+            setIsComplete(true)
+            onCompleteChange?.(true)
             toast.success("Inventory item added successfully")
             queryClient.invalidateQueries({queryKey: ['inventory', orgId]})
             queryClient.invalidateQueries({queryKey: ['expenses', orgId]})
             queryClient.invalidateQueries({queryKey: ["product-types", orgId]})
             queryClient.invalidateQueries({queryKey: ['activities', orgId]})
         },
-        onError: (_error, _values, context) => {
+        onError: (error, _values, context) => {
             toast.dismiss(context?.toastId)
+            toast.error(error.message || "Failed to add inventory item")
         },
     })
 
@@ -139,16 +149,17 @@ const InventoryItemForm = ({ mode, defaultValues, onCompleteChange, onClose }: I
             return {toastId}
         },
         onSuccess: (_data, _values, context) => {
-            onCompleteChange?.(true)
-            setIsComplete(true)
             toast.dismiss(context?.toastId)
+            setIsComplete(true)
+            onCompleteChange?.(true)
             toast.success("Inventory item updated successfully")
             queryClient.invalidateQueries({queryKey: ['inventory', orgId]})
             queryClient.invalidateQueries({queryKey: ["product-types", orgId]})
             queryClient.invalidateQueries({queryKey: ['activities', orgId]})
         },
-        onError: (_error, _values, context) => {
+        onError: (error, _values, context) => {
             toast.dismiss(context?.toastId)
+            toast.error(error.message || "Failed to update inventory item")
         },
     })
 
@@ -561,7 +572,7 @@ const InventoryItemForm = ({ mode, defaultValues, onCompleteChange, onClose }: I
                             <Field className="flex flex-col items-end gap-3 pt-4">
                                 <Button
                                     type="submit"
-                                    disabled={addingInventory || updatingInventory || !isValid || !isOnline}
+                                    disabled={addingInventory || updatingInventory || !isEmpty || !isOnline}
                                     data-disabled={addingInventory || updatingInventory}
                                     className="w-full py-5 mt-6 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] font-bold text-sm transition-colors shadow-md shadow-[#214079]/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none active:scale-95 active:translate-y-0.5 active:shadow-sm"
                                 >

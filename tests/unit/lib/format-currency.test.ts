@@ -23,8 +23,8 @@ describe('formatCurrency', () => {
             expect(formatCurrency(input)).toBe(expected);
         })
 
-        it('formats a negative amount', () => {
-            expect(formatCurrency(-1000)).toContain("1,000");
+        it('puts the minus before the symbol for a negative amount', () => {
+            expect(formatCurrency(-1000)).toBe(`-TSh${NBSP}1,000`);
         })
     });
 
@@ -41,6 +41,15 @@ describe('formatCurrency', () => {
         // The shorthand is built by hand, so it uses a plain space unlike the Intl path.
         it('uses a plain space, not a non-breaking one', () => {
             expect(formatCurrency(100_000_000)).not.toContain(NBSP);
+        })
+
+        // Built from the magnitude with the sign prepended, so a large loss reads
+        // "-TSh 150 Mil" and not "TSh -150 Mil".
+        it.each([
+            ["a large loss", -150_000_000, "-TSh 150 Mil"],
+            ["at the negative cutoff", -100_000_000, "-TSh 100 Mil"],
+        ])("prepends the minus for %s", (_label, input, expected) => {
+            expect(formatCurrency(input)).toBe(expected);
         })
     });
 

@@ -3,10 +3,10 @@ import {booking} from "@/drizzle/schema/booking-schema";
 import {Booking} from "@/types/utils";
 import {recentActivity} from "@/drizzle/schema/recent-activity-schema";
 import {room} from "@/drizzle/schema/room-schema";
-import { and, desc, eq, gte, isNull, lt, sql } from "drizzle-orm";
+import { and, desc, eq, gte, isNull, lt, ne, inArray, sql } from "drizzle-orm";
 import {payment} from "@/drizzle/schema/payment-schema";
 import {lodgeItem} from "@/drizzle/schema/lodge-item-schema";
-import {formatCurrency} from "@/lib/utils";
+import {formatCurrency, nightsBetween, deriveBookingStatus} from "@/lib/utils";
 import {createNotification} from "@/lib/dal/user-notifications";
 
 type QueryBooking = Booking;
@@ -15,6 +15,26 @@ type NewPayment = typeof payment.$inferInsert;
 type NewActivity = typeof recentActivity.$inferInsert;
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/** One validated import row: room as a number, status/nights/amount derived here. */
+export type ImportBookingRow = {
+    guestName: string
+    guestPhone: string
+    from: string
+    to: string
+    roomNumber: string
+    checkIn: string
+    checkOut: string
+    paymentMethod: "cash" | "bank" | "mobile"
+}
+
+export type BookingImportResult =
+    | { ok: true; inserted: number }
+    | { ok: false; reason: "unknown-rooms"; numbers: string[] }
+    | { ok: false; reason: "overlaps"; conflicts: string[] }
+
+const rangesOverlap = (aIn: number, aOut: number, bIn: number, bOut: number): boolean =>
+    aIn < bOut && bIn < aOut
 
 // Consumables handed out on every check-in (e.g. a bar of soap) are flagged with
 // perCheckInUnits. Decrement each flagged item by its per-check-in amount in a
@@ -102,6 +122,146 @@ export const createBookingAction = async (data: Omit<MutateBooking, "organizatio
             message: `Payment of ${formatCurrency(data.amount)} received from ${data.guestName}`,
             href: "/payments",
         }, userId)
+    })
+}
+
+/**
+ * Inserts a validated batch of bookings atomically. The room is re-resolved by
+ * number, nights/amount/status are all derived here (never trusted from the
+ * sheet), and every booking gets a payment row. A currently checked-in booking
+ * marks its room occupied; nothing consumes check-in inventory, because an
+ * imported stay's supplies were already used at the real check-in, not now.
+ * Overlapping stays for one room — within the batch or against existing
+ * bookings — reject the whole file, since it cannot be imported in part.
+ */
+export const importBookings = async (
+    rows: ImportBookingRow[],
+    organizationId: string,
+    userId: string,
+    userName: string,
+): Promise<BookingImportResult> => {
+    return db.transaction(async (tx): Promise<BookingImportResult> => {
+        const now = new Date()
+
+        // Resolve room numbers against live rooms (number is unique per org).
+        const activeRooms = await tx
+            .select({ id: room.id, number: room.number, price: room.price })
+            .from(room)
+            .where(and(eq(room.organizationId, organizationId), isNull(room.deletedAt)))
+
+        const roomByNumber = new Map(activeRooms.map((r) => [r.number.trim().toLowerCase(), r]))
+
+        const unknown = [...new Set(
+            rows.filter((r) => !roomByNumber.has(r.roomNumber.trim().toLowerCase())).map((r) => r.roomNumber)
+        )]
+        if (unknown.length > 0) return { ok: false, reason: "unknown-rooms", numbers: unknown }
+
+        // Prepare each row with its resolved room and derived figures.
+        const prepared = rows.map((r) => {
+            const resolved = roomByNumber.get(r.roomNumber.trim().toLowerCase())!
+            const nights = nightsBetween(r.checkIn, r.checkOut)
+            return {
+                row: r,
+                roomId: resolved.id,
+                roomNumber: resolved.number,
+                checkIn: new Date(r.checkIn),
+                checkOut: new Date(r.checkOut),
+                nights,
+                amount: nights * resolved.price,
+                status: deriveBookingStatus(r.checkIn, r.checkOut, now),
+            }
+        })
+
+        // Overlap check: against existing bookings for the same rooms (cancelled
+        // ones have freed the room) and within the batch itself. A direct API call
+        // could carry batch overlaps the client preview would have caught.
+        const roomIds = [...new Set(prepared.map((p) => p.roomId))]
+        const existing = await tx
+            .select({ roomId: booking.roomId, checkIn: booking.checkIn, checkOut: booking.checkOut, guestName: booking.guestName })
+            .from(booking)
+            .where(and(
+                eq(booking.organizationId, organizationId),
+                isNull(booking.deletedAt),
+                ne(booking.status, "cancelled"),
+                inArray(booking.roomId, roomIds),
+            ))
+
+        const conflicts: string[] = []
+        prepared.forEach((p, i) => {
+            const aIn = p.checkIn.getTime()
+            const aOut = p.checkOut.getTime()
+
+            for (const e of existing) {
+                if (e.roomId !== p.roomId) continue
+                if (rangesOverlap(aIn, aOut, e.checkIn.getTime(), e.checkOut.getTime())) {
+                    conflicts.push(`Room ${p.roomNumber}: ${p.row.guestName} overlaps ${e.guestName}'s existing booking`)
+                }
+            }
+            for (let j = i + 1; j < prepared.length; j++) {
+                const q = prepared[j]!
+                if (q.roomId !== p.roomId) continue
+                if (rangesOverlap(aIn, aOut, q.checkIn.getTime(), q.checkOut.getTime())) {
+                    conflicts.push(`Room ${p.roomNumber}: ${p.row.guestName} and ${q.row.guestName} overlap`)
+                }
+            }
+        })
+        if (conflicts.length > 0) return { ok: false, reason: "overlaps", conflicts: [...new Set(conflicts)] }
+
+        const insertedBookings = await tx
+            .insert(booking)
+            .values(prepared.map((p) => ({
+                organizationId,
+                guestName: p.row.guestName,
+                guestPhone: p.row.guestPhone,
+                from: p.row.from,
+                to: p.row.to,
+                roomId: p.roomId,
+                checkIn: p.checkIn,
+                checkOut: p.checkOut,
+                nights: p.nights,
+                amount: p.amount,
+                status: p.status,
+                paymentMethod: p.row.paymentMethod,
+                createdBy: userId,
+            })))
+            .returning({ id: booking.id })
+
+        // One payment per booking, dated to the stay's check-in.
+        await tx.insert(payment).values(prepared.map((p, i) => ({
+            organizationId,
+            bookingId: insertedBookings[i]!.id,
+            date: p.checkIn,
+            guestName: p.row.guestName,
+            amount: p.amount,
+            method: p.row.paymentMethod,
+            createdBy: userId,
+        })))
+
+        // Rooms with a currently checked-in guest are occupied now.
+        const occupiedRoomIds = [...new Set(prepared.filter((p) => p.status === "checked-in").map((p) => p.roomId))]
+        if (occupiedRoomIds.length > 0) {
+            await tx
+                .update(room)
+                .set({ status: "occupied" })
+                .where(and(eq(room.organizationId, organizationId), inArray(room.id, occupiedRoomIds)))
+        }
+
+        const activity: NewActivity = {
+            organizationId,
+            userId,
+            userName,
+            type: "bookingImported",
+            title: `Imported ${rows.length} booking${rows.length === 1 ? "" : "s"}`,
+        }
+        await tx.insert(recentActivity).values(activity)
+
+        await createNotification(tx, organizationId, {
+            type: "bookings",
+            message: `${rows.length} booking${rows.length === 1 ? "" : "s"} imported by ${userName}`,
+            href: "/bookings",
+        }, userId)
+
+        return { ok: true, inserted: rows.length }
     })
 }
 

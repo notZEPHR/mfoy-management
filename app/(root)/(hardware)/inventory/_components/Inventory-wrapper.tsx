@@ -4,7 +4,7 @@ import {useState} from 'react'
 import {INVENTORY_FILTERS} from "@/constants/utils";
 import {Boxes, Edit2, Package, PackagePlus, Plus, RefreshCcw, Trash2, Upload} from "lucide-react";
 import {Button} from "@/components/ui/button";
-import {cn, getStockStatus} from "@/lib/utils";
+import {cn, formatCurrency, getStockStatus} from "@/lib/utils";
 import DataTable from "@/app/(root)/_components/data-table";
 import StockBadge from "@/components/stock-badge";
 import Pagination from "@/app/(root)/_components/pagination";
@@ -22,7 +22,7 @@ import FilterPills from "@/components/filter-pills";
 import {useOrg} from "@/lib/context/org-context";
 import {InventorySkeleton} from "@/components/global-skeletons";
 import {useNetwork} from "@/components/providers/network-provider";
-import ImportForm from "@/app/(root)/_components/import-form";
+import InventoryImportForm from "@/app/(root)/(hardware)/inventory/_components/inventory-import-form";
 import {listInventory} from "@/lib/actions/hardware/inventory/queries";
 import {useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {Skeleton} from "@/components/ui/skeleton";
@@ -48,6 +48,7 @@ const InventoryWrapper = () => {
     const [isFormComplete, setIsFormComplete] = useState<boolean>(false);
     const [isEditFormComplete, setIsEditFormComplete] = useState<boolean>(false);
     const [open, setOpen] = useState(false);
+    const [importOpen, setImportOpen] = useState(false);
     const [editInventoryId, setEditInventoryId] = useState<string | null>(null);
     const [deleteInventoryItemId, setDeleteInventoryItemId] = useState<string | null>(null);
     const [isRestockFormComplete, setIsRestockFormComplete] = useState<boolean>(false);
@@ -56,14 +57,14 @@ const InventoryWrapper = () => {
     const {isOnline} = useNetwork()
 
     const orgId = activeOrganization?.id
-    const {data: inventoryItems = [], isLoading: loadingInventoryItems} = useQuery({
+    const {data: inventoryItems = [], isLoading: loadingInventoryItems, isFetching} = useQuery({
         queryKey: ["inventory", orgId],
         queryFn: () => listInventory(role as Roles),
         enabled: !!orgId,
         staleTime: 7 * 60 * 60 * 1000,
     })
 
-    const isLoading = isOrgLoading || loadingInventoryItems
+    const isLoading = isOrgLoading || loadingInventoryItems || isFetching;
 
     const filtered = inventoryItems.filter(item => {
         const matchSearch = item.name.toLowerCase().includes(search.toLowerCase()) || item.sku.toLowerCase().includes(search.toLowerCase()) || item.category.toLowerCase().includes(search.toLowerCase());
@@ -105,10 +106,10 @@ const InventoryWrapper = () => {
             <div className="flex flex-col md:flex-row gap-3 mb-5 items-stretch md:items-center">
                 <SearchInput search={search} setSearch={setSearch} placeholder="Search inventory..." />
                 <FilterPills filters={INVENTORY_FILTERS} active={filter} onClick={setFilter}/>
-                <Dialog>
+                <Dialog open={importOpen} onOpenChange={setImportOpen}>
                     <DialogTrigger
                         render={
-                            <Button disabled className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground styled-shape rounded-lg text-sm font-bold transition-colors cursor-pointer">
+                            <Button className="flex items-center gap-2 px-4 py-2 border border-border bg-background hover:bg-muted text-foreground styled-shape rounded-lg text-sm font-bold transition-colors cursor-pointer">
                                 <Upload size={14} /> Import
                             </Button>
                         }
@@ -123,11 +124,7 @@ const InventoryWrapper = () => {
                                 <DialogDescription>Add more than one inventory items at once</DialogDescription>
                             </div>
                         </DialogHeader>
-                        <ImportForm
-                            headers={["Item", "Category", "Stock", "Buying Price/unit", "Selling Price/unit", "Supplier"]}
-                            fileName="inventory_import_template"
-                            sheetName="inventory"
-                        />
+                        <InventoryImportForm onImported={() => setImportOpen(false)} />
                     </DialogContent>
                 </Dialog>
                 <Dialog open={open} onOpenChange={(open) => {
@@ -184,7 +181,7 @@ const InventoryWrapper = () => {
                     )
                 }
             >
-                {isLoading ? (
+                {(isLoading && inventoryItems.length === 0) ? (
                     Array.from({ length: pageSize }).map((_, index) => (
                         <tr key={index}>
                             <td className="px-4 py-3.5"><Skeleton className="h-5 w-28" /></td>
@@ -217,8 +214,8 @@ const InventoryWrapper = () => {
                                 {item.units}
                               </span>
                             </td>
-                            <td className="px-4 py-3.5 text-sm font-bold text-foreground font-mono">${item.buyingPrice}</td>
-                            <td className="px-4 py-3.5 text-sm font-bold text-foreground font-mono">${item.sellingPrice}</td>
+                            <td className="px-4 py-3.5 text-sm font-bold text-foreground font-mono">{formatCurrency(item.buyingPrice)}</td>
+                            <td className="px-4 py-3.5 text-sm font-bold text-foreground font-mono">{formatCurrency(item.sellingPrice)}</td>
                             <td className="px-4 py-3.5 text-xs text-muted-foreground max-w-37.5 truncate">{item.supplierName}</td>
                             <td className="px-4 py-3.5"><StockBadge status={getStockStatus(item.units)} /></td>
                             <td className="px-4 py-3.5">
@@ -251,7 +248,10 @@ const InventoryWrapper = () => {
                                             <InventoryItemForm
                                                 mode="edit"
                                                 onCompleteChange={setIsEditFormComplete}
-                                                onClose={() => setEditInventoryId(null)}
+                                                onClose={() => {
+                                                    setEditInventoryId(null)
+                                                    setIsEditFormComplete(false)
+                                                }}
                                                 defaultValues={
                                                     {
                                                         id: item.id,

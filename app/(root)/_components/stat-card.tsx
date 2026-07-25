@@ -26,6 +26,10 @@ const StatCard = ({
                   }: StatCardProps) => {
     const isLoss = value < 0;
     const displayTitle = signed && isLoss ? "Net Loss" : title;
+    // On a Net Loss card the "Net Loss" title and the red value already signal a
+    // negative, so the figure itself is shown as a positive magnitude — otherwise
+    // "Net Loss -TSh 250,000" reads as a double negative.
+    const displayValue = signed && isLoss ? Math.abs(value) : value;
 
     const changeColor = accent
         ? "text-[#1A1815]/80"
@@ -66,7 +70,7 @@ const StatCard = ({
                             "text-md md:text-2xl font-bold tracking-tight mb-2",
                             accent ? "text-[#1A1815]" : isLoss ? "text-red-500" : "text-foreground"
                         )} style={{ fontFamily: "var(--font-display)" }}>
-                            {type === "currency" ? formatCurrency(value) : value}
+                            {type === "currency" ? formatCurrency(displayValue) : displayValue}
                         </p>
 
                         <div className="flex items-center gap-1">
