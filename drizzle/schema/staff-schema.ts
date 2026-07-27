@@ -1,5 +1,5 @@
 import {organization, user} from "@/drizzle/schema/auth-schema";
-import {index, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import {boolean, index, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import {genders, staffRole, staffStatus} from "@/drizzle/enums";
 import {relations, sql } from "drizzle-orm";
 import {expense} from "@/drizzle/schema/expense-schema";
@@ -17,6 +17,7 @@ export const staff = pgTable(
         gender: genders("gender").notNull(),
         role: staffRole("role").notNull(),
         position: text("position"),
+        isReceptionist: boolean("is_receptionist").default(false).notNull(),
         status: staffStatus("status").notNull(),
         image: text("image"),
         phone: text("phone").notNull(),

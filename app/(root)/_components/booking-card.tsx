@@ -32,7 +32,7 @@ const BookingCard = ({ orgId }: { orgId?: string }) => {
     return (
         <>
             <SectionHeader
-                title="Upcoming Arrivals"
+                title="New Arrivals"
                 subtitle="Today's check-ins"
                 action="bookings"
             />

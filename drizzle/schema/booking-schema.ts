@@ -1,6 +1,8 @@
 import {index, integer, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import {organization, user} from "@/drizzle/schema/auth-schema";
 import {room} from "@/drizzle/schema/room-schema";
+import {staff} from "@/drizzle/schema/staff-schema";
+import {shift} from "@/drizzle/schema/shift-schema";
 import {bookingStatus, paymentMethod} from "@/drizzle/enums";
 import {relations, sql } from "drizzle-orm";
 import {payment} from "@/drizzle/schema/payment-schema";
@@ -26,6 +28,16 @@ export const booking = pgTable(
         status: bookingStatus("status").notNull(),
         paymentMethod: paymentMethod("payment_method").notNull(),
         createdBy: text("created_by").references(() => user.id, {
+            onDelete: "set null",
+        }),
+        // The receptionist who handled this at the front desk (per the log book),
+        // and the shift it belonged to. Nullable: older bookings and any imported
+        // history with no known receptionist stay unattributed. createdBy remains
+        // the manager who entered it.
+        handledByStaffId: uuid("handled_by_staff_id").references(() => staff.id, {
+            onDelete: "set null",
+        }),
+        shiftId: uuid("shift_id").references(() => shift.id, {
             onDelete: "set null",
         }),
         deletedAt: timestamp("deleted_at"),

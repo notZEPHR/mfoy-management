@@ -1,6 +1,7 @@
 import {organization, user} from "@/drizzle/schema/auth-schema";
 import {index, integer, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import {booking} from "@/drizzle/schema/booking-schema";
+import {staff} from "@/drizzle/schema/staff-schema";
 import {paymentMethod} from "@/drizzle/enums";
 import {relations, sql } from "drizzle-orm";
 
@@ -18,6 +19,11 @@ export const payment = pgTable(
         guestName: text("guest_name").notNull(),
         amount: integer("amount").notNull(),
         method: paymentMethod("method").notNull(),
+        // The receptionist this receipt is attributed to (mirrors the booking's).
+        // Nullable for history with no known receptionist.
+        handledByStaffId: uuid("handled_by_staff_id").references(() => staff.id, {
+            onDelete: "set null",
+        }),
         deletedAt: timestamp("deleted_at"),
         createdBy: text("created_by").references(() => user.id, {
             onDelete: "set null",

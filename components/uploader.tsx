@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useRef, useState } from "react"
+import React, { useEffect, useRef, useState } from "react"
 import { File as FileIcon, FileSpreadsheet, FileText, ImageIcon, Upload, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -16,6 +16,9 @@ interface UploaderProps {
     // Shown in place of "Ready" when a picked file was rejected (e.g. the wrong
     // import template), so the chip itself signals the problem, not just a toast.
     errorMessage?: string
+    // Fires true while the progress bar runs and false once it settles, so a
+    // parent can hold its submit/import action until the bar finishes.
+    onUploadingChange?: (uploading: boolean) => void
 }
 
 type UploadState = "idle" | "uploading" | "done"
@@ -57,6 +60,7 @@ const Uploader = ({
                       description = "Any file",
                       error,
                       errorMessage,
+                      onUploadingChange,
                   }: UploaderProps) => {
     const inputRef = useRef<HTMLInputElement>(null)
 
@@ -65,6 +69,13 @@ const Uploader = ({
     const [progress, setProgress]       = useState(0)
     const [isDragging, setIsDragging]   = useState(false)
     const [preview, setPreview]         = useState<string | null>(initial.preview)
+
+    // Report the uploading state to the parent on every transition. Held in a
+    // ref so an inline callback prop doesn't make the effect re-run each render;
+    // it fires only when uploadState actually changes.
+    const onUploadingChangeRef = useRef(onUploadingChange)
+    useEffect(() => { onUploadingChangeRef.current = onUploadingChange })
+    useEffect(() => { onUploadingChangeRef.current?.(uploadState === "uploading") }, [uploadState])
 
     const simulateUpload = () => {
         setUploadState("uploading")
@@ -83,6 +94,9 @@ const Uploader = ({
 
     const handleFile = (file: File | null) => {
         if (!file) return
+        // Ignore new files while the parent is busy or a progress bar is still
+        // running — prevents re-entry that would stack intervals mid-upload.
+        if (disabled || uploadState === "uploading") return
         onChange(file)
         if (file.type.startsWith("image/")) setPreview(URL.createObjectURL(file))
         simulateUpload()
@@ -95,7 +109,7 @@ const Uploader = ({
     const handleDrop = (e: React.DragEvent) => {
         e.preventDefault()
         setIsDragging(false)
-        if (disabled) return
+        if (disabled || uploadState === "uploading") return
         handleFile(e.dataTransfer.files?.[0] ?? null)
     }
 
@@ -121,6 +135,10 @@ const Uploader = ({
     const isUploading = uploadState === "uploading"
     const isDone      = uploadState === "done"
 
+    // While the progress bar runs the uploader locks itself, on top of any
+    // parent-driven disabled state, so no control responds mid-upload.
+    const busy = disabled || isUploading
+
     return (
         <div className="w-full">
             <Input
@@ -128,7 +146,7 @@ const Uploader = ({
                 type="file"
                 accept={accept}
                 className="hidden"
-                disabled={disabled}
+                disabled={busy}
                 onChange={handleInputChange}
                 aria-label="Upload file"
             />
@@ -137,9 +155,9 @@ const Uploader = ({
                 <Button
                     type="button"
                     variant="outline"
-                    disabled={disabled}
+                    disabled={busy}
                     onClick={() => inputRef.current?.click()}
-                    onDragOver={e => { e.preventDefault(); setIsDragging(true) }}
+                    onDragOver={e => { if (busy) return; e.preventDefault(); setIsDragging(true) }}
                     onDragLeave={() => setIsDragging(false)}
                     onDrop={handleDrop}
                     className={`
@@ -213,7 +231,7 @@ const Uploader = ({
                             variant="ghost"
                             size="icon-sm"
                             onClick={handleRemove}
-                            disabled={disabled}
+                            disabled={busy}
                             aria-label="Remove file"
                         >
                             <X className="h-4 w-4" />

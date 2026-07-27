@@ -1,5 +1,6 @@
 'use client'
 
+import {useState} from "react";
 import {Controller, useForm, useWatch} from "react-hook-form";
 import z from "zod";
 import {ImportSchema} from "@/lib/form-schemas";
@@ -45,6 +46,7 @@ const ImportForm = ({ headers, fileName, sheetName, validations, rooms, roomColu
     })
 
     const file = useWatch({ control, name: "file" })
+    const [uploading, setUploading] = useState(false)
 
     const onImport = (values: ImportFormValues) => {
         return values
@@ -79,6 +81,7 @@ const ImportForm = ({ headers, fileName, sheetName, validations, rooms, roomColu
                                         accept=".xls,.xlsx"
                                         description="Excel files only"
                                         onChange={field.onChange}
+                                        onUploadingChange={setUploading}
                                         disabled={isSubmitting}
                                         error={fieldState.invalid}
                                     />
@@ -96,7 +99,7 @@ const ImportForm = ({ headers, fileName, sheetName, validations, rooms, roomColu
                 <Field className="flex flex-col items-end gap-3 pt-4">
                     <Button
                         type="submit"
-                        disabled={isSubmitting || !file || !isOnline}
+                        disabled={isSubmitting || !file || !isOnline || uploading}
                         data-disabled={isSubmitting}
                         className="styled-shape w-full py-5 mt-3 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] font-bold text-sm transition-colors shadow-md shadow-[#214079]/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none active:scale-95 active:translate-y-0.5 active:shadow-sm"
                     >

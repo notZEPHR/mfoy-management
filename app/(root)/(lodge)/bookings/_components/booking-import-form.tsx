@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectGroup, SelectItem } from "@/components/ui/select"
 import Uploader from "@/components/uploader"
 import DownloadTemplateButton from "@/components/download-template-button"
 import { useNetwork } from "@/components/providers/network-provider"
@@ -12,6 +13,7 @@ import { useOrg } from "@/lib/context/org-context"
 import { Roles } from "@/types/utils"
 import { PAYMENT_METHODS } from "@/constants/utils"
 import { listRooms } from "@/lib/actions/lodge/rooms/queries"
+import { listReceptionists } from "@/lib/actions/lodge/reception/queries"
 import { parseWorkbook, describeParseFailure } from "@/lib/import/parse-workbook"
 import {
     BOOKING_IMPORT_HEADERS,
@@ -59,12 +61,22 @@ const BookingImportForm = ({ onImported }: BookingImportFormProps) => {
         enabled: !!orgId,
     })
 
+    const { data: receptionists = [] } = useQuery({
+        queryKey: ["receptionists", orgId],
+        queryFn: () => listReceptionists(role as Roles),
+        enabled: !!orgId,
+    })
+
     const rooms: RoomOption[] = roomData.map((r) => ({ id: r.id, number: r.number, price: Number(r.price) }))
 
     const [file, setFile] = useState<File | null>(null)
     const [stage, setStage] = useState<Stage>({ name: "select" })
     const [checking, setChecking] = useState(false)
+    const [uploading, setUploading] = useState(false)
     const [fileError, setFileError] = useState<string | null>(null)
+    // One receptionist for the whole file (one file = one shift's work). Optional:
+    // blank means "not recorded", for importing history with no known receptionist.
+    const [handledByStaffId, setHandledByStaffId] = useState<string>("")
 
     const resetToSelect = () => {
         setFile(null)
@@ -108,7 +120,7 @@ const BookingImportForm = ({ onImported }: BookingImportFormProps) => {
     }
 
     const { mutate: importRows, isPending: importing } = useMutation({
-        mutationFn: async (rows: BookingImportRow[]) => importBookingRows(rows, role as Roles),
+        mutationFn: async (rows: BookingImportRow[]) => importBookingRows(rows, role as Roles, handledByStaffId || null),
         onSuccess: (result) => {
             if (!result.ok) {
                 // Rooms and existing bookings can change between preview and submit.
@@ -127,7 +139,7 @@ const BookingImportForm = ({ onImported }: BookingImportFormProps) => {
     })
 
     const canImport =
-        stage.name === "preview" && stage.issues.length === 0 && stage.valid.length > 0 && isOnline && !importing && !checking
+        stage.name === "preview" && stage.issues.length === 0 && stage.valid.length > 0 && isOnline && !importing && !checking && !uploading
 
     // The uploader reflects any problem: a rejected file, or a valid template
     // whose rows still need fixing.
@@ -151,6 +163,36 @@ const BookingImportForm = ({ onImported }: BookingImportFormProps) => {
 
     return (
         <div className="max-h-[70vh] overflow-y-auto px-1 py-1">
+            <div className="mb-4">
+                <label className="text-xs font-semibold text-foreground mb-1.5 block uppercase tracking-wider">
+                    Handled by
+                </label>
+                <Select
+                    items={receptionists.map((r) => ({ label: r.name, value: r.id }))}
+                    value={handledByStaffId}
+                    onValueChange={(v) => setHandledByStaffId(v ?? "")}
+                    disabled={importing}
+                >
+                    <SelectTrigger className="cursor-pointer w-full p-5 h-13 styled-shape rounded-lg border border-border bg-background text-foreground text-sm">
+                        <SelectValue placeholder="Receptionist for this file (optional)" />
+                    </SelectTrigger>
+                    <SelectContent alignItemWithTrigger={false} className="styled-shape rounded-lg">
+                        {receptionists.length === 0 ? (
+                            <SelectItem disabled value="none">No receptionists — add them in Team</SelectItem>
+                        ) : (
+                            <SelectGroup>
+                                {receptionists.map((r) => (
+                                    <SelectItem key={r.id} value={r.id} className="cursor-pointer">{r.name}</SelectItem>
+                                ))}
+                            </SelectGroup>
+                        )}
+                    </SelectContent>
+                </Select>
+                <p className="mt-1.5 text-xs text-muted-foreground">
+                    One file is one shift&rsquo;s bookings. Leave blank for older records where the receptionist is unknown.
+                </p>
+            </div>
+
             <div className="flex justify-end">
                 <DownloadTemplateButton
                     headers={BOOKING_IMPORT_HEADERS}
@@ -181,6 +223,7 @@ const BookingImportForm = ({ onImported }: BookingImportFormProps) => {
                 accept=".xls,.xlsx"
                 description="Excel files only"
                 onChange={onFileChange}
+                onUploadingChange={setUploading}
                 disabled={checking || importing || loadingRooms}
                 error={!!uploaderError}
                 errorMessage={uploaderError ?? undefined}

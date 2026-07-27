@@ -60,6 +60,7 @@ const SalesImportForm = ({ onImported }: SalesImportFormProps) => {
     const [file, setFile] = useState<File | null>(null)
     const [stage, setStage] = useState<Stage>({ name: "select" })
     const [checking, setChecking] = useState(false)
+    const [uploading, setUploading] = useState(false)
     // A rejected file (wrong template, unreadable, etc.). Shown on the uploader
     // chip itself, so it reads as an error rather than a ready-to-import file.
     const [fileError, setFileError] = useState<string | null>(null)
@@ -126,7 +127,7 @@ const SalesImportForm = ({ onImported }: SalesImportFormProps) => {
     })
 
     const canImport =
-        stage.name === "preview" && stage.issues.length === 0 && stage.valid.length > 0 && isOnline && !importing && !checking
+        stage.name === "preview" && stage.issues.length === 0 && stage.valid.length > 0 && isOnline && !importing && !checking && !uploading
 
     // The uploader reflects any problem: a rejected file, or a valid template
     // whose rows still need fixing.
@@ -160,6 +161,7 @@ const SalesImportForm = ({ onImported }: SalesImportFormProps) => {
                 accept=".xls,.xlsx"
                 description="Excel files only"
                 onChange={onFileChange}
+                onUploadingChange={setUploading}
                 disabled={checking || importing || loadingInventory}
                 error={!!uploaderError}
                 errorMessage={uploaderError ?? undefined}

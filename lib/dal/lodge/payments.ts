@@ -1,6 +1,7 @@
 import {db} from "@/drizzle";
 import {Payment} from "@/types/utils";
 import {payment} from "@/drizzle/schema/payment-schema";
+import {staff} from "@/drizzle/schema/staff-schema";
 import {eq, and, isNull, desc, lt, gte } from "drizzle-orm";
 
 type QueryPayment = Payment;
@@ -10,8 +11,22 @@ export const getPaymentAction = async (organizationId: string, year: number, mon
     const startOfNextMonth = new Date(year, month, 1);
 
     return db
-        .select()
+        .select({
+            id: payment.id,
+            organizationId: payment.organizationId,
+            bookingId: payment.bookingId,
+            date: payment.date,
+            guestName: payment.guestName,
+            amount: payment.amount,
+            method: payment.method,
+            handledByStaffId: payment.handledByStaffId,
+            deletedAt: payment.deletedAt,
+            createdBy: payment.createdBy,
+            createdAt: payment.createdAt,
+            handledByName: staff.name,
+        })
         .from(payment)
+        .leftJoin(staff, eq(payment.handledByStaffId, staff.id))
         .where(
             and(
                 eq(payment.organizationId, organizationId),

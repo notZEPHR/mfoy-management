@@ -66,7 +66,8 @@ export const addStaffAction = async (data: Omit<MutateStaff, "id" | "organizatio
                     status: data.status,
                     organizationId,
                     createdBy: userId,
-                    image: fileUrl ? fileUrl : null
+                    image: fileUrl ? fileUrl : null,
+                    isReceptionist: data.isReceptionist
                 })
                 .returning({ id: staff.id })
 
@@ -176,6 +177,7 @@ export const getStaffAction = async (organizationId: string): Promise<QueryStaff
             userId: staff.userId,
             gender: staff.gender,
             position: staff.position,
+            isReceptionist: staff.isReceptionist,
             status: staff.status,
             createdBy: staff.createdBy,
             deletedAt: staff.deletedAt,

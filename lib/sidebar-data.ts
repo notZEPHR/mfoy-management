@@ -11,7 +11,8 @@ import {
     Truck,
     Users,
     Tag,
-    ShoppingBasket
+    ShoppingBasket,
+    Clock
 } from "lucide-react";
 import React from "react";
 import {Route} from "next";
@@ -71,6 +72,7 @@ export const getSidebarData = (orgType: "hardware" | "lodge"): NavGroup[] => {
                         { id: "items", label: "Items", icon: ShoppingBasket, url: "/items" },
                         { id: "rooms", label: "Rooms", icon: Bed, url: "/rooms" },
                         { id: "bookings", label: "Bookings", icon: Calendar, url: "/bookings" },
+                        { id: "reception", label: "Reception", icon: Clock, url: "/reception" },
                         { id: "payments", label: "Payments", icon: CreditCard, url: "/payments" },
                         { id: "expenditures", label: "Expenses", icon: Receipt, url: "/expenditures" },
                     ],

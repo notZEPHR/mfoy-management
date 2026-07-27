@@ -125,6 +125,7 @@ export const VIEW_META: Record<string, string> = {
     invoices: "Invoices",
     rooms: "Room Management",
     bookings: "Bookings",
+    reception: "Reception",
     payments: "Payments",
     expenditures: "Expenses",
     reports: "Reports",

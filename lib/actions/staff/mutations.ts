@@ -60,17 +60,20 @@ export const updateStaff = async (data: MembersValues, role: Roles) => {
     }
 }
 
-export const deleteMember = async (memberId: string, role: Roles) => {
+export const deleteMember = async (memberId: string, role: Roles, email?: string | null) => {
     const {organizationId, session, userId} = await apiAuthentication()
 
     if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
 
     const userName = session.user.name
+
     try {
-        await auth.api.removeMember({
-            body: { memberIdOrEmail: memberId, organizationId},
-            headers: await headers()
-        })
+        if (email) {
+            await auth.api.removeMember({
+                body: { memberIdOrEmail: email, organizationId},
+                headers: await headers()
+            })
+        }
         await deleteMemberAction(memberId, organizationId, userId, userName)
         return {message: "Member deleted successfully"}
     } catch (error) {

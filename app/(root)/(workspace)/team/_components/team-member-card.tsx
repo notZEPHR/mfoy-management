@@ -45,7 +45,7 @@ const TeamMemberCard = ({ members }: TeamMemberCardProps) => {
     const queryClient = useQueryClient()
     const {mutate: removeMember, isPending: removingMember} = useMutation({
         mutationKey: ['remove-member'],
-        mutationFn: (memberId: string) => deleteMember(memberId, role as Roles),
+        mutationFn: ({ memberId, email }: { memberId: string, email?: string | null }) => deleteMember(memberId, role as Roles, email),
         onMutate: () => {
             const toastId = toast.loading('Deleting member...')
             return { toastId }
@@ -56,6 +56,7 @@ const TeamMemberCard = ({ members }: TeamMemberCardProps) => {
             toast.success('Member deleted')
             queryClient.invalidateQueries({ queryKey: ['staff', orgId] })
             queryClient.invalidateQueries({ queryKey: ['activities', orgId]})
+            queryClient.invalidateQueries({ queryKey: ["receptionists", orgId]})
         },
         onError: (_error, _values, context) => {
             toast.dismiss(context?.toastId)
@@ -186,6 +187,7 @@ const TeamMemberCard = ({ members }: TeamMemberCardProps) => {
                                                     phone: member.phone,
                                                     role: member.role as Roles,
                                                     position: member.position ?? "",
+                                                    isReceptionist: member.isReceptionist,
                                                     status: member.status as Status,
                                                     image: member.image,
                                                 }
@@ -229,7 +231,7 @@ const TeamMemberCard = ({ members }: TeamMemberCardProps) => {
                                                 Cancel
                                             </AlertDialogCancel>
                                             <Button
-                                                onClick={() => removeMember(member.id)}
+                                                onClick={() => removeMember({ memberId: member.id, email: member.email })}
                                                 disabled={!isOnline || removingMember}
                                                 className="bg-destructive text-white hover:bg-destructive/90 cursor-pointer styled-shape rounded-lg"
                                             >
