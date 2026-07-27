@@ -37,7 +37,11 @@ export const addBooking = async (data: BookingValues, role: Roles) => {
     }
 };
 
-export const importBookingRows = async (rows: BookingImportRow[], role: Roles): Promise<BookingImportResult> => {
+export const importBookingRows = async (
+    rows: BookingImportRow[],
+    role: Roles,
+    handledByStaffId?: string | null,
+): Promise<BookingImportResult> => {
     const {organizationId, session, userId} = await apiAuthentication()
 
     if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
@@ -56,7 +60,7 @@ export const importBookingRows = async (rows: BookingImportRow[], role: Roles): 
         paymentMethod: row.paymentMethod,
     }))
 
-    return importBookings(payload, organizationId, userId, session.user.name)
+    return importBookings(payload, organizationId, userId, session.user.name, handledByStaffId ?? null)
 };
 
 export const updateBooking = async (data: BookingValues, role: Roles) => {

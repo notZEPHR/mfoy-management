@@ -197,6 +197,13 @@
       "when": 1784443403344,
       "tag": "0027_hard_wendigo",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1785057991267,
+      "tag": "0028_eminent_punisher",
+      "breakpoints": true
     }
   ]
 }

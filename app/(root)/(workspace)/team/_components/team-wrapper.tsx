@@ -37,6 +37,8 @@ const TeamWrapper = () => {
         staleTime: Infinity,
     })
 
+    console.log({staff})
+
     const isLoading = isOrgLoading || loadingStaff;
 
     const members = staff.filter(s =>

@@ -34,6 +34,7 @@ const MemberForm = ({ mode, defaultValues, onCompleteChange, onClose }: MemberFo
     const {isOnline} = useNetwork()
     const {activeOrganization, role} = useOrg()
     const [isComplete, setIsComplete] = useState(false)
+    const [uploading, setUploading] = useState(false)
 
     const { control, handleSubmit, setValue, reset } = useForm<MembersValues>({
         resolver: zodResolver(MemberSchema),
@@ -46,6 +47,7 @@ const MemberForm = ({ mode, defaultValues, onCompleteChange, onClose }: MemberFo
             phone: "",
             role: "member",
             position: "",
+            isReceptionist: false,
             status: "active",
             image: null
         }
@@ -99,6 +101,7 @@ const MemberForm = ({ mode, defaultValues, onCompleteChange, onClose }: MemberFo
             queryClient.invalidateQueries({ queryKey: ["activities", orgId]})
             queryClient.invalidateQueries({ queryKey: ['notifications', orgId]})
             queryClient.invalidateQueries({ queryKey: ["invitations", orgId]})
+            queryClient.invalidateQueries({ queryKey: ["receptionists", orgId]})
         },
         onError: (_error, _values, context) => {
             toast.dismiss(context?.toastId)
@@ -119,6 +122,7 @@ const MemberForm = ({ mode, defaultValues, onCompleteChange, onClose }: MemberFo
             toast.success("Staff updated successfully")
             queryClient.invalidateQueries({ queryKey: ["staff", orgId]})
             queryClient.invalidateQueries({ queryKey: ["activities", orgId]})
+            queryClient.invalidateQueries({ queryKey: ["receptionists", orgId]})
         },
         onError: (_error, _values, context) => {
             toast.dismiss(context?.toastId)
@@ -423,6 +427,36 @@ const MemberForm = ({ mode, defaultValues, onCompleteChange, onClose }: MemberFo
                                         )}
                                     />
                                     <Controller
+                                        name="isReceptionist"
+                                        control={control}
+                                        render={({ field }) => (
+                                            <Field>
+                                                <div
+                                                    onClick={() => field.onChange(!field.value)}
+                                                    className="flex items-center justify-between p-4 styled-shape rounded-lg border border-border bg-background cursor-pointer hover:border-[#214079]/40 transition-colors"
+                                                >
+                                                    <div>
+                                                        <p className="text-sm font-semibold text-foreground">Front-desk receptionist</p>
+                                                        <p className="text-xs text-muted-foreground mt-0.5">Bookings and receipts can be attributed to this person</p>
+                                                    </div>
+                                                    <div
+                                                        className={cn(
+                                                            "w-10 h-6 rounded-full transition-colors relative shrink-0",
+                                                            field.value ? "bg-[#214079]" : "bg-muted"
+                                                        )}
+                                                    >
+                                                        <div
+                                                            className={cn(
+                                                                "absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full transition-transform shadow-sm",
+                                                                field.value && "translate-x-4"
+                                                            )}
+                                                        />
+                                                    </div>
+                                                </div>
+                                            </Field>
+                                        )}
+                                    />
+                                    <Controller
                                         name="image"
                                         control={control}
                                         render={({ field, fieldState }) => (
@@ -438,6 +472,7 @@ const MemberForm = ({ mode, defaultValues, onCompleteChange, onClose }: MemberFo
                                                     accept="image/png,image/jpeg"
                                                     description="PNG or JPEG only"
                                                     onChange={field.onChange}
+                                                    onUploadingChange={setUploading}
                                                     disabled={addingStaff || updatingStaff}
                                                     error={fieldState.invalid}
                                                 />
@@ -452,7 +487,7 @@ const MemberForm = ({ mode, defaultValues, onCompleteChange, onClose }: MemberFo
                             <Field className="flex flex-col items-end gap-3 pt-4">
                                 <Button
                                     type="submit"
-                                    disabled={addingStaff || updatingStaff || !isOnline || !isEmpty}
+                                    disabled={addingStaff || updatingStaff || !isOnline || !isEmpty || uploading}
                                     className="styled-shape rounded-lg w-full py-5 mt-6 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] font-bold text-sm transition-colors shadow-md shadow-[#214079]/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none active:scale-95 active:translate-y-0.5 active:shadow-sm"
                                 >
                                     {(addingStaff || updatingStaff) ? <Spinner className="h-5 w-5"/> : mode === "edit" ? "Save changes" : "Add member"}

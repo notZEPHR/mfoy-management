@@ -209,7 +209,7 @@ const BookingsWrapper = () => {
             </div>
 
             <DataTable
-                headers={["Guest", "Room", "Check In", "Check Out", "Nights", "Amount", "status", ""]}
+                headers={["Guest", "Room", "Check In", "Check Out", "Nights", "Amount", "status", "Handled By", ""]}
                 pagination={
                     filtered.length > 0 && (
                         <Pagination
@@ -233,6 +233,7 @@ const BookingsWrapper = () => {
                             <td className="px-4 py-3.5"><Skeleton className="styled-shape rounded-lg h-5 w-10" /></td>
                             <td className="px-4 py-3.5"><Skeleton className="styled-shape rounded-lg h-5 w-20" /></td>
                             <td className="px-4 py-3.5"><Skeleton className="styled-shape rounded-full h-6 w-16 " /></td>
+                            <td className="px-4 py-3.5"><Skeleton className="styled-shape rounded-lg h-5 w-28" /></td>
                             <td className="px-4 py-3.5"><Skeleton className="styled-shape rounded-lg h-5 w-5" /></td>
                         </tr>
                     ))
@@ -248,6 +249,9 @@ const BookingsWrapper = () => {
                             <td className="px-4 py-3.5 text-sm font-bold text-foreground font-mono">{b.nights}</td>
                             <td className="px-4 py-3.5 text-sm font-bold text-foreground font-mono">{formatCurrency(b.amount)}</td>
                             <td className="px-4 py-3.5"><BookingStatusBadge status={b.status} /></td>
+                            <td className="px-4 py-3.5">
+                                <div className="text-sm font-semibold text-foreground whitespace-nowrap">{b.handledByName}</div>
+                            </td>
                             <td className="px-4 py-3.5">
                                 <div className="relative">
                                     <DropdownMenu>
@@ -427,6 +431,8 @@ const BookingsWrapper = () => {
                                 paymentMethod: booking?.paymentMethod as PaymentMethod,
                                 amount: Number(booking?.amount) ?? 0,
                                 nights: Number(booking?.nights) ?? 0,
+                                handledByStaffId: booking?.handledByStaffId ?? null,
+                                shiftId: booking?.shiftId ?? null,
                             }
                         }
                     />

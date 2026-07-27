@@ -10,12 +10,13 @@ import {Select, SelectTrigger, SelectValue, SelectContent, SelectGroup, SelectIt
 import {Button} from "@/components/ui/button";
 import {Spinner} from "@/components/ui/spinner";
 import {BOOKING_STATUS, PAYMENT_METHODS} from "@/constants/utils";
-import {useCallback, useEffect, useState } from "react";
+import {useCallback, useEffect, useMemo, useState } from "react";
 import {useNetwork} from "@/components/providers/network-provider";
-import {useMutation, useQueryClient } from "@tanstack/react-query";
+import {useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {useOrg} from "@/lib/context/org-context";
-import {cn, formatDate} from "@/lib/utils";
+import {cn, formatDate, toDateInputValue} from "@/lib/utils";
 import {addBooking, updateBooking} from "@/lib/actions/lodge/bookings/mutations";
+import {listShifts, resolveShiftReceptionist} from "@/lib/actions/lodge/reception/queries";
 import { toast } from "sonner";
 import SuccessAnimation from "@/app/(root)/_components/success-animation";
 import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
@@ -55,6 +56,8 @@ const BookingForm = ({ mode, roomData, loadingRooms, roomId, existingBookings = 
             paymentMethod: "cash",
             amount: 0,
             nights: 0,
+            handledByStaffId: null,
+            shiftId: null,
         }
     })
     
@@ -73,8 +76,32 @@ const BookingForm = ({ mode, roomData, loadingRooms, roomId, existingBookings = 
     const paymentMethod = useWatch({ control, name: "paymentMethod" })
     const amount = useWatch({ control, name: "amount" })
     const nights = useWatch({ control, name: "nights" })
+    const shiftId = useWatch({ control, name: "shiftId" })
+    const handledByStaffId = useWatch({ control, name: "handledByStaffId" })
 
-    const isEmpty = !!(guestName && guestPhone && from && to && room && status && checkIn && checkOut && paymentMethod && amount && nights)
+    // The booking is attributed to whoever the roster has on the chosen shift
+    // today (when the manager records it). Resolving here, and requiring a match
+    // below, is what guarantees no booking is left unattributed.
+    const today = useMemo(() => toDateInputValue(new Date()), [])
+
+    const { data: shifts = [] } = useQuery({
+        queryKey: ["shifts", orgId],
+        queryFn: () => listShifts(role as Roles),
+        enabled: !!orgId,
+    })
+
+    const { data: resolvedReceptionist, isFetching: resolvingReceptionist } = useQuery({
+        queryKey: ["resolve-receptionist", orgId, shiftId, today],
+        queryFn: () => resolveShiftReceptionist(shiftId as string, today, role as Roles),
+        enabled: !!orgId && !!shiftId,
+    })
+
+    useEffect(() => {
+        if (!shiftId) return
+        setValue("handledByStaffId", resolvedReceptionist?.staffId ?? null)
+    }, [resolvedReceptionist, shiftId, setValue])
+
+    const isEmpty = !!(guestName && guestPhone && from && to && room && status && checkIn && checkOut && paymentMethod && amount && nights && shiftId && handledByStaffId)
 
     const conflictingBooking = existingBookings.find((b) =>
         checkIn && checkOut && b.checkIn && b.checkOut &&
@@ -441,6 +468,61 @@ const BookingForm = ({ mode, roomData, loadingRooms, roomId, existingBookings = 
                                         />
                                         )}
                                     </div>
+
+                                    <Controller
+                                        name="shiftId"
+                                        control={control}
+                                        render={({ field }) => (
+                                            <Field>
+                                                <FieldLabel
+                                                    htmlFor="shift"
+                                                    className="text-xs font-semibold text-foreground mb-1.5 block uppercase tracking-wider"
+                                                >
+                                                    Shift
+                                                </FieldLabel>
+                                                <Select
+                                                    items={shifts.map((s) => ({ label: s.label ? `${s.name} · ${s.label}` : s.name, value: s.id }))}
+                                                    name="shift"
+                                                    value={field.value ?? ""}
+                                                    onValueChange={field.onChange}
+                                                    disabled={creatingBooking || updatingBooking}
+                                                >
+                                                    <SelectTrigger
+                                                        id="shift-trigger"
+                                                        className="cursor-pointer w-full p-5 h-13 styled-shape rounded-lg border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#214079]/40 focus:border-[#214079] transition-all"
+                                                    >
+                                                        <SelectValue placeholder="Select the shift" />
+                                                    </SelectTrigger>
+                                                    <SelectContent alignItemWithTrigger={false}>
+                                                        {shifts.length === 0 ? (
+                                                            <SelectItem disabled value="none">No shifts yet — add them in Reception</SelectItem>
+                                                        ) : (
+                                                            <SelectGroup>
+                                                                {shifts.map((s) => (
+                                                                    <SelectItem key={s.id} value={s.id} className="cursor-pointer">
+                                                                        {s.label ? `${s.name} · ${s.label}` : s.name}
+                                                                    </SelectItem>
+                                                                ))}
+                                                            </SelectGroup>
+                                                        )}
+                                                    </SelectContent>
+                                                </Select>
+                                                {shiftId && (
+                                                    resolvingReceptionist ? (
+                                                        <p className="mt-1.5 text-xs text-muted-foreground">Checking the roster…</p>
+                                                    ) : handledByStaffId && resolvedReceptionist ? (
+                                                        <p className="mt-1.5 text-xs text-muted-foreground">
+                                                            Handled by <span className="font-semibold text-foreground">{resolvedReceptionist.staffName}</span>
+                                                        </p>
+                                                    ) : (
+                                                        <p className="mt-1.5 text-xs text-destructive">
+                                                            No receptionist on this shift. Assign one in Reception first.
+                                                        </p>
+                                                    )
+                                                )}
+                                            </Field>
+                                        )}
+                                    />
 
                                     <div className="grid grid-cols-2 gap-4">
                                         <Controller

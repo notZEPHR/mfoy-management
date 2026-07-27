@@ -6,6 +6,7 @@ import {room} from "@/drizzle/schema/room-schema";
 import { and, desc, eq, gte, isNull, lt, ne, inArray, sql } from "drizzle-orm";
 import {payment} from "@/drizzle/schema/payment-schema";
 import {lodgeItem} from "@/drizzle/schema/lodge-item-schema";
+import {staff} from "@/drizzle/schema/staff-schema";
 import {formatCurrency, nightsBetween, deriveBookingStatus} from "@/lib/utils";
 import {createNotification} from "@/lib/dal/user-notifications";
 
@@ -70,6 +71,16 @@ export const createBookingAction = async (data: Omit<MutateBooking, "organizatio
 
         if (!roomRow) throw new Error("Room not found")
 
+        // The receptionist this booking is attributed to, for the activity log.
+        let handledByName: string | null = null
+        if (data.handledByStaffId) {
+            const [r] = await tx
+                .select({ name: staff.name })
+                .from(staff)
+                .where(and(eq(staff.organizationId, organizationId), eq(staff.id, data.handledByStaffId)))
+            handledByName = r?.name ?? null
+        }
+
         if (data.status === "checked-in") {
             await tx
                 .update(room)
@@ -90,6 +101,7 @@ export const createBookingAction = async (data: Omit<MutateBooking, "organizatio
             guestName: data.guestName,
             amount: data.amount,
             method: data.paymentMethod,
+            handledByStaffId: data.handledByStaffId ?? null,
             createdBy: userId,
         }
 
@@ -105,7 +117,7 @@ export const createBookingAction = async (data: Omit<MutateBooking, "organizatio
             userId,
             userName,
             type: "bookingCreated",
-            title: `Confirmed new Booking for ${data.guestName} for Room ${roomRow.number}`,
+            title: `Confirmed new Booking for ${data.guestName} for Room ${roomRow.number}${handledByName ? ` — handled by ${handledByName}` : ""}`,
         }
         await tx
             .insert(recentActivity)
@@ -139,6 +151,7 @@ export const importBookings = async (
     organizationId: string,
     userId: string,
     userName: string,
+    handledByStaffId: string | null = null,
 ): Promise<BookingImportResult> => {
     return db.transaction(async (tx): Promise<BookingImportResult> => {
         const now = new Date()
@@ -222,6 +235,10 @@ export const importBookings = async (
                 amount: p.amount,
                 status: p.status,
                 paymentMethod: p.row.paymentMethod,
+                // The whole file is one shift's work, so every row shares the one
+                // receptionist the manager chose (null when importing history with
+                // no known receptionist). Imports carry no shift.
+                handledByStaffId,
                 createdBy: userId,
             })))
             .returning({ id: booking.id })
@@ -234,6 +251,7 @@ export const importBookings = async (
             guestName: p.row.guestName,
             amount: p.amount,
             method: p.row.paymentMethod,
+            handledByStaffId,
             createdBy: userId,
         })))
 
@@ -289,13 +307,17 @@ export const getBookingAction = async (
             status: booking.status,
             paymentMethod: booking.paymentMethod,
             createdBy: booking.createdBy,
+            handledByStaffId: booking.handledByStaffId,
+            shiftId: booking.shiftId,
             createdAt:booking.createdAt,
             updatedAt:booking.updatedAt,
             deletedAt:booking.deletedAt,
             roomNumber: room.number,
+            handledByName: staff.name,
         })
         .from(booking)
         .leftJoin(room, eq(booking.roomId, room.id))
+        .leftJoin(staff, eq(booking.handledByStaffId, staff.id))
         .where(
             and(
                 eq(booking.organizationId, organizationId),
@@ -326,6 +348,15 @@ export const updateBookingAction = async (bookingId: string, organizationId: str
                     eq(booking.id, bookingId)
                 )
             )
+
+        // Keep the receipt's receptionist in step with the booking's when it is
+        // edited, so a correction on the booking flows through to the payment.
+        if (data.handledByStaffId !== undefined) {
+            await tx
+                .update(payment)
+                .set({ handledByStaffId: data.handledByStaffId })
+                .where(and(eq(payment.organizationId, organizationId), eq(payment.bookingId, bookingId)))
+        }
 
         const newActivity: NewActivity = {
             organizationId,

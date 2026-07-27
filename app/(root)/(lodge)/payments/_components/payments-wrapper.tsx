@@ -76,12 +76,13 @@ const PaymentsWrapper = () => {
                         onChange={(p) => { setPeriod(p); setCurrentPage(1); }}
                     />
                     <ExportButton
-                        headers={["Date", "Guest", "Amount", "Method"]}
+                        headers={["Date", "Guest", "Amount", "Method", "Handled by"]}
                         rows={payments.map((p) => [
                             p.date,
                             p.guestName,
                             p.amount,
                             p.method,
+                            p.handledByName ?? "",
                         ])}
                         filename="all_payments"
                         sheetName="payments"
@@ -95,7 +96,7 @@ const PaymentsWrapper = () => {
             </div>
 
             <DataTable
-                headers={["Date", "Guest", "Amount", "Method", ""]}
+                headers={["Date", "Guest", "Amount", "Method", "Handled by", ""]}
                 pagination={
                     filtered.length > 0 && (
                         <Pagination
@@ -116,6 +117,7 @@ const PaymentsWrapper = () => {
                             <td className="px-4 py-3.5"><Skeleton className="h-5 w-28" /></td>
                             <td className="px-4 py-3.5"><Skeleton className="h-5 w-20" /></td>
                             <td className="px-4 py-3.5"><Skeleton className="h-6 w-16 rounded-full" /></td>
+                            <td className="px-4 py-3.5"><Skeleton className="h-5 w-24" /></td>
                             <td className="px-4 py-3.5"><Skeleton className="h-5 w-5" /></td>
                         </tr>
                     ))
@@ -129,6 +131,9 @@ const PaymentsWrapper = () => {
                                 <Badge className={payment.method === "bank" ? "bg-primary/10 text-primary" : payment.method === "cash" ? "bg-emerald-500/10 text-emerald-600" : "muted"}>
                                     {payment.method}
                                 </Badge>
+                            </td>
+                            <td className="px-4 py-3.5 text-sm text-foreground whitespace-nowrap">
+                                {payment.handledByName ?? <span className="text-muted-foreground">—</span>}
                             </td>
                             <td className="px-4 py-3.5">
                                 <div className="flex items-center gap-1 opacity:100 lg:opacity-0 group-hover:opacity-100 transition-opacity">

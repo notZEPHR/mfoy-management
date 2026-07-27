@@ -132,6 +132,7 @@ export type Room = typeof room.$inferSelect & {
 
 export type Booking = typeof booking.$inferSelect & {
     roomNumber: string | null
+    handledByName: string | null
 }
 
 export type LodgeItem = typeof lodgeItem.$inferSelect & {
@@ -140,7 +141,9 @@ export type LodgeItem = typeof lodgeItem.$inferSelect & {
     nextDueAt: Date | null,
 }
 
-export type Payment = typeof payment.$inferSelect
+export type Payment = typeof payment.$inferSelect & {
+    handledByName: string | null
+}
 
 export type Polarity = "higher-is-good" | "higher-is-bad"
 

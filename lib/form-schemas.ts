@@ -150,6 +150,7 @@ export const MemberSchema = z.object({
     phone: z.string().regex(/^0\d{9}$/, "Phone number must start with 0 and contain 10 digits"),
     role: z.enum(["owner", "admin", "member"]),
     position: z.string().min(2, "Position must be at least 2 characters"),
+    isReceptionist: z.boolean().default(false),
     status: z.enum(["active", "on-leave"]),
     image: z.union([
         z.instanceof(File)
@@ -222,6 +223,10 @@ export const BookingSchema = z.object({
     status: z.enum(["checked-in", "reserved", "checked-out", "cancelled"]),
     amount: z.number(),
     nights: z.number(),
+    // The receptionist who handled the booking, and the shift it belonged to,
+    // resolved from the roster. Optional at the schema level; the form enforces it.
+    handledByStaffId: z.string().nullable().optional(),
+    shiftId: z.string().nullable().optional(),
 }).refine((data) => {
     return new Date(data.checkOut) > new Date(data.checkIn);
 }, {
