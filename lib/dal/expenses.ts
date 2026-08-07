@@ -6,10 +6,15 @@ import { and, eq, gte, isNull, lt, desc } from "drizzle-orm";
 import {createNotification} from "@/lib/dal/user-notifications";
 import {supplier} from "@/drizzle/schema/supplier-schema";
 import {staff} from "@/drizzle/schema/staff-schema";
+import {buildChanges, snapshot} from "@/lib/audit";
 
 type QueryExpense = Expense;
 type MutateExpense = typeof expense.$inferInsert;
 type NewActivity = typeof recentActivity.$inferInsert;
+
+// Business fields tracked in the audit trail for an expense (audit/system
+// columns like id, timestamps and createdBy are deliberately excluded).
+const EXPENSE_FIELDS = ["type", "date", "receiver", "supplierId", "employeeId", "amount", "description"] as const
 
 /** One import row after the client's checks: receiver is raw, staff unresolved. */
 export type ImportExpenseRow = {
@@ -50,6 +55,12 @@ export const createExpenseAction = async (data: Omit<MutateExpense, "organizatio
             userName,
             type: "expenseCreated",
             title: `Recorded new Expense`,
+            metadata: {
+                entity: "expense",
+                entityId: expenseRow.id,
+                action: "create",
+                after: snapshot(data as Record<string, unknown>, [...EXPENSE_FIELDS]),
+            },
         }
         await tx
             .insert(recentActivity)
@@ -130,6 +141,7 @@ export const importExpenses = async (
             userName,
             type: "expenseImported",
             title: `Imported ${rows.length} expense${rows.length === 1 ? "" : "s"}`,
+            metadata: { entity: "expense", action: "import", count: rows.length },
         }
         await tx.insert(recentActivity).values(activity)
 
@@ -145,6 +157,13 @@ export const importExpenses = async (
 
 export const updateExpenseAction = async (expenseId: string, organizationId: string, data: Omit<MutateExpense, "id" | "organizationId">, userId: string, userName: string, orgType: string) => {
     await db.transaction(async (tx) => {
+        // Snapshot the row before the write so the audit trail can show exactly
+        // which fields the edit moved.
+        const [before] = await tx
+            .select()
+            .from(expense)
+            .where(and(eq(expense.organizationId, organizationId), eq(expense.id, expenseId)))
+
         const [result] = await tx
             .update(expense)
             .set(data)
@@ -156,7 +175,6 @@ export const updateExpenseAction = async (expenseId: string, organizationId: str
             )
             .returning({ id: expense.id })
 
-        console.log({result})
         if (!result) {
             throw new Error('Something went wrong')
         }
@@ -167,6 +185,12 @@ export const updateExpenseAction = async (expenseId: string, organizationId: str
             userName,
             type: "expenseUpdated",
             title: `Updated Expense`,
+            metadata: {
+                entity: "expense",
+                entityId: expenseId,
+                action: "update",
+                changes: buildChanges(before as Record<string, unknown>, data as Record<string, unknown>, [...EXPENSE_FIELDS]),
+            },
         }
         await tx
             .insert(recentActivity)
@@ -229,7 +253,7 @@ export const deleteExpenseAction = async (expenseId: string, organizationId: str
                     isNull(expense.deletedAt,)
                 )
             )
-            .returning({ id: expense.id})
+            .returning()
 
         if (!expenseRow) throw new Error("Failed to delete expense")
 
@@ -239,6 +263,12 @@ export const deleteExpenseAction = async (expenseId: string, organizationId: str
             userName,
             type: "expenseDeleted",
             title: `Deleted Expense`,
+            metadata: {
+                entity: "expense",
+                entityId: expenseId,
+                action: "delete",
+                before: snapshot(expenseRow as Record<string, unknown>, [...EXPENSE_FIELDS]),
+            },
         }
         await tx
             .insert(recentActivity)

@@ -9,11 +9,14 @@ import {lodgeItem} from "@/drizzle/schema/lodge-item-schema";
 import {staff} from "@/drizzle/schema/staff-schema";
 import {formatCurrency, nightsBetween, deriveBookingStatus} from "@/lib/utils";
 import {createNotification} from "@/lib/dal/user-notifications";
+import {buildChanges, snapshot} from "@/lib/audit";
 
 type QueryBooking = Booking;
 type MutateBooking = typeof booking.$inferInsert;
 type NewPayment = typeof payment.$inferInsert;
 type NewActivity = typeof recentActivity.$inferInsert;
+
+const BOOKING_FIELDS = ["guestName", "guestPhone", "from", "to", "roomId", "checkIn", "checkOut", "nights", "amount", "paymentMethod", "handledByStaffId", "status"] as const
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -118,6 +121,13 @@ export const createBookingAction = async (data: Omit<MutateBooking, "organizatio
             userName,
             type: "bookingCreated",
             title: `Confirmed new Booking for ${data.guestName} for Room ${roomRow.number}${handledByName ? ` — handled by ${handledByName}` : ""}`,
+            metadata: {
+                entity: "booking",
+                entityId: bookingRow.id,
+                action: "create",
+                label: `${data.guestName} · Room ${roomRow.number}`,
+                after: snapshot(data as Record<string, unknown>, [...BOOKING_FIELDS]),
+            },
         }
         await tx
             .insert(recentActivity)
@@ -270,6 +280,7 @@ export const importBookings = async (
             userName,
             type: "bookingImported",
             title: `Imported ${rows.length} booking${rows.length === 1 ? "" : "s"}`,
+            metadata: { entity: "booking", action: "import", count: rows.length },
         }
         await tx.insert(recentActivity).values(activity)
 
@@ -339,6 +350,11 @@ export const getBookingAction = async (
 
 export const updateBookingAction = async (bookingId: string, organizationId: string, data: Omit<MutateBooking, "id" | "organizationId" | "status">, userId: string, userName: string) => {
     await db.transaction(async (tx) => {
+        const [before] = await tx
+            .select()
+            .from(booking)
+            .where(and(eq(booking.organizationId, organizationId), eq(booking.id, bookingId)))
+
         await tx
             .update(booking)
             .set(data)
@@ -364,6 +380,13 @@ export const updateBookingAction = async (bookingId: string, organizationId: str
             userName,
             type: "bookingUpdated",
             title: `Updated Booking`,
+            metadata: {
+                entity: "booking",
+                entityId: bookingId,
+                action: "update",
+                label: before?.guestName ?? undefined,
+                changes: buildChanges(before as Record<string, unknown>, data as Record<string, unknown>, [...BOOKING_FIELDS]),
+            },
         }
         await tx
             .insert(recentActivity)
@@ -416,6 +439,13 @@ export const checkInAction = async (bookingId: string, roomId: string, organizat
             userName,
             type: "checkIn",
             title: `${guestName} checked in to Room ${roomResults.roomNumber}`,
+            metadata: {
+                entity: "booking",
+                entityId: bookingId,
+                action: "status",
+                label: `${guestName} · Room ${roomResults.roomNumber}`,
+                changes: [{ field: "status", from: "reserved", to: "checked-in" }],
+            },
         }
         await tx
             .insert(recentActivity)
@@ -453,6 +483,13 @@ export const checkOutAction = async (bookingId: string, roomId: string, organiza
             userName,
             type: "checkOut",
             title: `${guestName} checked out from Room ${roomResults.roomNumber}`,
+            metadata: {
+                entity: "booking",
+                entityId: bookingId,
+                action: "status",
+                label: `${guestName} · Room ${roomResults.roomNumber}`,
+                changes: [{ field: "status", from: "checked-in", to: "checked-out" }],
+            },
         }
         await tx
             .insert(recentActivity)
@@ -492,6 +529,13 @@ export const cancelBookingAction = async (bookingId: string, roomId: string, org
             userName,
             type: "bookingCancelled",
             title: `Reservation for ${guestName} (Room ${roomResults.number}) cancelled by ${userName}`,
+            metadata: {
+                entity: "booking",
+                entityId: bookingId,
+                action: "status",
+                label: `${guestName} · Room ${roomResults.number}`,
+                changes: [{ field: "status", from: "reserved", to: "cancelled" }],
+            },
         }
         await tx
             .insert(recentActivity)

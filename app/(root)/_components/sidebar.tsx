@@ -60,6 +60,13 @@ const Sidebar = ({ activeView, collapsed, onToggle, mobileOpen, onCloseMobile }:
     };
 
     const data = getSidebarData(activeOrganization?.type as "hardware" | "lodge" ?? "hardware" )
+        .map((group) => ({
+            ...group,
+            // Owner-only items (e.g. the audit log) are hidden from everyone else;
+            // the page itself also gates server-side.
+            items: group.items.filter((item) => !item.ownerOnly || userRole === "owner"),
+        }))
+        .filter((group) => group.items.length > 0)
 
     return (
         <>

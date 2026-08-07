@@ -7,18 +7,22 @@ import {maintenanceLog} from "@/drizzle/schema/maintenance-log-schema";
 import {user} from "@/drizzle/schema/auth-schema";
 import {Room} from "@/types/utils";
 import {createNotification} from "@/lib/dal/user-notifications";
+import {buildChanges, snapshot} from "@/lib/audit";
 
 type QueryRoom = Room;
 type MutateRoom = typeof room.$inferInsert;
 type Maintenance = typeof maintenanceLog.$inferInsert;
 type NewActivity = typeof recentActivity.$inferInsert;
 
+const ROOM_FIELDS = ["number", "type", "price", "status"] as const
+
 export const createRoomAction = async (data: Omit<MutateRoom, "organizationId" | "createdBy" | "status">, organizationId: string, userId: string, userName: string) => {
     return await db.transaction(async (tx) => {
 
-       await tx
+       const [roomRow] = await tx
             .insert(room)
             .values({...data, organizationId, status: "available", createdBy: userId})
+            .returning({ id: room.id })
 
        const newActivity: NewActivity = {
            organizationId,
@@ -26,6 +30,13 @@ export const createRoomAction = async (data: Omit<MutateRoom, "organizationId" |
            userName,
            type: "roomCreated",
            title: `Created Room ${data.number}`,
+           metadata: {
+               entity: "room",
+               entityId: roomRow?.id,
+               action: "create",
+               label: `Room ${data.number}`,
+               after: snapshot({ ...data, status: "available" } as Record<string, unknown>, [...ROOM_FIELDS]),
+           },
        }
         await tx
             .insert(recentActivity)
@@ -164,6 +175,13 @@ export const updateRoomAction = async (roomId: string, organizationId: string, d
             userName,
             type: "roomUpdated",
             title: `Updated Room ${data.number}`,
+            metadata: {
+                entity: "room",
+                entityId: roomId,
+                action: "update",
+                label: `Room ${data.number}`,
+                changes: buildChanges(current as Record<string, unknown>, data as Record<string, unknown>, [...ROOM_FIELDS]),
+            },
         }
         await tx
             .insert(recentActivity)
@@ -202,6 +220,13 @@ export const maintenanceAction = async (organizationId: string, data: Omit<Maint
             userName,
             type: "maintenanceCreated",
             title: `Marked Room ${updatedRoom.roomNumber} for maintenance`,
+            metadata: {
+                entity: "maintenance",
+                entityId: data.roomId,
+                action: "status",
+                label: `Room ${updatedRoom.roomNumber}`,
+                after: snapshot(data as Record<string, unknown>, ["type", "note"]),
+            },
         }
         await tx
             .insert(recentActivity)
@@ -246,6 +271,12 @@ export const resolveMaintenanceAction = async (roomId: string, organizationId: s
             userName,
             type: "maintenanceResolved",
             title: `Resolved maintenance for Room ${updatedRoom.number}`,
+            metadata: {
+                entity: "maintenance",
+                entityId: roomId,
+                action: "status",
+                label: `Room ${updatedRoom.number}`,
+            },
         }
         await tx
             .insert(recentActivity)
@@ -272,7 +303,7 @@ export const deleteRoomAction = async (roomId: string, organizationId: string, u
                     isNull(room.deletedAt)
                 )
             )
-            .returning({ number: room.number})
+            .returning()
 
         if (!roomRow) throw new Error("Failed to delete room")
 
@@ -282,6 +313,13 @@ export const deleteRoomAction = async (roomId: string, organizationId: string, u
             userName,
             type: "roomDeleted",
             title: `Deleted Room ${roomRow.number}`,
+            metadata: {
+                entity: "room",
+                entityId: roomId,
+                action: "delete",
+                label: `Room ${roomRow.number}`,
+                before: snapshot(roomRow as Record<string, unknown>, [...ROOM_FIELDS]),
+            },
         }
         await tx
             .insert(recentActivity)
