@@ -8,10 +8,13 @@ import {supplier} from "@/drizzle/schema/supplier-schema";
 import {expense} from "@/drizzle/schema/expense-schema";
 import {productType} from "@/drizzle/schema/product-type-schema";
 import {generateSku, buildAttributesKey} from "@/lib/utils";
+import {buildChanges, snapshot} from "@/lib/audit";
 
 type QueryInventory = Inventory;
 type MutateInventory = typeof inventoryItem.$inferInsert
 type NewActivity = typeof recentActivity.$inferInsert;
+
+const INVENTORY_FIELDS = ["name", "category", "typeId", "attributes", "buyingPrice", "sellingPrice", "units", "measurement", "supplierId"] as const
 
 /** One validated import row: supplier as a name, sku/attributesKey derived here. */
 export type ImportInventoryRow = {
@@ -49,9 +52,10 @@ export const addInventoryAction = async (data: Omit<MutateInventory, "id" | "org
             );
 
         if (dupe) throw new Error("You already have this exact product in inventory.");
-        await tx
+        const [inventoryRow] = await tx
             .insert(inventoryItem)
             .values({...data, organizationId, attributesKey, createdBy: userId})
+            .returning({ id: inventoryItem.id })
 
         const units = data.units ?? 0
         const hasPurchase = !!data.supplierId && units > 0
@@ -76,6 +80,13 @@ export const addInventoryAction = async (data: Omit<MutateInventory, "id" | "org
             userName,
             type: "inventoryCreated",
             title: `Added ${data.name} to inventory`,
+            metadata: {
+                entity: "inventory",
+                entityId: inventoryRow?.id,
+                action: "create",
+                label: data.name,
+                after: snapshot(data as Record<string, unknown>, [...INVENTORY_FIELDS]),
+            },
         }
         await tx
             .insert(recentActivity)
@@ -197,6 +208,7 @@ export const importInventory = async (
             userName,
             type: "inventoryImported",
             title: `Imported ${rows.length} item${rows.length === 1 ? "" : "s"} to inventory`,
+            metadata: { entity: "inventory", action: "import", count: rows.length },
         }
         await tx.insert(recentActivity).values(activity)
 
@@ -263,6 +275,11 @@ export const updateInventoryAction = async (inventoryId: string, organizationId:
 
         if (dupe) throw new Error("Another item with these exact specs already exists.");
 
+        const [before] = await tx
+            .select()
+            .from(inventoryItem)
+            .where(and(eq(inventoryItem.organizationId, organizationId), eq(inventoryItem.id, inventoryId)))
+
         await tx
             .update(inventoryItem)
             .set(data)
@@ -279,6 +296,13 @@ export const updateInventoryAction = async (inventoryId: string, organizationId:
             userName,
             type: "inventoryUpdated",
             title: `Updated ${data.name} details`,
+            metadata: {
+                entity: "inventory",
+                entityId: inventoryId,
+                action: "update",
+                label: data.name,
+                changes: buildChanges(before as Record<string, unknown>, data as Record<string, unknown>, [...INVENTORY_FIELDS]),
+            },
         }
         await tx
             .insert(recentActivity)
@@ -334,6 +358,13 @@ export const restockInventoryAction = async (data: { inventoryItemId: string, qu
             userName,
             type: "inventoryRestocked",
             title: `Restocked ${item.name} (+${data.quantity})`,
+            metadata: {
+                entity: "inventory",
+                entityId: data.inventoryItemId,
+                action: "restock",
+                label: item.name,
+                after: { added: data.quantity, cost: amount },
+            },
         }
         await tx.insert(recentActivity).values(newActivity)
 
@@ -356,7 +387,7 @@ export const removeInventoryAction = async (inventoryId: string, organizationId:
                     eq(inventoryItem.id, inventoryId),
                 )
             )
-            .returning({ name: inventoryItem.name })
+            .returning()
 
         if (!inventoryRow) throw new Error("Failed to delete inventory item")
 
@@ -366,6 +397,13 @@ export const removeInventoryAction = async (inventoryId: string, organizationId:
             userName,
             type: "inventoryDeleted",
             title: `Deleted ${inventoryRow.name} from inventory`,
+            metadata: {
+                entity: "inventory",
+                entityId: inventoryId,
+                action: "delete",
+                label: inventoryRow.name,
+                before: snapshot(inventoryRow as Record<string, unknown>, [...INVENTORY_FIELDS]),
+            },
         }
         await tx
             .insert(recentActivity)

@@ -6,10 +6,13 @@ import {db} from "@/drizzle";
 import {createNotification} from "@/lib/dal/user-notifications";
 import {resolveLastReplaced} from "@/lib/utils";
 import { eq, and, isNull, sql, asc, or, inArray } from "drizzle-orm";
+import {buildChanges, snapshot} from "@/lib/audit";
 
 type QueryLodgeItem = LodgeItem;
 type MutateLodgeItem = typeof lodgeItem.$inferInsert;
 type NewActivity = typeof recentActivity.$inferInsert;
+
+const LODGE_ITEM_FIELDS = ["name", "units", "reorderThreshold", "perCheckInUnits", "replaceEveryDays", "lastReplacedAt"] as const
 
 /** One validated import row: only the fields the import collects. */
 export type ImportLodgeItemRow = {
@@ -78,9 +81,10 @@ export type LodgeItemRow = Awaited<ReturnType<typeof getItemAction>>[number];
 
 export const addItemAction = async (data: Omit<MutateLodgeItem, "organizationId" | "createdBy">, organizationId: string, userId: string, userName: string) => {
     await db.transaction(async (tx) => {
-        await tx
+        const [itemRow] = await tx
             .insert(lodgeItem)
             .values({ ...data, organizationId, createdBy: userId })
+            .returning({ id: lodgeItem.id })
 
         const newActivity: NewActivity = {
             organizationId,
@@ -88,6 +92,13 @@ export const addItemAction = async (data: Omit<MutateLodgeItem, "organizationId"
             userName,
             type: "itemCreated",
             title: `Added ${data.units} ${data.name}`,
+            metadata: {
+                entity: "item",
+                entityId: itemRow?.id,
+                action: "create",
+                label: data.name,
+                after: snapshot(data as Record<string, unknown>, [...LODGE_ITEM_FIELDS]),
+            },
         }
         await tx
             .insert(recentActivity)
@@ -147,6 +158,7 @@ export const importLodgeItems = async (
             userName,
             type: "itemImported",
             title: `Imported ${rows.length} item${rows.length === 1 ? "" : "s"}`,
+            metadata: { entity: "item", action: "import", count: rows.length },
         }
         await tx.insert(recentActivity).values(activity)
 
@@ -196,6 +208,11 @@ export const getLodgeItemById = async (organizationId: string, id: string) => {
 
 export const updateItemAction = async (itemId: string, organizationId: string, data: Omit<MutateLodgeItem, "id" | "organizationId">, userId: string, userName: string) => {
     await db.transaction(async (tx) => {
+        const [before] = await tx
+            .select()
+            .from(lodgeItem)
+            .where(and(activeRow(organizationId), eq(lodgeItem.id, itemId)))
+
         await tx
             .update(lodgeItem)
             .set(data)
@@ -207,6 +224,13 @@ export const updateItemAction = async (itemId: string, organizationId: string, d
             userName,
             type: "itemUpdated",
             title: `Updated ${data.name} details`,
+            metadata: {
+                entity: "item",
+                entityId: itemId,
+                action: "update",
+                label: data.name,
+                changes: buildChanges(before as Record<string, unknown>, data as Record<string, unknown>, [...LODGE_ITEM_FIELDS]),
+            },
         }
         await tx
             .insert(recentActivity)
@@ -233,7 +257,7 @@ export const deleteItemAction = async (itemId: string, organizationId: string, u
                     isNull(lodgeItem.deletedAt)
                 )
             )
-            .returning({ name: lodgeItem.name })
+            .returning()
 
         if (!itemRow) throw new Error("Failed to delete item")
 
@@ -243,6 +267,13 @@ export const deleteItemAction = async (itemId: string, organizationId: string, u
             userName,
             type: "itemDeleted",
             title: `Deleted ${itemRow.name}`,
+            metadata: {
+                entity: "item",
+                entityId: itemId,
+                action: "delete",
+                label: itemRow.name,
+                before: snapshot(itemRow as Record<string, unknown>, [...LODGE_ITEM_FIELDS]),
+            },
         }
         await tx
             .insert(recentActivity)
@@ -279,6 +310,12 @@ export const markLodgeItemReplaced = async (itemId: string, organizationId: stri
             userName,
             type: "itemUpdated",
             title: `${itemRow.name} successfully replaced`,
+            metadata: {
+                entity: "item",
+                entityId: itemId,
+                action: "status",
+                label: itemRow.name,
+            },
         }
         await tx
             .insert(recentActivity)
@@ -330,6 +367,13 @@ export const restockLodgeItemAction = async (data: { itemId: string, quantity: n
             userName,
             type: "itemUpdated",
             title: `Restocked ${itemRow.name} (+${data.quantity})`,
+            metadata: {
+                entity: "item",
+                entityId: data.itemId,
+                action: "restock",
+                label: itemRow.name,
+                after: { added: data.quantity, unitCost: data.unitCost },
+            },
         }
         await tx
             .insert(recentActivity)

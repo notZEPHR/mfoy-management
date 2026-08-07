@@ -49,7 +49,6 @@ export const dashboardStats = async (
             ? db.select({
                     thisMonth: sql<number>`COUNT(CASE WHEN ${booking.createdAt} >= ${thisMonth} AND ${booking.createdAt} < ${nextMonth} THEN 1 END)::int`,
                     lastMonth: sql<number>`COUNT(CASE WHEN ${booking.createdAt} >= ${lastMonth} AND ${booking.createdAt} < ${thisMonth} THEN 1 END)::int`,
-                    total: sql<number>`COUNT(*)::int`,
                 })
                 .from(booking)
                 .where(eq(booking.organizationId, organizationId))
@@ -94,7 +93,7 @@ export const dashboardStats = async (
             ...computeChange(netThis, netLast, "higher-is-good"),
         },
         bookings: bk
-            ? { value: bk.total, ...computeChange(bk.thisMonth, bk.lastMonth, "higher-is-good") }
+            ? { value: bk.thisMonth, ...computeChange(bk.thisMonth, bk.lastMonth, "higher-is-good") }
             : null,
         lowStock: { value: lowStock, ...lowStockChange },
     }

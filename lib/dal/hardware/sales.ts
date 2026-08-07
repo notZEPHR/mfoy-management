@@ -5,10 +5,13 @@ import {createNotification} from "@/lib/dal/user-notifications";
 import { eq, and, sql, gte, isNull, lt, desc } from "drizzle-orm";
 import {inventoryItem} from "@/drizzle/schema/inventory-item-schema";
 import {Sale, SaleResult} from "@/types/utils";
+import {buildChanges, snapshot} from "@/lib/audit";
 
 type QuerySale = Sale;
 type MutateSale = typeof sale.$inferInsert;
 type NewActivity = typeof recentActivity.$inferInsert;
+
+const SALE_FIELDS = ["date", "inventoryItemId", "quantity", "measurement", "total", "status"] as const
 
 export const addSalesAction = async (data: Omit<MutateSale, "id" | "organizationId"| "unitPrice" | "createdBy">, organizationId: string, userId: string, userName: string): Promise<SaleResult> => {
     return db.transaction(async (tx): Promise<SaleResult> => {
@@ -56,9 +59,10 @@ export const addSalesAction = async (data: Omit<MutateSale, "id" | "organization
             }
         }
 
-        await tx
+        const [saleRow] = await tx
             .insert(sale)
             .values({...data, organizationId, unitPrice: productRow.price, createdBy: userId,})
+            .returning({ id: sale.id })
 
         const newActivity: NewActivity = {
             organizationId,
@@ -66,6 +70,13 @@ export const addSalesAction = async (data: Omit<MutateSale, "id" | "organization
             userName,
             type: "saleCreated",
             title: `Added sale for ${data.quantity} ${data.measurement} of ${productRow.name}`,
+            metadata: {
+                entity: "sale",
+                entityId: saleRow?.id,
+                action: "create",
+                label: productRow.name,
+                after: snapshot(data as Record<string, unknown>, [...SALE_FIELDS]),
+            },
         }
         await tx
             .insert(recentActivity)
@@ -195,6 +206,7 @@ export const importSales = async (
             userName,
             type: "saleImported",
             title: `Imported ${resolved.length} sale${resolved.length === 1 ? "" : "s"}`,
+            metadata: { entity: "sale", action: "import", count: resolved.length },
         }
         await tx.insert(recentActivity).values(activity)
 
@@ -248,11 +260,15 @@ export const updateSalesAction = async (salesId: string, organizationId: string,
         if (!data.inventoryItemId) throw new Error("Inventory item is required")
         if (!data.quantity || data.quantity <= 0) throw new Error("Quantity must be greater than zero")
 
-        // 1. fetch the existing sale to know what to reverse
+        // 1. fetch the existing sale to know what to reverse (and to diff for the audit trail)
         const [existing] = await tx
             .select({
                 inventoryItemId: sale.inventoryItemId,
                 quantity: sale.quantity,
+                date: sale.date,
+                measurement: sale.measurement,
+                total: sale.total,
+                status: sale.status,
             })
             .from(sale)
             .where(and(eq(sale.id, salesId), eq(sale.organizationId, organizationId)))
@@ -315,6 +331,13 @@ export const updateSalesAction = async (salesId: string, organizationId: string,
             organizationId, userId, userName,
             type: "saleUpdated",
             title: `Updated sale details for ${productRow.name}`,
+            metadata: {
+                entity: "sale",
+                entityId: salesId,
+                action: "update",
+                label: productRow.name,
+                changes: buildChanges(existing as Record<string, unknown>, data as Record<string, unknown>, [...SALE_FIELDS]),
+            },
         })
 
         await createNotification(tx, organizationId, {

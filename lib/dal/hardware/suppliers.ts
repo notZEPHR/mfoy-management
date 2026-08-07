@@ -5,10 +5,13 @@ import {createNotification} from "@/lib/dal/user-notifications";
 import {Supplier} from "@/types/utils";
 import {eq, and, isNull, sql, inArray } from "drizzle-orm";
 import {expense} from "@/drizzle/schema/expense-schema";
+import {buildChanges, snapshot} from "@/lib/audit";
 
 type QuerySupplier = Supplier
 type MutateSupplier = typeof supplier.$inferInsert;
 type NewActivity = typeof recentActivity.$inferInsert;
+
+const SUPPLIER_FIELDS = ["name", "contact", "email", "phone", "region", "country", "status"] as const
 
 export type ImportSupplierRow = Omit<MutateSupplier, "id" | "organizationId" | "createdBy" | "createdAt" | "updatedAt" | "deletedAt">
 
@@ -18,9 +21,10 @@ export type SupplierImportResult =
 
 export const createSupplier = async (data: Omit<MutateSupplier, "id" | "organizationId" | "createdBy">, organizationId: string, userId: string, userName: string) => {
     await db.transaction(async (tx) => {
-        await tx
+        const [supplierRow] = await tx
             .insert(supplier)
             .values({...data, organizationId, createdBy: userId})
+            .returning({ id: supplier.id })
 
         const newActivity: NewActivity = {
             organizationId,
@@ -28,6 +32,13 @@ export const createSupplier = async (data: Omit<MutateSupplier, "id" | "organiza
             userName,
             type: "supplierCreated",
             title: `Added ${data.name} as a new supplier`,
+            metadata: {
+                entity: "supplier",
+                entityId: supplierRow?.id,
+                action: "create",
+                label: data.name,
+                after: snapshot(data as Record<string, unknown>, [...SUPPLIER_FIELDS]),
+            },
         }
         await tx
             .insert(recentActivity)
@@ -81,6 +92,7 @@ export const importSuppliers = async (
             userName,
             type: "supplierImported",
             title: `Imported ${rows.length} supplier${rows.length === 1 ? "" : "s"}`,
+            metadata: { entity: "supplier", action: "import", count: rows.length },
         }
         await tx.insert(recentActivity).values(activity)
 
@@ -132,6 +144,11 @@ export const getSupplierAction = async (organizationId: string): Promise<QuerySu
 
 export const updateSupplierAction = async (supplierId: string, organizationId: string, data: Omit<MutateSupplier, "id" | "organizationId" | "createdBy">, userId: string, userName: string) => {
     await db.transaction(async (tx) => {
+        const [before] = await tx
+            .select()
+            .from(supplier)
+            .where(and(eq(supplier.organizationId, organizationId), eq(supplier.id, supplierId)))
+
         await tx
             .update(supplier)
             .set(data)
@@ -148,6 +165,13 @@ export const updateSupplierAction = async (supplierId: string, organizationId: s
             userName,
             type: "supplierUpdated",
             title: `Updated ${data.name} details`,
+            metadata: {
+                entity: "supplier",
+                entityId: supplierId,
+                action: "update",
+                label: data.name,
+                changes: buildChanges(before as Record<string, unknown>, data as Record<string, unknown>, [...SUPPLIER_FIELDS]),
+            },
         }
         await tx
             .insert(recentActivity)
@@ -172,7 +196,7 @@ export const deleteSupplierAction = async (supplierId: string, organizationId: s
                     eq(supplier.id, supplierId)
                 )
             )
-            .returning({ name: supplier.name })
+            .returning()
 
         if (!supplierRow) throw new Error("Failed to delete supplier")
 
@@ -182,6 +206,13 @@ export const deleteSupplierAction = async (supplierId: string, organizationId: s
             userName,
             type: "supplierDeleted",
             title: `Removed ${supplierRow.name} from the organization`,
+            metadata: {
+                entity: "supplier",
+                entityId: supplierId,
+                action: "delete",
+                label: supplierRow.name,
+                before: snapshot(supplierRow as Record<string, unknown>, [...SUPPLIER_FIELDS]),
+            },
         }
         await tx
             .insert(recentActivity)

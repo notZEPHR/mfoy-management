@@ -23,6 +23,7 @@ export interface NavItem {
     url: Route;
     icon: React.ComponentType<{ className?: string }>;
     badge?: number | null
+    ownerOnly?: boolean
 }
 
 export interface NavGroup {
@@ -39,7 +40,7 @@ export const getSidebarData = (orgType: "hardware" | "lodge"): NavGroup[] => {
                 { id: "reports", label: "Reports", icon: BarChart3, url: "/reports" },
                 { id: "team", label: "Team", icon: Users, url: "/team" },
                 { id: "roles", label: "Roles & Permissions", icon: Shield, url: "/roles" },
-                { id: "audit", label: "Audit Log", icon: ClipboardList, url: "/audit" },
+                { id: "audit", label: "Audit Log", icon: ClipboardList, url: "/audit", ownerOnly: true },
                 { id: "settings", label: "Settings", icon: Settings, url: "/settings" },
             ],
         },

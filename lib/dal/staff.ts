@@ -10,10 +10,13 @@ import { isNull, and, eq, desc, sql } from "drizzle-orm";
 import {keyFromUrl} from "@/lib/utils";
 import {createNotification, createTargetedNotification} from "@/lib/dal/user-notifications";
 import {invitation, organization, user} from "@/drizzle/schema/auth-schema";
+import {buildChanges, snapshot} from "@/lib/audit";
 
 type QueryStaff = Staff
 type MutateStaff = typeof staff.$inferInsert;
 type NewActivity = typeof recentActivity.$inferInsert;
+
+const STAFF_FIELDS = ["name", "gender", "email", "phone", "role", "position", "status", "isReceptionist"] as const
 
 export const addStaffAction = async (data: Omit<MutateStaff, "id" | "organizationId" | "image" | "createdBy">, organizationId: string, userId: string, userName: string, isUser: boolean, image?: string | File | null) => {
     const headerList = await headers()
@@ -79,6 +82,13 @@ export const addStaffAction = async (data: Omit<MutateStaff, "id" | "organizatio
                 userName,
                 type: "staffCreated",
                 title: `Added ${data.name} as organization ${data.role}`,
+                metadata: {
+                    entity: "staff",
+                    entityId: row.id,
+                    action: "create",
+                    label: data.name,
+                    after: snapshot(data as Record<string, unknown>, [...STAFF_FIELDS]),
+                },
             }
 
             await tx
@@ -197,7 +207,7 @@ export const updateMemberAction = async (staffId: string, organizationId: string
     const bucketName = process.env.CLOUDFLARE_PUBLIC_BUCKET_NAME!
 
     const [existing] = await db
-        .select({ id: staff.id, image: staff.image, name: staff.name })
+        .select()
         .from(staff)
         .where(and(
             eq(staff.id, staffId),
@@ -254,6 +264,13 @@ export const updateMemberAction = async (staffId: string, organizationId: string
                 userName,
                 type: "staffUpdated",
                 title: `Updated ${row.name}'s details`,
+                metadata: {
+                    entity: "staff",
+                    entityId: staffId,
+                    action: "update",
+                    label: row.name,
+                    changes: buildChanges(existing as Record<string, unknown>, updateData as Record<string, unknown>, [...STAFF_FIELDS]),
+                },
             }
             await tx.insert(recentActivity).values(newActivity)
 
@@ -305,7 +322,7 @@ export const deleteMemberAction = async (staffId: string, organizationId: string
                     isNull(staff.deletedAt,)
                 )
             )
-            .returning({ name: staff.name, userId: staff.userId, email: staff.email, image: staff.image })
+            .returning()
 
         if (!row) throw new Error("Failed to delete staff")
 
@@ -315,6 +332,13 @@ export const deleteMemberAction = async (staffId: string, organizationId: string
             userName,
             type: "staffDeleted",
             title: `Removed ${row.name} from the organization`,
+            metadata: {
+                entity: "staff",
+                entityId: staffId,
+                action: "delete",
+                label: row.name,
+                before: snapshot(row as Record<string, unknown>, [...STAFF_FIELDS]),
+            },
         }
         await tx
             .insert(recentActivity)

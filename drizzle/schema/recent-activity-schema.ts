@@ -1,6 +1,7 @@
-import {index, pgTable, text, timestamp, uuid} from "drizzle-orm/pg-core";
+import {index, jsonb, pgTable, text, timestamp, uuid} from "drizzle-orm/pg-core";
 import {organization, user} from "@/drizzle/schema/auth-schema";
 import { relations } from "drizzle-orm";
+import type {AuditMeta} from "@/lib/audit";
 
 export const recentActivity = pgTable("recent_activity", {
     id: uuid('id').defaultRandom().primaryKey(),
@@ -13,6 +14,9 @@ export const recentActivity = pgTable("recent_activity", {
     userName: text('user_name'),
     type: text('type').notNull(),
     title: text('title').notNull(),
+    // Structured before/after diff of the action. Null on rows written before
+    // the audit trail existed, and on actions that carry no field-level detail.
+    metadata: jsonb('metadata').$type<AuditMeta>(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
 },
     (table) => [
