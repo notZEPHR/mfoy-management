@@ -1,7 +1,7 @@
 import {db} from "@/drizzle";
 import { payment } from "@/drizzle/schema/payment-schema";
 import {expense} from "@/drizzle/schema/expense-schema";
-import {and, eq, gte, ne, sql, desc, isNull, lt } from "drizzle-orm";
+import {and, eq, gte, notInArray, sql, desc, isNull, lt } from "drizzle-orm";
 import {booking} from "@/drizzle/schema/booking-schema";
 import {room} from "@/drizzle/schema/room-schema";
 import {buildWeekWindow, computeChange, LOW_STOCK_THRESHOLD} from "@/lib/utils";
@@ -204,7 +204,8 @@ export const weeklyOccupancy = async (organizationId: string) => {
             booking,
             and(
                 eq(booking.organizationId, organizationId),
-                ne(booking.status, "cancelled"),
+                // Cancelled and no-show bookings never occupied the room.
+                notInArray(booking.status, ["cancelled", "no-show"]),
                 sql`${booking.checkIn} <= gs.day`,
                 sql`${booking.checkOut} > gs.day`,
             ),

@@ -13,7 +13,7 @@ import {
 import {Button} from "@/components/ui/button";
 import BookingImportForm from "@/app/(root)/(lodge)/bookings/_components/booking-import-form";
 import ExportButton from "@/components/export-button";
-import {ArrowUpRight, Calendar, ArrowDownLeft, Edit2, Eye, MoreHorizontal, Plus, Upload, XCircle } from "lucide-react";
+import {ArrowUpRight, Calendar, ArrowDownLeft, Edit2, Eye, MoreHorizontal, Plus, Upload, XCircle, UserX } from "lucide-react";
 import InfoCard from "@/app/(root)/_components/info-card";
 import DataTable from "@/app/(root)/_components/data-table";
 import BookingStatusBadge from "@/app/(root)/_components/booking-status-badge";
@@ -37,7 +37,7 @@ import {Can} from "@/lib/permissions/client";
 import {useQuery} from "@tanstack/react-query";
 import {Skeleton} from "@/components/ui/skeleton";
 import {listRooms} from "@/lib/actions/lodge/rooms/queries";
-import {cancelBooking, checkIn, checkOut} from "@/lib/actions/lodge/bookings/mutations";
+import {cancelBooking, checkIn, checkOut, markNoShow} from "@/lib/actions/lodge/bookings/mutations";
 import {useBookingStatusMutation} from "@/lib/hooks/use-booking-status-mutation";
 import MonthFilter from "@/components/month-filter";
 
@@ -103,6 +103,14 @@ const BookingsWrapper = () => {
         "cancelled",
         "Reservation cancelled",
         // "Failed to cancel reservation",
+        period.year,
+        period.month
+    )
+
+    const { mutate: markGuestNoShow, isPending: markingNoShow } = useBookingStatusMutation(
+        ({ bookingId, roomId, guestName }) => markNoShow(bookingId, roomId, guestName),
+        "no-show",
+        "Marked as no-show",
         period.year,
         period.month
     )
@@ -271,6 +279,7 @@ const BookingsWrapper = () => {
                                                 <Eye size={10} className="mr-2" />
                                                 <span className="text-xs text-foreground">View Details</span>
                                             </DropdownMenuItem>
+                                            <Can resource="bookings" action="edit">
                                             {b.status !== "checked-out" && (
                                                 <DropdownMenuItem
                                                     className="cursor-pointer"
@@ -300,6 +309,14 @@ const BookingsWrapper = () => {
                                                         <XCircle size={10} className="mr-2" />
                                                         <span className="text-xs text-foreground">Cancel</span>
                                                     </DropdownMenuItem>
+                                                    <DropdownMenuItem
+                                                        disabled={!isOnline || markingNoShow}
+                                                        className="cursor-pointer"
+                                                        onClick={() => markGuestNoShow({ bookingId: b.id, roomId: b.roomId, guestName: b.guestName })}
+                                                    >
+                                                        <UserX size={10} className="mr-2" />
+                                                        <span className="text-xs text-foreground">Mark no-show</span>
+                                                    </DropdownMenuItem>
                                                 </>
                                             )}
                                             {b.status === "checked-in" && (
@@ -312,6 +329,7 @@ const BookingsWrapper = () => {
                                                     <span className="text-xs text-foreground">Check Out</span>
                                                 </DropdownMenuItem>
                                             )}
+                                            </Can>
                                         </DropdownMenuContent>
                                     </DropdownMenu>
                                 </div>

@@ -295,13 +295,15 @@ const SalesWrapper = () => {
                                             setIsEditFormComplete(false)
                                         }
                                     }}>
-                                        <DialogTrigger
-                                            render={
-                                                <Button variant="ghost" size="icon-sm" title="Edit" className="dark:hover:bg-foreground/10 cursor-pointer">
-                                                    <Edit2 size={12} />
-                                                </Button>
-                                            }
-                                        />
+                                        <Can resource="sales" action="edit">
+                                            <DialogTrigger
+                                                render={
+                                                    <Button variant="ghost" size="icon-sm" title="Edit" className="dark:hover:bg-foreground/10 cursor-pointer">
+                                                        <Edit2 size={12} />
+                                                    </Button>
+                                                }
+                                            />
+                                        </Can>
                                         <DialogContent>
                                             {!isEditFormComplete && (
                                                 <DialogHeader>

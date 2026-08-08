@@ -1,5 +1,6 @@
 "use client";
 
+import {Can} from "@/lib/permissions/client";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -78,13 +79,15 @@ const InventoryTypesWrapper = () => {
             <div className="flex flex-col md:flex-row gap-3 mb-5 items-stretch md:items-center">
                 <SearchInput search={search} setSearch={setSearch} placeholder="Search inventory types..." />
                 <Dialog open={addOpen} onOpenChange={setAddOpen}>
-                    <DialogTrigger
-                        render={
-                            <Button disabled={!isOnline} className="flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] styled-shape rounded-lg text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
-                                <Plus size={14} /> New type
-                            </Button>
-                        }
-                    />
+                    <Can resource="inventoryTypes" action="create">
+                        <DialogTrigger
+                            render={
+                                <Button disabled={!isOnline} className="flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] styled-shape rounded-lg text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
+                                    <Plus size={14} /> New type
+                                </Button>
+                            }
+                        />
+                    </Can>
                     <DialogContent className="styled-shape rounded-lg">
                         {!isFormComplete && (
                             <DialogHeader className="flex flex-row gap-3 pt-3">
@@ -174,13 +177,15 @@ const InventoryTypesWrapper = () => {
                                             setIsEditFormComplete(false)
                                         }
                                     }}>
-                                        <DialogTrigger
-                                            render={
-                                                <Button variant="ghost" size="icon-sm" title="Edit" className="dark:hover:bg-foreground/10 cursor-pointer">
-                                                    <Edit2 size={12} />
-                                                </Button>
-                                            }
-                                        />
+                                        <Can resource="inventoryTypes" action="edit">
+                                            <DialogTrigger
+                                                render={
+                                                    <Button variant="ghost" size="icon-sm" title="Edit" className="dark:hover:bg-foreground/10 cursor-pointer">
+                                                        <Edit2 size={12} />
+                                                    </Button>
+                                                }
+                                            />
+                                        </Can>
                                         <DialogContent>
                                             {!isEditFormComplete && (
                                                 <DialogHeader className="flex flex-row gap-3 pt-3">
@@ -212,13 +217,15 @@ const InventoryTypesWrapper = () => {
                                         </DialogContent>
                                     </Dialog>
                                     <AlertDialog open={deleteId === type.id} onOpenChange={(o) => setDeleteId(o ? type.id : null)}>
-                                        <AlertDialogTrigger
-                                            render={
-                                                <Button onClick={() => setDeleteId(type.id)} variant="destructive" size="icon-sm" title="Delete" className="cursor-pointer">
-                                                    <Trash2 size={12} />
-                                                </Button>
-                                            }
-                                        />
+                                        <Can resource="inventoryTypes" action="delete">
+                                            <AlertDialogTrigger
+                                                render={
+                                                    <Button onClick={() => setDeleteId(type.id)} variant="destructive" size="icon-sm" title="Delete" className="cursor-pointer">
+                                                        <Trash2 size={12} />
+                                                    </Button>
+                                                }
+                                            />
+                                        </Can>
                                         <AlertDialogContent>
                                             <AlertDialogHeader>
                                                 <AlertDialogTitle>Delete type</AlertDialogTitle>

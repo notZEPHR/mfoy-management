@@ -228,13 +228,15 @@ const ExpendituresWrapper = () => {
                                         setEditDialog(open)
                                         if (!open) setIsEditFormComplete(false)
                                     }}>
-                                        <DialogTrigger
-                                            render={
-                                                <Button variant="ghost" size="icon-sm" title="Edit" className="dark:hover:bg-foreground/10 cursor-pointer">
-                                                    <Edit2 size={12} />
-                                                </Button>
-                                            }
-                                        />
+                                        <Can resource="expenses" action="edit">
+                                            <DialogTrigger
+                                                render={
+                                                    <Button variant="ghost" size="icon-sm" title="Edit" className="dark:hover:bg-foreground/10 cursor-pointer">
+                                                        <Edit2 size={12} />
+                                                    </Button>
+                                                }
+                                            />
+                                        </Can>
                                         <DialogContent>
                                             {!isEditFormComplete && (
                                                 <DialogHeader>
@@ -286,14 +288,16 @@ const ExpendituresWrapper = () => {
                                         open={deleteExpenseId === expense.id}
                                         onOpenChange={(open) => setDeleteExpenseId(open ? expense.id : undefined)}
                                     >
-                                        <AlertDialogTrigger
-                                            render={
-                                                <Button
-                                                    variant="destructive" size="icon-sm" title="Delete" className="dark:hover:bg-destructive/10 cursor-pointer">
-                                                    <Trash2 size={12} />
-                                                </Button>
-                                            }
-                                        />
+                                        <Can resource="expenses" action="delete">
+                                            <AlertDialogTrigger
+                                                render={
+                                                    <Button
+                                                        variant="destructive" size="icon-sm" title="Delete" className="dark:hover:bg-destructive/10 cursor-pointer">
+                                                        <Trash2 size={12} />
+                                                    </Button>
+                                                }
+                                            />
+                                        </Can>
                                         <AlertDialogContent>
                                             <AlertDialogHeader>
                                                 <AlertDialogTitle>Delete Expense?</AlertDialogTitle>

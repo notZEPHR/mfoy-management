@@ -228,13 +228,15 @@ const InventoryWrapper = () => {
                                             setIsEditFormComplete(false)
                                         }
                                     }}>
-                                        <DialogTrigger
-                                            render={
-                                                <Button variant="ghost" size="icon-sm" title="Edit" className="dark:hover:bg-foreground/10 cursor-pointer">
-                                                    <Edit2 size={12} />
-                                                </Button>
-                                            }
-                                        />
+                                        <Can resource="inventory" action="edit">
+                                            <DialogTrigger
+                                                render={
+                                                    <Button variant="ghost" size="icon-sm" title="Edit" className="dark:hover:bg-foreground/10 cursor-pointer">
+                                                        <Edit2 size={12} />
+                                                    </Button>
+                                                }
+                                            />
+                                        </Can>
                                         <DialogContent>
                                             {!isEditFormComplete && (
                                                 <DialogHeader className="flex flex-row gap-3 pt-3">
@@ -278,13 +280,15 @@ const InventoryWrapper = () => {
                                             setIsRestockFormComplete(false)
                                         }
                                     }}>
-                                        <DialogTrigger
-                                            render={
-                                                <Button variant="ghost" size="icon-sm" title="Restock" className="dark:hover:bg-foreground/10 cursor-pointer">
-                                                    <RefreshCcw size={12} />
-                                                </Button>
-                                            }
-                                        />
+                                        <Can resource="inventory" action="edit">
+                                            <DialogTrigger
+                                                render={
+                                                    <Button variant="ghost" size="icon-sm" title="Restock" className="dark:hover:bg-foreground/10 cursor-pointer">
+                                                        <RefreshCcw size={12} />
+                                                    </Button>
+                                                }
+                                            />
+                                        </Can>
                                         <DialogContent>
                                             {!isRestockFormComplete && (
                                                 <DialogHeader className="flex flex-row gap-3 pt-3">
@@ -307,13 +311,15 @@ const InventoryWrapper = () => {
                                     <AlertDialog open={deleteInventoryItemId === item.id} onOpenChange={(isOpen) => {
                                         if (!isOpen) setDeleteInventoryItemId(null)
                                     }}>
-                                        <AlertDialogTrigger
-                                            render={
-                                                <Button onClick={() => setDeleteInventoryItemId(item.id)} variant="destructive" size="icon-sm" title="Delete" className="cursor-pointer">
-                                                    <Trash2 size={12} />
-                                                </Button>
-                                            }
-                                        />
+                                        <Can resource="inventory" action="delete">
+                                            <AlertDialogTrigger
+                                                render={
+                                                    <Button onClick={() => setDeleteInventoryItemId(item.id)} variant="destructive" size="icon-sm" title="Delete" className="cursor-pointer">
+                                                        <Trash2 size={12} />
+                                                    </Button>
+                                                }
+                                            />
+                                        </Can>
                                         <AlertDialogContent>
                                             <AlertDialogHeader>
                                                 <AlertDialogTitle>Delete Item</AlertDialogTitle>

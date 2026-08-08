@@ -1,5 +1,6 @@
 'use client'
 
+import {Can} from "@/lib/permissions/client";
 import {useState} from "react";
 import {capitalizeFirstLetter, formatCurrency, formatDate, formatTimeAgo, roomGradientColor} from "@/lib/utils";
 import {Calendar, Wrench, CircleCheckBig , Edit2, Pencil, ChevronRight, FileText, Trash2} from "lucide-react";
@@ -189,15 +190,17 @@ const RoomCard = ({ filtered }: RoomCardProps) => {
                                                     </div>
                                                 )}
 
-                                                <Button
-                                                    disabled={!isOnline || isPending}
-                                                    onClick={() => mutate({ roomId: room.id, logId: room.currentMaintenance?.id })}
-                                                    className="w-full py-5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 border border-emerald-500/20 styled-shape rounded-lg text-sm font-bold transition-colors cursor-pointer disabled:opacity-50"
-                                                >
-                                                    {isPending ? <Spinner className="h-4 w-4" /> : (
-                                                        <><CircleCheckBig size={14} className="mr-1.5" /> Mark as resolved</>
-                                                    )}
-                                                </Button>
+                                                <Can resource="rooms" action="edit">
+                                                    <Button
+                                                        disabled={!isOnline || isPending}
+                                                        onClick={() => mutate({ roomId: room.id, logId: room.currentMaintenance?.id })}
+                                                        className="w-full py-5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 border border-emerald-500/20 styled-shape rounded-lg text-sm font-bold transition-colors cursor-pointer disabled:opacity-50"
+                                                    >
+                                                        {isPending ? <Spinner className="h-4 w-4" /> : (
+                                                            <><CircleCheckBig size={14} className="mr-1.5" /> Mark as resolved</>
+                                                        )}
+                                                    </Button>
+                                                </Can>
                                             </div>
                                         ) : (
                                             <p className="text-sm text-muted-foreground text-center py-6">No maintenance details available</p>
@@ -215,13 +218,15 @@ const RoomCard = ({ filtered }: RoomCardProps) => {
                                         setBookingCompleteRoomId(null)
                                     }}
                                 >
-                                    <DialogTrigger
-                                        render={
-                                            <Button className="w-full p-6.5 text-xs font-bold shadow-md bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 styled-shape rounded-lg transition-colors border border-emerald-500/15 cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
-                                                Assign
-                                            </Button>
-                                        }
-                                    />
+                                    <Can resource="bookings" action="create">
+                                        <DialogTrigger
+                                            render={
+                                                <Button className="w-full p-6.5 text-xs font-bold shadow-md bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 styled-shape rounded-lg transition-colors border border-emerald-500/15 cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
+                                                    Assign
+                                                </Button>
+                                            }
+                                        />
+                                    </Can>
                                     <DialogContent className="styled-shape rounded-lg">
                                         {bookingCompleteRoomId !== room.id && (
                                             <DialogHeader className="flex flex-row gap-3 pt-3">
@@ -252,15 +257,17 @@ const RoomCard = ({ filtered }: RoomCardProps) => {
                                         if (!open) setEditFormCompleteRoomId(null)
                                     }}
                                 >
-                                    <DialogTrigger
-                                        render={
-                                            <Button
-                                                className="flex-1 bg-card py-2 text-xs font-bold styled-shape rounded-lg transition-colors border border-primary/20 shadow-md text-primary hover:bg-primary/8 cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm"
-                                            >
-                                                <Edit2 size={10} className="inline mr-1" />Edit
-                                            </Button>
-                                        }
-                                    />
+                                    <Can resource="rooms" action="edit">
+                                        <DialogTrigger
+                                            render={
+                                                <Button
+                                                    className="flex-1 bg-card py-2 text-xs font-bold styled-shape rounded-lg transition-colors border border-primary/20 shadow-md text-primary hover:bg-primary/8 cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm"
+                                                >
+                                                    <Edit2 size={10} className="inline mr-1" />Edit
+                                                </Button>
+                                            }
+                                        />
+                                    </Can>
                                     <DialogContent className="styled-shape rounded-lg">
                                         {editFormCompleteRoomId !== room.id && (
                                             <DialogHeader className="flex flex-row gap-3 pt-3">
@@ -286,13 +293,15 @@ const RoomCard = ({ filtered }: RoomCardProps) => {
                                         open={maintenanceFormRoomId === room.id}
                                         onOpenChange={(open) => setMaintenanceFormRoomId(open ? room.id : null)}
                                     >
-                                        <DialogTrigger
-                                            render={
-                                                <Button className="flex-1 bg-card py-2 text-xs font-bold styled-shape rounded-lg transition-colors border border-amber-500/20 shadow-md text-amber-600 hover:bg-amber-500/8 cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
-                                                    <Wrench size={10} className="inline mr-1" />Log
-                                                </Button>
-                                            }
-                                        />
+                                        <Can resource="rooms" action="edit">
+                                            <DialogTrigger
+                                                render={
+                                                    <Button className="flex-1 bg-card py-2 text-xs font-bold styled-shape rounded-lg transition-colors border border-amber-500/20 shadow-md text-amber-600 hover:bg-amber-500/8 cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
+                                                        <Wrench size={10} className="inline mr-1" />Log
+                                                    </Button>
+                                                }
+                                            />
+                                        </Can>
                                         <DialogContent className="styled-shape rounded-lg">
                                             <DialogHeader className="flex flex-row gap-3 pt-3">
                                                 <div className="w-10 h-10 bg-[#214079]/15 styled-shape rounded-lg flex items-center justify-center">
@@ -314,16 +323,18 @@ const RoomCard = ({ filtered }: RoomCardProps) => {
                                     open={deleteRoomId === room.id}
                                     onOpenChange={(open) => setDeleteRoomId(open ? room.id : null)}
                                 >
-                                    <AlertDialogTrigger
-                                        render={
-                                            <Button
-                                                disabled={!isOnline || room.status === "occupied"}
-                                                className="bg-card py-2 px-3 text-xs font-bold styled-shape rounded-lg transition-colors border border-destructive/20 shadow-md text-destructive hover:bg-destructive/8 cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
-                                            >
-                                                <Trash2 size={12} />
-                                            </Button>
-                                        }
-                                    />
+                                    <Can resource="rooms" action="delete">
+                                        <AlertDialogTrigger
+                                            render={
+                                                <Button
+                                                    disabled={!isOnline || room.status === "occupied"}
+                                                    className="bg-card py-2 px-3 text-xs font-bold styled-shape rounded-lg transition-colors border border-destructive/20 shadow-md text-destructive hover:bg-destructive/8 cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                                                >
+                                                    <Trash2 size={12} />
+                                                </Button>
+                                            }
+                                        />
+                                    </Can>
                                     <AlertDialogContent>
                                         <AlertDialogHeader>
                                             <AlertDialogTitle>Delete Room {room.number}?</AlertDialogTitle>

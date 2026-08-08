@@ -6,6 +6,7 @@ import {
     checkOutAction,
     createBookingAction,
     updateBookingAction,
+    markNoShowAction,
     importBookings,
     type ImportBookingRow,
     type BookingImportResult,
@@ -108,6 +109,19 @@ export const cancelBooking = async (bookingId?: string, roomId?: string, guestNa
         return await cancelBookingAction(bookingId, roomId, organizationId, guestName, userId, userName)
     } catch (error) {
         console.error("Error cancelling reservation:", error)
+        throw error
+    }
+}
+
+export const markNoShow = async (bookingId?: string, roomId?: string, guestName?: string) => {
+    const {organizationId, userId, userName} = await requirePermission("bookings", "edit")
+
+    if (!bookingId || !roomId || !guestName) throw new Error("Booking parameters are required")
+
+    try {
+        return await markNoShowAction(bookingId, roomId, organizationId, guestName, userId, userName)
+    } catch (error) {
+        console.error("Error marking booking as no-show:", error)
         throw error
     }
 }

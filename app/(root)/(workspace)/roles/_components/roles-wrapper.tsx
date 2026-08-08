@@ -9,7 +9,7 @@ import {cn} from "@/lib/utils"
 import {useOrg} from "@/lib/context/org-context"
 import PermissionMatrix from "./permission-matrix"
 import {resourcesForOrgType, type PermAction, type RolePermissions} from "@/lib/permissions/catalog"
-import {listRoles, listRoleMembers} from "@/lib/actions/roles/queries"
+import {listRoles, listRoleMembers, type RoleView} from "@/lib/actions/roles/queries"
 import {saveRolePermissions, applyRecommendedDefaults} from "@/lib/actions/roles/mutations"
 import {RolesSkeleton} from "@/components/global-skeletons";
 
@@ -105,25 +105,45 @@ const RolesWrapper = () => {
 
     const {mutate: save, isPending: saving} = useMutation({
         mutationFn: () => saveRolePermissions(activeSlug, draft ?? serverPerms),
-        onSuccess: () => {
+        onMutate: () => {
+            const toastId = toast.loading("Saving Permissions")
+            return { toastId }
+        },
+        onSuccess: (data, _values, context) => {
+            toast.dismiss(context?.toastId)
             toast.success(`${selectedRole?.name} permissions saved`)
+            // Write the saved values into the cache before clearing the draft, so
+            // the UI never falls back to the stale pre-edit values (no flicker).
+            queryClient.setQueryData<RoleView[]>(["roles", orgId], (old) =>
+                old?.map((r) => (r.slug === activeSlug ? {...r, permissions: data} : r)),
+            )
             setDraft(null)
-            queryClient.invalidateQueries({queryKey: ["roles", orgId]})
-            // A member's own access may have just changed.
+            // The current viewer's own access may have just changed.
             queryClient.invalidateQueries({queryKey: ["my-permissions"]})
         },
-        onError: (e) => toast.error(e.message || "Failed to save"),
+        onError: (_error, _values, context) => {
+            toast.dismiss(context?.toastId)
+        },
     })
 
     const {mutate: applyDefaults, isPending: applying} = useMutation({
         mutationFn: () => applyRecommendedDefaults(activeSlug),
-        onSuccess: () => {
+        onMutate: () => {
+            const toastId = toast.loading("Saving Permissions")
+            return { toastId }
+        },
+        onSuccess: (data, _values, context) => {
+            toast.dismiss(context?.toastId)
             toast.success("Recommended defaults applied")
+            queryClient.setQueryData<RoleView[]>(["roles", orgId], (old) =>
+                old?.map((r) => (r.slug === activeSlug ? {...r, permissions: data} : r)),
+            )
             setDraft(null)
-            queryClient.invalidateQueries({queryKey: ["roles", orgId]})
             queryClient.invalidateQueries({queryKey: ["my-permissions"]})
         },
-        onError: (e) => toast.error(e.message || "Failed to apply defaults"),
+        onError: (_error, _values, context) => {
+            toast.dismiss(context?.toastId)
+        },
     })
 
     if (!isOrgLoading && !isOwner) {

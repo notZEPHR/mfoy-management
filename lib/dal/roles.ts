@@ -3,8 +3,10 @@ import {role} from "@/drizzle/schema/role-schema";
 import {and, eq, isNull} from "drizzle-orm";
 import {member, user} from "@/drizzle/schema/auth-schema";
 import {staff} from "@/drizzle/schema/staff-schema";
+import {recentActivity} from "@/drizzle/schema/recent-activity-schema";
 import {SYSTEM_ROLE_META, baselineFor} from "@/lib/permissions/presets";
-import {sanitizePermissions, type RolePermissions, type RoleSlug} from "@/lib/permissions/catalog";
+import {RESOURCES, sanitizePermissions, type RolePermissions, type RoleSlug} from "@/lib/permissions/catalog";
+import {buildChanges} from "@/lib/audit";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
 type Executor = typeof db | Tx
@@ -46,18 +48,56 @@ export const getRolePermissions = async (
     return row ? sanitizePermissions(row.permissions) : null
 }
 
-/** Overwrites a role's permission map (sanitized). Owner is never edited here. */
+const PERM_RESOURCE_KEYS = RESOURCES.map((r) => r.key)
+
+/**
+ * Overwrites a role's permission map (sanitized) and records the change in the
+ * audit log with a per-resource before/after diff. Owner is never edited here.
+ * When nothing actually changed, no audit row is written.
+ */
 export const updateRolePermissions = async (
     organizationId: string,
     slug: RoleSlug,
     permissions: RolePermissions,
+    actor: { userId: string; userName: string },
+    title: string,
 ): Promise<RolePermissions> => {
     const clean = sanitizePermissions(permissions)
-    await db
-        .update(role)
-        .set({ permissions: clean, updatedAt: new Date() })
-        .where(and(eq(role.organizationId, organizationId), eq(role.slug, slug)))
-    return clean
+
+    return db.transaction(async (tx) => {
+        const [current] = await tx
+            .select({ permissions: role.permissions, name: role.name })
+            .from(role)
+            .where(and(eq(role.organizationId, organizationId), eq(role.slug, slug)))
+            .limit(1)
+
+        const before = sanitizePermissions(current?.permissions)
+
+        await tx
+            .update(role)
+            .set({ permissions: clean, updatedAt: new Date() })
+            .where(and(eq(role.organizationId, organizationId), eq(role.slug, slug)))
+
+        const changes = buildChanges(before, clean, PERM_RESOURCE_KEYS)
+        if (changes.length > 0) {
+            await tx.insert(recentActivity).values({
+                organizationId,
+                userId: actor.userId,
+                userName: actor.userName,
+                type: "roleUpdated",
+                title,
+                metadata: {
+                    entity: "role",
+                    entityId: slug,
+                    action: "update",
+                    label: current?.name ?? slug,
+                    changes,
+                },
+            })
+        }
+
+        return clean
+    })
 }
 
 /**

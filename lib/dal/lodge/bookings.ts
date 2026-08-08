@@ -3,7 +3,7 @@ import {booking} from "@/drizzle/schema/booking-schema";
 import {Booking} from "@/types/utils";
 import {recentActivity} from "@/drizzle/schema/recent-activity-schema";
 import {room} from "@/drizzle/schema/room-schema";
-import { and, desc, eq, gte, isNull, lt, ne, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, gte, isNull, lt, inArray, notInArray, sql } from "drizzle-orm";
 import {payment} from "@/drizzle/schema/payment-schema";
 import {lodgeItem} from "@/drizzle/schema/lodge-item-schema";
 import {staff} from "@/drizzle/schema/staff-schema";
@@ -205,7 +205,8 @@ export const importBookings = async (
             .where(and(
                 eq(booking.organizationId, organizationId),
                 isNull(booking.deletedAt),
-                ne(booking.status, "cancelled"),
+                // A cancelled or no-show booking has freed the room, so it can't conflict.
+                notInArray(booking.status, ["cancelled", "no-show"]),
                 inArray(booking.roomId, roomIds),
             ))
 
@@ -342,7 +343,8 @@ export const getBookingAction = async (
                 WHEN 'checked-in' THEN 0
                 WHEN 'reserved' THEN 1
                 WHEN 'checked-out' THEN 2
-                WHEN 'cancelled' THEN 3 
+                WHEN 'no-show' THEN 3
+                WHEN 'cancelled' THEN 4
             END`,
             desc(booking.checkIn),
         )
@@ -541,4 +543,75 @@ export const cancelBookingAction = async (bookingId: string, roomId: string, org
             .insert(recentActivity)
             .values(newActivity)
     })
+}
+
+/**
+ * Marks a single reserved booking as a no-show (guest never arrived). Only a
+ * reserved booking qualifies. The room was never held, so nothing there changes;
+ * the payment stays put (a no-show forfeits it), matching the cancel flow.
+ */
+export const markNoShowAction = async (bookingId: string, roomId: string, organizationId: string, guestName: string, userId: string, userName: string) => {
+    await db.transaction(async (tx) => {
+        const [bookingResult] = await tx
+            .update(booking)
+            .set({ status: "no-show" })
+            .where(
+                and(
+                    eq(booking.organizationId, organizationId),
+                    eq(booking.id, bookingId),
+                    eq(booking.status, "reserved")
+                )
+            )
+            .returning({ id: booking.id })
+
+        if (!bookingResult) throw new Error("Only a reserved booking can be marked as a no-show")
+
+        const [roomResults] = await tx
+            .select({ number: room.number })
+            .from(room)
+            .where(and(
+                eq(room.organizationId, organizationId),
+                eq(room.id, roomId)
+            ))
+
+        if (!roomResults) throw new Error("Room not found")
+
+        const newActivity: NewActivity = {
+            organizationId,
+            userId,
+            userName,
+            type: "bookingNoShow",
+            title: `${guestName} (Room ${roomResults.number}) marked as a no-show by ${userName}`,
+            metadata: {
+                entity: "booking",
+                entityId: bookingId,
+                action: "status",
+                label: `${guestName} · Room ${roomResults.number}`,
+                changes: [{ field: "status", from: "reserved", to: "no-show" }],
+            },
+        }
+        await tx
+            .insert(recentActivity)
+            .values(newActivity)
+    })
+}
+
+/**
+ * Bulk-expires reservations whose entire stay window has passed without a
+ * check-in, flipping them to "no-show". Runs across all orgs from the daily cron.
+ * Idempotent — a booking already moved off "reserved" no longer matches, so a
+ * re-run is a no-op. Payments are left untouched (forfeited). Returns the count.
+ */
+export const expireLapsedReservations = async (now: Date = new Date()): Promise<number> => {
+    const updated = await db
+        .update(booking)
+        .set({ status: "no-show" })
+        .where(and(
+            eq(booking.status, "reserved"),
+            isNull(booking.deletedAt),
+            lt(booking.checkOut, now),
+        ))
+        .returning({ id: booking.id })
+
+    return updated.length
 }

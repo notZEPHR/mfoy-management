@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { verifySignatureAppRouter } from "@upstash/qstash/nextjs"
 import { getItemsNeedingReminder, markReminded } from "@/lib/dal/lodge/items"
+import { expireLapsedReservations } from "@/lib/dal/lodge/bookings"
 import { getOrgOwner } from "@/lib/dal/organization"
 import { startCronRun, finishCronRun } from "@/lib/dal/cron-runs"
 import { recordSubmissions } from "@/lib/dal/sms-deliveries"
@@ -68,6 +69,14 @@ async function handler(_req: NextRequest) {
 }
 
 async function runReminders(runId: string) {
+    // Data hygiene, independent of the SMS digest: flip reservations whose stay
+    // window has fully passed without a check-in to "no-show". Idempotent, so a
+    // QStash retry of this run never double-processes anything.
+    const reservationsExpired = await expireLapsedReservations()
+    if (reservationsExpired > 0) {
+        console.log(`[reminders] expired ${reservationsExpired} lapsed reservation(s) to no-show`)
+    }
+
     const rows = await getItemsNeedingReminder()
 
     // Recorded explicitly rather than returning early untracked: "found 0" and
@@ -75,7 +84,7 @@ async function runReminders(runId: string) {
     // table exists to remove.
     if (rows.length === 0) {
         await finishCronRun(runId, { itemsFound: 0 })
-        return NextResponse.json({ ok: true, orgsNotified: 0, message: "nothing due" })
+        return NextResponse.json({ ok: true, orgsNotified: 0, reservationsExpired, message: "nothing due" })
     }
 
     // Group by org.
@@ -155,6 +164,7 @@ async function runReminders(runId: string) {
         ok: failures.length === 0,
         orgsNotified,
         itemsReminded: remindedIds.length,
+        reservationsExpired,
         failures,
     }
 
