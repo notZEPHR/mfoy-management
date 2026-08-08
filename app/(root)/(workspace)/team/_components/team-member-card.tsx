@@ -1,4 +1,5 @@
 import {Badge} from "@/components/ui/badge";
+import {Can} from "@/lib/permissions/client";
 import {Calendar, Edit2, Mail, Mars, Phone, Send, Trash2, UserRoundPen, Venus} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -148,7 +149,7 @@ const TeamMemberCard = ({ members }: TeamMemberCardProps) => {
                             )}
                         </div>
                         <div className="flex gap-2 mt-4 pt-3.5 border-t border-border">
-                            {role === 'owner' && (
+                            <Can resource="team" action="edit">
                                 <Dialog open={editMemberId === member.id} onOpenChange={(open) => {
                                     setEditMemberId(open ? member.id : null)
                                     if (!open) setIsFormComplete(false);
@@ -195,7 +196,7 @@ const TeamMemberCard = ({ members }: TeamMemberCardProps) => {
                                         />
                                     </DialogContent>
                                 </Dialog>
-                            )}
+                            </Can>
                             {(canResend && role === 'owner') && (
                                 <Button
                                     onClick={() => resendInvite(member)}
@@ -206,7 +207,7 @@ const TeamMemberCard = ({ members }: TeamMemberCardProps) => {
                                     {resendingInvite ? <Spinner className="h-4 w-4"/> : <><Send className="h-3 w-3" />Resend</>}
                                 </Button>
                             )}
-                            {role === 'owner' && (
+                            <Can resource="team" action="delete">
                                 <AlertDialog
                                     open={deleteMemberId === member.id}
                                     onOpenChange={(open) => setDeleteMemberId(open ? member.id : null)}
@@ -240,7 +241,7 @@ const TeamMemberCard = ({ members }: TeamMemberCardProps) => {
                                         </AlertDialogFooter>
                                     </AlertDialogContent>
                                 </AlertDialog>
-                            )}
+                            </Can>
                         </div>
                     </div>
                 )

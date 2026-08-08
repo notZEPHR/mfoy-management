@@ -4,6 +4,7 @@ import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { Clock, Plus, Trash2 } from "lucide-react"
+import {Can} from "@/lib/permissions/client"
 import { useOrg } from "@/lib/context/org-context"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -157,6 +158,7 @@ const ReceptionWrapper = () => {
                                     </div>
                                 </div>
                                 <div className="flex items-center gap-2">
+                                  <Can resource="reception" action="edit">
                                     <div className="relative">
                                         <Select
                                             items={receptionistItems}
@@ -190,6 +192,7 @@ const ReceptionWrapper = () => {
                                     >
                                         {isDeleting ? <Spinner className="h-4 w-4" /> : <Trash2 size={16} className="text-destructive" />}
                                     </Button>
+                                  </Can>
                                 </div>
                             </div>
                         )
@@ -235,14 +238,16 @@ const ReceptionWrapper = () => {
                             />
                         </div>
                     </div>
-                    <Button
-                        type="button"
-                        onClick={() => addShift()}
-                        disabled={!shiftName.trim() || addingShift}
-                        className="flex items-center justify-center gap-2 bg-[#214079] px-5 py-5 text-white styled-shape rounded-lg font-bold text-sm hover:bg-[#1A3260] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-                    >
-                        {addingShift ? <Spinner className="h-5 w-5" /> : <><Plus size={16} /> Add</>}
-                    </Button>
+                    <Can resource="reception" action="edit">
+                        <Button
+                            type="button"
+                            onClick={() => addShift()}
+                            disabled={!shiftName.trim() || addingShift}
+                            className="flex items-center justify-center gap-2 bg-[#214079] px-5 py-5 text-white styled-shape rounded-lg font-bold text-sm hover:bg-[#1A3260] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                        >
+                            {addingShift ? <Spinner className="h-5 w-5" /> : <><Plus size={16} /> Add</>}
+                        </Button>
+                    </Can>
                 </div>
                 <p className="mt-2 text-xs text-muted-foreground">
                     Hours are optional. Pick a start and end and we&apos;ll format them for you.

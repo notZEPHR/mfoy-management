@@ -220,7 +220,7 @@ export const BookingSchema = z.object({
     checkIn: z.string().min(2, "Date must be at least 2 characters"),
     checkOut: z.string().min(2, "Date must be at least 2 characters"),
     paymentMethod: z.enum(["cash", "bank", "mobile"]),
-    status: z.enum(["checked-in", "reserved", "checked-out", "cancelled"]),
+    status: z.enum(["checked-in", "reserved", "checked-out", "cancelled", "no-show"]),
     amount: z.number(),
     nights: z.number(),
     // The receptionist who handled the booking, and the shift it belonged to,

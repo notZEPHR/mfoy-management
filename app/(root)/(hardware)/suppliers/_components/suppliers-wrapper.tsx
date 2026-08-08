@@ -236,13 +236,15 @@ const SuppliersWrapper = () => {
                                             setIsEditFormComplete(false)
                                         }
                                     }}>
-                                        <DialogTrigger
-                                            render={
-                                                <Button onClick={() => setEditSupplierId(supplier.id)} variant="ghost" size="icon-sm" title="Edit" className="dark:hover:bg-foreground/10 cursor-pointer">
-                                                    <Edit2 size={12} />
-                                                </Button>
-                                            }
-                                        />
+                                        <Can resource="suppliers" action="edit">
+                                            <DialogTrigger
+                                                render={
+                                                    <Button onClick={() => setEditSupplierId(supplier.id)} variant="ghost" size="icon-sm" title="Edit" className="dark:hover:bg-foreground/10 cursor-pointer">
+                                                        <Edit2 size={12} />
+                                                    </Button>
+                                                }
+                                            />
+                                        </Can>
                                         <DialogContent>
                                             {!isEditFormComplete && (
                                                 <DialogHeader>
@@ -286,13 +288,15 @@ const SuppliersWrapper = () => {
                                     <AlertDialog open={deleteSupplierId === supplier.id} onOpenChange={(isOpen) => {
                                         if (!isOpen) setDeleteSupplierId(null)
                                     }}>
-                                        <AlertDialogTrigger
-                                            render={
-                                                <Button onClick={() => setDeleteSupplierId(supplier.id)} variant="destructive" size="icon-sm" title="Delete" className="cursor-pointer">
-                                                    <Trash2 size={12} />
-                                                </Button>
-                                            }
-                                        />
+                                        <Can resource="suppliers" action="delete">
+                                            <AlertDialogTrigger
+                                                render={
+                                                    <Button onClick={() => setDeleteSupplierId(supplier.id)} variant="destructive" size="icon-sm" title="Delete" className="cursor-pointer">
+                                                        <Trash2 size={12} />
+                                                    </Button>
+                                                }
+                                            />
+                                        </Can>
                                         <AlertDialogContent>
                                             <AlertDialogHeader>
                                                 <AlertDialogTitle>Delete Supplier</AlertDialogTitle>

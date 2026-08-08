@@ -32,7 +32,7 @@ export type Roles = "admin" | "owner" | "member"
 
 export type RoomStatus = "occupied" | "available" | "maintenance"
 
-export type BookingStatus = "checked-in" | "reserved" | "checked-out" | "cancelled"
+export type BookingStatus = "checked-in" | "reserved" | "checked-out" | "cancelled" | "no-show"
 
 export type RoomType = "single" | "self-contained"
 

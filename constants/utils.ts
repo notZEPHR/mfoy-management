@@ -13,7 +13,9 @@ import {
     Users, Wrench,
     X,
     ShoppingBasket,
-    Upload
+    Upload,
+    Shield,
+    UserX
 } from "lucide-react";
 import {
     RevenueExpenseData,
@@ -180,6 +182,7 @@ export const activityIcons: Record<string, React.ElementType> = {
     bookingCreated: Calendar,
     bookingUpdated: Calendar,
     bookingCancelled: X,
+    bookingNoShow: UserX,
     expenseCreated: Receipt,
     expenseUpdated: Receipt,
     expenseDeleted: Receipt,
@@ -211,6 +214,7 @@ export const activityIcons: Record<string, React.ElementType> = {
     itemImported: Upload,
     bookingImported: Upload,
     inventoryImported: Upload,
+    roleUpdated: Shield,
 };
 
 export const activityColors: Record<string, string> = {
@@ -220,6 +224,7 @@ export const activityColors: Record<string, string> = {
     bookingCreated: "bg-emerald-500/10 text-emerald-500",
     bookingUpdated: "bg-[#214079]/15 text-[#214079]",
     bookingCancelled: "bg-red-500/10 text-red-500",
+    bookingNoShow: "bg-orange-500/10 text-orange-500",
     expenseCreated: "bg-emerald-500/10 text-emerald-500",
     expenseUpdated: "bg-[#214079]/15 text-[#214079]",
     expenseDeleted: "bg-red-500/10 text-red-500",
@@ -251,6 +256,7 @@ export const activityColors: Record<string, string> = {
     itemImported: "bg-emerald-500/10 text-emerald-500",
     bookingImported: "bg-emerald-500/10 text-emerald-500",
     inventoryImported: "bg-emerald-500/10 text-emerald-500",
+    roleUpdated: "bg-[#214079]/15 text-[#214079]",
 };
 
 export const getStats = (orgType: string) => {

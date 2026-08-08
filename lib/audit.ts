@@ -72,7 +72,7 @@ export const AUDIT_CATEGORIES: { label: string; value: string; orgType: AuditOrg
         label: "Bookings",
         value: "bookings",
         orgType: "lodge",
-        types: ["bookingCreated", "bookingUpdated", "bookingImported", "bookingCancelled", "checkIn", "checkOut"],
+        types: ["bookingCreated", "bookingUpdated", "bookingImported", "bookingCancelled", "bookingNoShow", "checkIn", "checkOut"],
     },
     {
         label: "Rooms",
@@ -115,6 +115,12 @@ export const AUDIT_CATEGORIES: { label: string; value: string; orgType: AuditOrg
         value: "staff",
         orgType: "both",
         types: ["staffCreated", "staffUpdated", "staffDeleted"],
+    },
+    {
+        label: "Roles",
+        value: "roles",
+        orgType: "both",
+        types: ["roleUpdated"],
     },
 ]
 
