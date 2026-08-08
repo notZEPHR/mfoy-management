@@ -6,10 +6,9 @@ import Image from "next/image";
 import { toast } from "sonner";
 import { Spinner } from "@/components/ui/spinner";
 import { authClient } from "@/lib/auth/auth-client";
-import {Roles} from "@/types/utils";
 import {dismissInvitationNotifications} from "@/lib/actions/notifications/mutations";
 
-const AcceptInvitationRunner = ({ invitationId, organizationId, role }: { invitationId: string, organizationId: string, role: string }) => {
+const AcceptInvitationRunner = ({ invitationId, organizationId }: { invitationId: string, organizationId: string, role?: string }) => {
     const { push } = useRouter();
     const ran = useRef(false);
     const [failed, setFailed] = useState(false);
@@ -24,7 +23,7 @@ const AcceptInvitationRunner = ({ invitationId, organizationId, role }: { invita
                 {
                     onSuccess: async () => {
                         try {
-                            await dismissInvitationNotifications(role as Roles);
+                            await dismissInvitationNotifications();
                         } catch (err) {
                             console.error("Failed to dismiss invitation notification", err);
                         }

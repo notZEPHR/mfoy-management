@@ -20,7 +20,6 @@ import {
 } from "@/lib/actions/hardware/product-types/mutations";
 import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
 import SuccessAnimation from "@/app/(root)/_components/success-animation";
-import {Roles} from "@/types/utils";
 
 type AttrRow = { label: string; kind: "select" | "text"; options: string[] };
 type FormValues = { id?: string; name: string; category: string; attributes: AttrRow[] };
@@ -33,7 +32,7 @@ interface Props {
 }
 
 const ProductTypeForm = ({ mode, defaultValues, onCompleteChange, onClose }: Props) => {
-    const { activeOrganization, role } = useOrg();
+    const { activeOrganization } = useOrg();
     const { isOnline } = useNetwork();
     const orgId = activeOrganization?.id;
     const queryClient = useQueryClient();
@@ -47,7 +46,7 @@ const ProductTypeForm = ({ mode, defaultValues, onCompleteChange, onClose }: Pro
     const { fields, append, remove } = useFieldArray({ control, name: "attributes" });
 
     const { mutate: addType, isPending: addingType } = useMutation({
-        mutationFn: (values: FormValues) => createProductType({ name: values.name, category: values.category, attributes: values.attributes }, role as Roles),
+        mutationFn: (values: FormValues) => createProductType({ name: values.name, category: values.category, attributes: values.attributes }),
         onMutate: () => {
             const toastId = toast.loading("Adding product type...")
             return { toastId }
@@ -65,7 +64,7 @@ const ProductTypeForm = ({ mode, defaultValues, onCompleteChange, onClose }: Pro
     });
 
     const { mutate: updateType, isPending: updatingType } = useMutation({
-        mutationFn: (values: FormValues) => updateProductType({ id: values.id!, name: values.name, category: values.category, attributes: values.attributes }, role as Roles),
+        mutationFn: (values: FormValues) => updateProductType({ id: values.id!, name: values.name, category: values.category, attributes: values.attributes }),
         onMutate: () => {
             const toastId = toast.loading("Updating product type...")
             return { toastId }

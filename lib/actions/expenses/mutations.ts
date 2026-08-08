@@ -1,23 +1,18 @@
 'use server'
 
-import {apiAuthentication} from "@/lib/server/api-authentication";
+import {requirePermission} from "@/lib/permissions/resolve";
 import {createExpenseAction, deleteExpenseAction, updateExpenseAction, importExpenses, type ImportExpenseRow, type ExpenseImportResult} from "@/lib/dal/expenses";
 import {ExpensesValues} from "@/app/(root)/(hardware)/expenses/_components/expense-form";
 import {ExpenseImportRowSchema, type ExpenseImportRow} from "@/lib/import/expense-import";
 import z from "zod";
-import {Roles} from "@/types/utils";
 import {emptyStringToNull} from "@/lib/utils";
 
 // The client validates before calling, but a Server Function is a public
 // endpoint: it must not trust that the payload passed through the form.
 const ImportPayloadSchema = z.array(ExpenseImportRowSchema).min(1).max(1000);
 
-export const addExpense = async (data: ExpensesValues, orgType: string, role: Roles) => {
-    const {organizationId, session, userId} = await apiAuthentication()
-
-    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
-
-    const userName = session.user.name
+export const addExpense = async (data: ExpensesValues, orgType: string) => {
+    const {organizationId, userId, userName} = await requirePermission("expenses", "create")
 
     const payload = {...data, date: new Date(data.date)}
 
@@ -29,12 +24,8 @@ export const addExpense = async (data: ExpensesValues, orgType: string, role: Ro
     }
 };
 
-export const updateExpense = async (data: ExpensesValues, orgType: string, role: Roles) => {
-    const {organizationId, session, userId} = await apiAuthentication()
-
-    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
-
-    const userName = session.user.name
+export const updateExpense = async (data: ExpensesValues, orgType: string) => {
+    const {organizationId, userId, userName} = await requirePermission("expenses", "edit")
 
     if (!data.id) throw new Error("Expense ID is required")
 
@@ -50,10 +41,8 @@ export const updateExpense = async (data: ExpensesValues, orgType: string, role:
     }
 }
 
-export const importExpenseRows = async (rows: ExpenseImportRow[], orgType: string, role: Roles): Promise<ExpenseImportResult> => {
-    const {organizationId, session, userId} = await apiAuthentication()
-
-    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
+export const importExpenseRows = async (rows: ExpenseImportRow[], orgType: string): Promise<ExpenseImportResult> => {
+    const {organizationId, userId, userName} = await requirePermission("expenses", "create")
 
     const parsed = ImportPayloadSchema.safeParse(rows)
     if (!parsed.success) throw new Error("The uploaded data was not in the expected format.")
@@ -66,15 +55,11 @@ export const importExpenseRows = async (rows: ExpenseImportRow[], orgType: strin
         description: row.description,
     }))
 
-    return importExpenses(payload, organizationId, userId, session.user.name, orgType)
+    return importExpenses(payload, organizationId, userId, userName, orgType)
 }
 
-export const deleteExpense = async (role: Roles, expenseId?: string) => {
-    const {organizationId, session, userId} = await apiAuthentication()
-
-    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
-
-    const userName = session.user.name
+export const deleteExpense = async (expenseId?: string) => {
+    const {organizationId, userId, userName} = await requirePermission("expenses", "delete")
 
     if (!expenseId) throw new Error("Expense ID is required")
 

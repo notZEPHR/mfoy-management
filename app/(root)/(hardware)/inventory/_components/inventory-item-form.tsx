@@ -22,7 +22,6 @@ import { useMemo } from "react";
 import { listProductTypes } from "@/lib/actions/hardware/product-types/queries";
 import { generateSku } from "@/lib/utils";
 import type { AttributeDef } from "@/drizzle/schema/product-type-schema";
-import {Roles} from "@/types/utils";
 import {listSuppliers} from "@/lib/actions/hardware/suppliers/queries";
 
 type ItemValues = z.input<typeof AddItemSchema>
@@ -36,7 +35,7 @@ interface ItemFormProps {
 
 const InventoryItemForm = ({ mode, defaultValues, onCompleteChange, onClose }: ItemFormProps) => {
     const {isOnline} = useNetwork()
-    const {activeOrganization, role} = useOrg()
+    const {activeOrganization} = useOrg()
     const [isComplete, setIsComplete] = useState<boolean>(false)
 
     const orgId = activeOrganization?.id
@@ -60,7 +59,7 @@ const InventoryItemForm = ({ mode, defaultValues, onCompleteChange, onClose }: I
 
     const { data: types = [], isLoading: loadingTypes } = useQuery({
         queryKey: ["product-types", orgId],
-        queryFn: () => listProductTypes(role as Roles),
+        queryFn: () => listProductTypes(),
         enabled: !!orgId,
         staleTime: 5 * 60 * 1000,
     });
@@ -122,7 +121,7 @@ const InventoryItemForm = ({ mode, defaultValues, onCompleteChange, onClose }: I
 
     const {data: supplierList = [], isLoading: loadingSuppliers} = useQuery({
         queryKey: ['suppliers', orgId],
-        queryFn: () => listSuppliers(role as Roles),
+        queryFn: () => listSuppliers(),
         enabled: !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000,
     })
@@ -134,7 +133,7 @@ const InventoryItemForm = ({ mode, defaultValues, onCompleteChange, onClose }: I
     const queryClient = useQueryClient()
     const {mutate: addInventoryMutation, isPending: addingInventory} = useMutation({
         mutationKey: ['add-inventory', orgId],
-        mutationFn: async (values: ItemValues) => addInventory(values, role as Roles),
+        mutationFn: async (values: ItemValues) => addInventory(values),
         onMutate: () => {
             const toastId = toast.loading("Adding inventory item...")
             return {toastId}
@@ -157,7 +156,7 @@ const InventoryItemForm = ({ mode, defaultValues, onCompleteChange, onClose }: I
 
     const {mutate: updateInventoryMutation, isPending: updatingInventory} = useMutation({
         mutationKey: ['update-inventory', orgId],
-        mutationFn: async (values: ItemValues) => updateInventory(values, role as Roles),
+        mutationFn: async (values: ItemValues) => updateInventory(values),
         onMutate: () => {
             const toastId = toast.loading("Updating inventory item...")
             return {toastId}

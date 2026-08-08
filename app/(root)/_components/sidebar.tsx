@@ -14,6 +14,7 @@ import {useRouter} from "next/navigation";
 import { Skeleton } from "@/components/ui/skeleton";
 import {useOrg} from "@/lib/context/org-context";
 import {useAuth} from "@/lib/context/auth-context";
+import {usePermissions} from "@/lib/permissions/client";
 
 interface SidebarProps {
     activeView: string;
@@ -29,6 +30,7 @@ const Sidebar = ({ activeView, collapsed, onToggle, mobileOpen, onCloseMobile }:
     const image = session?.user?.image
 
     const {activeOrganization, isOrgLoading, role: userRole} = useOrg()
+    const {can, ready: permsReady} = usePermissions()
     const {push} = useRouter()
     const setActiveView = useOrgStore((state) => state.setActiveView)
     const navItem = (item: { id: string; label: string; icon: React.ElementType; url: Route }) => {
@@ -62,9 +64,9 @@ const Sidebar = ({ activeView, collapsed, onToggle, mobileOpen, onCloseMobile }:
     const data = getSidebarData(activeOrganization?.type as "hardware" | "lodge" ?? "hardware" )
         .map((group) => ({
             ...group,
-            // Owner-only items (e.g. the audit log) are hidden from everyone else;
-            // the page itself also gates server-side.
-            items: group.items.filter((item) => !item.ownerOnly || userRole === "owner"),
+            // Only surface what the viewer can view; the page itself also gates
+            // server-side. Owner sees everything.
+            items: group.items.filter((item) => can(item.resource, "view")),
         }))
         .filter((group) => group.items.length > 0)
 
@@ -127,7 +129,7 @@ const Sidebar = ({ activeView, collapsed, onToggle, mobileOpen, onCloseMobile }:
                 </div>
 
                 <div className="flex-1 overflow-y-auto py-3 px-2">
-                    {(isPending || isOrgLoading || isOrgSwitching) ? (
+                    {(isPending || isOrgLoading || isOrgSwitching || !permsReady) ? (
                         <div className="space-y-3 px-1">
                             {Array.from({ length: 5 }).map((_, i) => (
                                 <Skeleton key={i} className="h-8 w-full styled-shape rounded-lg" />

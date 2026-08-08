@@ -2,12 +2,13 @@
 
 import {apiAuthentication} from "@/lib/server/api-authentication";
 import {upsertNotificationSetting} from "@/lib/dal/notification-settings";
-import {NotificationSettings, Roles} from "@/types/utils";
+import {NotificationSettings} from "@/types/utils";
 
-export const toggleNotificationSetting = async (key: NotificationSettings, enabled: boolean, role: Roles) => {
+// A member's notification preferences are their own (per user + org), so these
+// need only an authenticated session — no resource permission.
+
+export const toggleNotificationSetting = async (key: NotificationSettings, enabled: boolean) => {
     const {organizationId, userId} = await apiAuthentication()
-
-    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
 
     return upsertNotificationSetting(organizationId, userId, key, enabled)
 }

@@ -19,7 +19,6 @@ import {useEffect, useState } from "react";
 import SuccessAnimation from "@/app/(root)/_components/success-animation";
 import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
 import {useOrg} from "@/lib/context/org-context";
-import {Roles} from "@/types/utils";
 
 export type MembersValues = z.input<typeof MemberSchema>
 
@@ -32,7 +31,7 @@ interface MemberFormProps {
 
 const MemberForm = ({ mode, defaultValues, onCompleteChange, onClose }: MemberFormProps) => {
     const {isOnline} = useNetwork()
-    const {activeOrganization, role} = useOrg()
+    const {activeOrganization} = useOrg()
     const [isComplete, setIsComplete] = useState(false)
     const [uploading, setUploading] = useState(false)
 
@@ -87,7 +86,7 @@ const MemberForm = ({ mode, defaultValues, onCompleteChange, onClose }: MemberFo
     const queryClient = useQueryClient()
     const {mutate: addStaffMutation, isPending: addingStaff} = useMutation({
         mutationKey: ["add-staff"],
-        mutationFn: (values: MembersValues) => addStaff(values, role as Roles),
+        mutationFn: (values: MembersValues) => addStaff(values),
         onMutate: () => {
             const toastId = toast.loading("Adding staff...")
             return { toastId }
@@ -110,7 +109,7 @@ const MemberForm = ({ mode, defaultValues, onCompleteChange, onClose }: MemberFo
 
     const {mutate: updateStaffMutation, isPending: updatingStaff} = useMutation({
         mutationKey: ["update-staff"],
-        mutationFn: (values: MembersValues) => updateStaff(values, role as Roles),
+        mutationFn: (values: MembersValues) => updateStaff(values),
         onMutate: () => {
             const toastId = toast.loading("Updating staff...")
             return { toastId }

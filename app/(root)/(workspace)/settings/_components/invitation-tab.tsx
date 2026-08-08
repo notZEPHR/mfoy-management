@@ -11,7 +11,6 @@ import {getAvatarFallback, getExpiryStatus} from "@/lib/utils";
 import {Button} from "@/components/ui/button";
 import {Spinner} from "@/components/ui/spinner";
 import {Mail, Send, X } from "lucide-react";
-import {Roles} from "@/types/utils";
 
 const InvitationTab = () => {
     const { activeOrganization, role: userRole } = useOrg();
@@ -24,14 +23,14 @@ const InvitationTab = () => {
 
     const { data: invitations, isLoading } = useQuery({
         queryKey: ["invitations", orgId],
-        queryFn: () => listOrganizationInvitations(userRole as Roles),
+        queryFn: () => listOrganizationInvitations(),
         enabled: !!orgId && userRole === "owner",
         staleTime: 24 * 60 * 60 * 1000,
     });
 
     const { mutate: resend } = useMutation({
         mutationFn: ({ email, role }: { email: string; role: string | null }) =>
-            resendInvitationMember(userRole as Roles, email, role),
+            resendInvitationMember(email, role),
         onMutate: ({ email }) => {
             setResendId(email)
             const toastId = toast.loading(`Resending invitation to ${email}...`);
@@ -50,7 +49,7 @@ const InvitationTab = () => {
     });
 
     const { mutate: cancel } = useMutation({
-        mutationFn: (invitationId: string) => cancelInvitation(invitationId, userRole as Roles),
+        mutationFn: (invitationId: string) => cancelInvitation(invitationId),
         onMutate: (invitationId) => {
             setCancelId(invitationId)
             const toastId = toast.loading("Cancelling invitation...");

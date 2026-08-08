@@ -15,7 +15,7 @@ import {
 import {Button} from "@/components/ui/button";
 import BookingForm from "@/app/(root)/(lodge)/bookings/_components/booking-form";
 import MaintenanceForm from "./maintenance-form";
-import {Roles, Room} from "@/types/utils";
+import {Room} from "@/types/utils";
 import RoomForm from "./room-form";
 import {deleteRoom, resolveMaintenance} from "@/lib/actions/lodge/rooms/mutations";
 import { toast } from "sonner";
@@ -44,13 +44,13 @@ const RoomCard = ({ filtered }: RoomCardProps) => {
     const [maintenanceLogRoomId, setMaintenanceLogRoomId] = useState<string | null>(null);
     const [deleteRoomId, setDeleteRoomId] = useState<string | null>(null)
     const {isOnline} = useNetwork()
-    const {activeOrganization, role} = useOrg()
+    const {activeOrganization} = useOrg()
     const orgId = activeOrganization?.id
 
     const queryClient = useQueryClient()
     const {mutate, isPending} = useMutation({
         mutationKey: ['resolve-maintenance'],
-        mutationFn: ({ roomId, logId }: { roomId: string, logId?: string }) => resolveMaintenance(roomId, role as Roles, logId),
+        mutationFn: ({ roomId, logId }: { roomId: string, logId?: string }) => resolveMaintenance(roomId, logId),
         onMutate: () => {
             const toastId = toast.loading("Resolving maintenance...")
             return { toastId }
@@ -69,7 +69,7 @@ const RoomCard = ({ filtered }: RoomCardProps) => {
 
     const {mutate: removeRoom, isPending: removingRoom} = useMutation({
         mutationKey: ['remove-room'],
-        mutationFn: (roomId: string) => deleteRoom(roomId, role as Roles),
+        mutationFn: (roomId: string) => deleteRoom(roomId),
         onMutate: () => {
             const toastId = toast.loading("Deleting room...")
             return { toastId }

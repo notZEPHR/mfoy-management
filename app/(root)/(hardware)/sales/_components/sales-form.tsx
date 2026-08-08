@@ -18,7 +18,7 @@ import { toast } from "sonner";
 import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
 import SuccessAnimation from "@/app/(root)/_components/success-animation";
 import {addSale, updateSale} from "@/lib/actions/hardware/sales/mutations";
-import {Roles, SaleResult} from "@/types/utils";
+import {SaleResult} from "@/types/utils";
 import {listInventory} from "@/lib/actions/hardware/inventory/queries";
 
 export type SalesValues = z.input<typeof SalesSchema>
@@ -40,7 +40,7 @@ interface SalesFormProps {
 
 const SalesForm = ({ mode, defaultValues, onCompleteChange, onClose }: SalesFormProps) => {
     const {isOnline} = useNetwork()
-    const {activeOrganization, role} = useOrg()
+    const {activeOrganization} = useOrg()
     const [isComplete, setIsComplete] = useState<boolean>(false)
 
     console.log({isComplete})
@@ -61,7 +61,7 @@ const SalesForm = ({ mode, defaultValues, onCompleteChange, onClose }: SalesForm
     const orgId = activeOrganization?.id
     const {data: inventoryItems = [], isLoading: loadingInventoryItems} = useQuery({
         queryKey: ["inventory", orgId],
-        queryFn: () => listInventory(role as Roles),
+        queryFn: () => listInventory(),
         enabled: !!orgId,
         staleTime: 7 * 60 * 60 & 1000,
     })
@@ -111,7 +111,7 @@ const SalesForm = ({ mode, defaultValues, onCompleteChange, onClose }: SalesForm
     const queryClient = useQueryClient()
     const {mutate: addSaleMutation, isPending: addingSale} = useMutation({
         mutationKey: ["add-sale", orgId],
-        mutationFn: async (values: SalesValues) => addSale(values, role as Roles),
+        mutationFn: async (values: SalesValues) => addSale(values),
         onMutate: () => {
             const toastId = toast.loading("Adding sale...")
             return { toastId }
@@ -134,7 +134,7 @@ const SalesForm = ({ mode, defaultValues, onCompleteChange, onClose }: SalesForm
 
     const {mutate: updateSaleMutation, isPending: updatingSale} = useMutation({
         mutationKey: ["updating-sale", orgId],
-        mutationFn: async (values: SalesValues) => updateSale(values, role as Roles),
+        mutationFn: async (values: SalesValues) => updateSale(values),
         onMutate: () => {
             const toastId = toast.loading("Updating sale...")
             return { toastId }

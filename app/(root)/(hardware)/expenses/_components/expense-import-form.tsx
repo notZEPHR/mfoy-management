@@ -9,7 +9,6 @@ import Uploader from "@/components/uploader"
 import DownloadTemplateButton from "@/components/download-template-button"
 import { useNetwork } from "@/components/providers/network-provider"
 import { useOrg } from "@/lib/context/org-context"
-import { Roles } from "@/types/utils"
 import { EXPENSE_TYPES } from "@/constants/utils"
 import { listStaff } from "@/lib/actions/staff/queries"
 import { parseWorkbook, describeParseFailure } from "@/lib/import/parse-workbook"
@@ -40,7 +39,7 @@ interface ExpenseImportFormProps {
 
 const ExpenseImportForm = ({ orgType, onImported }: ExpenseImportFormProps) => {
     const { isOnline } = useNetwork()
-    const { role, activeOrganization } = useOrg()
+    const { activeOrganization } = useOrg()
     const queryClient = useQueryClient()
     const orgId = activeOrganization?.id
 
@@ -48,7 +47,7 @@ const ExpenseImportForm = ({ orgType, onImported }: ExpenseImportFormProps) => {
     // re-resolves authoritatively on import.
     const { data: staffList = [], isLoading: loadingStaff } = useQuery({
         queryKey: ["staff", orgId],
-        queryFn: () => listStaff(role as Roles),
+        queryFn: () => listStaff(),
         enabled: !!orgId,
     })
 
@@ -104,7 +103,7 @@ const ExpenseImportForm = ({ orgType, onImported }: ExpenseImportFormProps) => {
     }
 
     const { mutate: importRows, isPending: importing } = useMutation({
-        mutationFn: async (rows: ExpenseImportRow[]) => importExpenseRows(rows, orgType, role as Roles),
+        mutationFn: async (rows: ExpenseImportRow[]) => importExpenseRows(rows, orgType),
         onSuccess: (result) => {
             if (!result.ok) {
                 // Staff can change between preview and submit.

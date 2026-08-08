@@ -1,13 +1,10 @@
 'use server'
 
 import {getBookingAction} from "@/lib/dal/lodge/bookings";
-import {apiAuthentication} from "@/lib/server/api-authentication";
-import {Roles} from "@/types/utils";
+import {requirePermission} from "@/lib/permissions/resolve";
 
-export const listBookings = async (year: number, month: number, role: Roles) => {
-    const {organizationId} = await apiAuthentication()
-
-    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
+export const listBookings = async (year: number, month: number) => {
+    const {organizationId} = await requirePermission("bookings", "view")
 
     const now = new Date();
 

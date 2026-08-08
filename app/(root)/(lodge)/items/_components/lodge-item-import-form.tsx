@@ -9,7 +9,6 @@ import Uploader from "@/components/uploader"
 import DownloadTemplateButton from "@/components/download-template-button"
 import { useNetwork } from "@/components/providers/network-provider"
 import { useOrg } from "@/lib/context/org-context"
-import { Roles } from "@/types/utils"
 import { REPLACE_EVERY_OPTIONS } from "@/constants/utils"
 import { parseWorkbook, describeParseFailure } from "@/lib/import/parse-workbook"
 import {
@@ -32,7 +31,7 @@ interface LodgeItemImportFormProps {
 
 const LodgeItemImportForm = ({ onImported }: LodgeItemImportFormProps) => {
     const { isOnline } = useNetwork()
-    const { role, activeOrganization } = useOrg()
+    const { activeOrganization } = useOrg()
     const queryClient = useQueryClient()
     const orgId = activeOrganization?.id
 
@@ -86,7 +85,7 @@ const LodgeItemImportForm = ({ onImported }: LodgeItemImportFormProps) => {
     }
 
     const { mutate: importRows, isPending: importing } = useMutation({
-        mutationFn: async (rows: LodgeItemImportRow[]) => importItemRows(rows, role as Roles),
+        mutationFn: async (rows: LodgeItemImportRow[]) => importItemRows(rows),
         onSuccess: (result) => {
             if (!result.ok) {
                 // The only expected server-side failure: a name already held by a

@@ -11,14 +11,12 @@ import {
 } from "@/lib/actions/notifications/mutations";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {listNotifications} from "@/lib/actions/notifications/queries";
-import {Notification, Roles} from "@/types/utils";
+import {Notification} from "@/types/utils";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import {useOrg} from "@/lib/context/org-context";
 import { Route } from "next";
 
 const NotificationDialog = ({ orgId, isOrgLoading }: { orgId?: string, isOrgLoading?: boolean }) => {
-    const {role} = useOrg()
     const {push} = useRouter()
     const [open, setOpen] = useState<boolean>(false)
 
@@ -36,7 +34,7 @@ const NotificationDialog = ({ orgId, isOrgLoading }: { orgId?: string, isOrgLoad
     const queryClient = useQueryClient()
     const {mutate: markAsRead} = useMutation({
         mutationKey: ['mark-as-read', orgId],
-        mutationFn: (id: string) => markNotificationAsRead(id, role as Roles),
+        mutationFn: (id: string) => markNotificationAsRead(id),
         onMutate: async (id) => {
             await queryClient.cancelQueries({ queryKey })
             const previous = queryClient.getQueryData<Notification[]>(queryKey)
@@ -55,7 +53,7 @@ const NotificationDialog = ({ orgId, isOrgLoading }: { orgId?: string, isOrgLoad
 
     const {mutate: markAllAsRead} = useMutation({
         mutationKey: ['mark-all-as-read', orgId],
-        mutationFn: () => markAllNotificationsAsRead(role as Roles),
+        mutationFn: () => markAllNotificationsAsRead(),
         onMutate: async () => {
             await queryClient.cancelQueries({ queryKey })
             const previous = queryClient.getQueryData<Notification[]>(queryKey)
@@ -74,7 +72,7 @@ const NotificationDialog = ({ orgId, isOrgLoading }: { orgId?: string, isOrgLoad
 
     const {mutate: clearAllNotifications} = useMutation({
         mutationKey: ['clear-all-notifications', orgId],
-        mutationFn: () => clearNotifications(role as Roles),
+        mutationFn: () => clearNotifications(),
         onMutate: async () => {
             await queryClient.cancelQueries({ queryKey })
             const previous = queryClient.getQueryData<Notification[]>(queryKey)

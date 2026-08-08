@@ -10,7 +10,6 @@ import Uploader from "@/components/uploader"
 import DownloadTemplateButton from "@/components/download-template-button"
 import { useNetwork } from "@/components/providers/network-provider"
 import { useOrg } from "@/lib/context/org-context"
-import { Roles } from "@/types/utils"
 import { PAYMENT_METHODS } from "@/constants/utils"
 import { listRooms } from "@/lib/actions/lodge/rooms/queries"
 import { listReceptionists } from "@/lib/actions/lodge/reception/queries"
@@ -51,19 +50,19 @@ interface BookingImportFormProps {
 
 const BookingImportForm = ({ onImported }: BookingImportFormProps) => {
     const { isOnline } = useNetwork()
-    const { role, activeOrganization } = useOrg()
+    const { activeOrganization } = useOrg()
     const queryClient = useQueryClient()
     const orgId = activeOrganization?.id
 
     const { data: roomData = [], isLoading: loadingRooms } = useQuery({
         queryKey: ["rooms", orgId],
-        queryFn: () => listRooms(role as Roles),
+        queryFn: () => listRooms(),
         enabled: !!orgId,
     })
 
     const { data: receptionists = [] } = useQuery({
         queryKey: ["receptionists", orgId],
-        queryFn: () => listReceptionists(role as Roles),
+        queryFn: () => listReceptionists(),
         enabled: !!orgId,
     })
 
@@ -120,7 +119,7 @@ const BookingImportForm = ({ onImported }: BookingImportFormProps) => {
     }
 
     const { mutate: importRows, isPending: importing } = useMutation({
-        mutationFn: async (rows: BookingImportRow[]) => importBookingRows(rows, role as Roles, handledByStaffId || null),
+        mutationFn: async (rows: BookingImportRow[]) => importBookingRows(rows, handledByStaffId || null),
         onSuccess: (result) => {
             if (!result.ok) {
                 // Rooms and existing bookings can change between preview and submit.

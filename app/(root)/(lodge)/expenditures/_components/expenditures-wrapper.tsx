@@ -1,4 +1,5 @@
 'use client'
+import {Can} from "@/lib/permissions/client"
 
 import SearchInput from "@/components/search-input";
 import {
@@ -38,7 +39,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import {Spinner} from "@/components/ui/spinner";
 import MonthFilter from "@/components/month-filter";
-import {Roles} from "@/types/utils";
 
 const ExpendituresWrapper = () => {
     const [search, setSearch] = useState("");
@@ -49,7 +49,7 @@ const ExpendituresWrapper = () => {
     const [dialog, setDialog] = useState(false);
     const [importOpen, setImportOpen] = useState(false);
     const [editDialog, setEditDialog] = useState(false);
-    const {isOrgSwitching, activeOrganization, isOrgLoading, role} = useOrg()
+    const {isOrgSwitching, activeOrganization, isOrgLoading} = useOrg()
     const [deleteExpenseId, setDeleteExpenseId] = useState<string | undefined>(undefined)
     const {isOnline} = useNetwork()
 
@@ -63,7 +63,7 @@ const ExpendituresWrapper = () => {
 
     const {data: expenditures = [], isLoading: loadingExpenditures} = useQuery({
         queryKey: ["expenses", orgId, period.year, period.month],
-        queryFn: () => listExpenses(period.year, period.month, role as Roles),
+        queryFn: () => listExpenses(period.year, period.month),
         enabled: !!orgId,
         staleTime: Infinity,
     })
@@ -73,7 +73,7 @@ const ExpendituresWrapper = () => {
     const queryClient = useQueryClient()
     const {mutate: deleteExpenseMutation, isPending: deletingExpense} = useMutation({
         mutationKey: ["delete-expense"],
-        mutationFn: (expenseId?: string) => deleteExpense(role as Roles, expenseId),
+        mutationFn: (expenseId?: string) => deleteExpense(expenseId),
         onMutate: () => {
             const toastId = toast.loading("Deleting expense...")
             return {toastId}
@@ -153,13 +153,15 @@ const ExpendituresWrapper = () => {
                     setDialog(open)
                     if (!open) setIsFormComplete(false)
                 }}>
-                    <DialogTrigger
-                        render={
-                            <Button disabled={!isOnline} className="flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] styled-shape rounded-lg text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
-                                <Plus size={14} /> New Expense
-                            </Button>
-                        }
-                    />
+                    <Can resource="expenses" action="create">
+                        <DialogTrigger
+                            render={
+                                <Button disabled={!isOnline} className="flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] styled-shape rounded-lg text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
+                                    <Plus size={14} /> New Expense
+                                </Button>
+                            }
+                        />
+                    </Can>
                     <DialogContent>
                         {!isFormComplete && (
                             <DialogHeader className="flex flex-row gap-3 pt-3">

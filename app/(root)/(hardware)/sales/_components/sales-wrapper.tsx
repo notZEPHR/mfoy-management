@@ -27,11 +27,12 @@ import SalesImportForm from "@/app/(root)/(hardware)/sales/_components/sales-imp
 import ExportButton from "@/components/export-button";
 import SalesForm from "@/app/(root)/(hardware)/sales/_components/sales-form";
 import SearchInput from "@/components/search-input";
-import {Measurements, Roles} from "@/types/utils";
+import {Measurements} from "@/types/utils";
 import {useOrg} from "@/lib/context/org-context";
 import {SalesSkeleton} from "@/components/global-skeletons";
 import {useNetwork} from "@/components/providers/network-provider";
 import {listSales} from "@/lib/actions/hardware/sales/queries";
+import {Can} from "@/lib/permissions/client";
 import { useQuery } from "@tanstack/react-query";
 import {Skeleton} from "@/components/ui/skeleton";
 import MonthFilter from "@/components/month-filter";
@@ -55,7 +56,7 @@ const SalesWrapper = () => {
     const [isFormComplete, setIsFormComplete] = useState<boolean>(false);
     const [isEditFormComplete, setIsEditFormComplete] = useState<boolean>(false);
     const [editSaleId, setEditSaleId] = useState<string | null>(null);
-    const {isOrgSwitching, isOrgLoading, activeOrganization, role} = useOrg()
+    const {isOrgSwitching, isOrgLoading, activeOrganization} = useOrg()
     const {isOnline} = useNetwork()
 
     const now = new Date()
@@ -67,7 +68,7 @@ const SalesWrapper = () => {
     const orgId = activeOrganization?.id
     const {data: sales = [], isLoading: loadingSales} = useQuery({
         queryKey: ['sales', orgId, period.year, period.month],
-        queryFn: () => listSales(period.year, period.month, role as Roles),
+        queryFn: () => listSales(period.year, period.month),
         enabled: !!orgId,
         staleTime: 24 * 60 * 60 * 1000,
     })
@@ -196,13 +197,15 @@ const SalesWrapper = () => {
                     setOpen(open)
                     if (!open) return setIsFormComplete(false)
                 }}>
-                    <DialogTrigger
-                        render={
-                            <Button disabled={!isOnline} className="flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] styled-shape rounded-lg text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
-                                <Plus size={14} /> New Sale
-                            </Button>
-                        }
-                    />
+                    <Can resource="sales" action="create">
+                        <DialogTrigger
+                            render={
+                                <Button disabled={!isOnline} className="flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] styled-shape rounded-lg text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
+                                    <Plus size={14} /> New Sale
+                                </Button>
+                            }
+                        />
+                    </Can>
                     <DialogContent className="styled-shape rounded-lg">
                         {!isFormComplete && (
                             <DialogHeader className="flex flex-row gap-3 pt-3">

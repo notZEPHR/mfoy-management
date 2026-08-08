@@ -1,4 +1,5 @@
 'use client'
+import {Can} from "@/lib/permissions/client"
 
 import DataTable from "@/app/(root)/_components/data-table";
 import {formatCurrency, formatMonthYear} from "@/lib/utils";
@@ -17,7 +18,7 @@ import {
 } from "@/components/ui/dialog";
 import SupplierImportForm from "@/app/(root)/(hardware)/suppliers/_components/supplier-import-form";
 import Pagination from "@/app/(root)/_components/pagination";
-import {Countries, Roles, SupplierStatus} from "@/types/utils";
+import {Countries, SupplierStatus} from "@/types/utils";
 import {
     AlertDialog, AlertDialogCancel,
     AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
@@ -40,7 +41,7 @@ import { Spinner } from "@/components/ui/spinner";
 
 const SuppliersWrapper = () => {
     const {isOnline} = useNetwork()
-    const {isOrgSwitching, activeOrganization, isOrgLoading, role} = useOrg()
+    const {isOrgSwitching, activeOrganization, isOrgLoading} = useOrg()
     const [search, setSearch] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
@@ -54,7 +55,7 @@ const SuppliersWrapper = () => {
     const orgId = activeOrganization?.id;
     const {data: suppliers = [], isLoading: loadingSuppliers, isFetching} = useQuery({
         queryKey: ['suppliers', orgId],
-        queryFn: () => listSuppliers(role as Roles),
+        queryFn: () => listSuppliers(),
         enabled: !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000,
     })
@@ -64,7 +65,7 @@ const SuppliersWrapper = () => {
     const queryClient = useQueryClient()
     const {mutate: removeSupplierMutation, isPending: removingSupplier} = useMutation({
         mutationKey: ['remove-supplier', orgId],
-        mutationFn: (supplierId: string) => removeSupplier(supplierId, role as Roles),
+        mutationFn: (supplierId: string) => removeSupplier(supplierId),
         onMutate: () => {
             const toastId = toast.loading('Removing supplier...')
             return {toastId}
@@ -143,13 +144,15 @@ const SuppliersWrapper = () => {
                         setIsFormComplete(false)
                     }
                 }}>
-                    <DialogTrigger
-                        render={
-                            <Button disabled={!isOnline} className="flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] styled-shape rounded-lg text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
-                                <Plus size={14} /> New Supplier
-                            </Button>
-                        }
-                    />
+                    <Can resource="suppliers" action="create">
+                        <DialogTrigger
+                            render={
+                                <Button disabled={!isOnline} className="flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] styled-shape rounded-lg text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
+                                    <Plus size={14} /> New Supplier
+                                </Button>
+                            }
+                        />
+                    </Can>
                     <DialogContent className="styled-shape rounded-lg">
                         {!isFormComplete && (
                             <DialogHeader className="flex flex-row gap-3 pt-3">

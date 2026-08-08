@@ -25,7 +25,7 @@ import {Spinner} from "@/components/ui/spinner";
 import {useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {getNotificationSettingsAction} from "@/lib/actions/notification-settings/queries";
 import {toggleNotificationSetting} from "@/lib/actions/notification-settings/mutations";
-import {NotificationSettings, Roles} from "@/types/utils";
+import {NotificationSettings} from "@/types/utils";
 import InvitationTab from "@/app/(root)/(workspace)/settings/_components/invitation-tab";
 
 
@@ -45,7 +45,7 @@ const SettingsWrapper = () => {
 
     const {data: savedSettings, isLoading} = useQuery({
         queryKey: ["notification-settings", orgId, userId],
-        queryFn: () => getNotificationSettingsAction(role as Roles),
+        queryFn: () => getNotificationSettingsAction(),
         enabled: !!userId && !!orgId,
         staleTime: Infinity,
     })
@@ -58,7 +58,7 @@ const SettingsWrapper = () => {
     const queryClient = useQueryClient()
     const { mutate: toggle } = useMutation({
         mutationKey: ["toggle-notification-settings", orgId, userId],
-        mutationFn: ({ key, enabled }: { key: NotificationSettings, enabled: boolean }) => toggleNotificationSetting(key, enabled, role as Roles),
+        mutationFn: ({ key, enabled }: { key: NotificationSettings, enabled: boolean }) => toggleNotificationSetting(key, enabled),
         onMutate: async ({ key, enabled }) => {
             await queryClient.cancelQueries({ queryKey: ["notification-settings", orgId, userId] })
             const previous = queryClient.getQueryData(["notification-settings", orgId, userId])

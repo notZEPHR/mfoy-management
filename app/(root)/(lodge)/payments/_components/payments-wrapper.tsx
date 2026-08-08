@@ -25,13 +25,12 @@ import {listPayments} from "@/lib/actions/lodge/payments/queries";
 import { useQuery } from "@tanstack/react-query";
 import {Skeleton} from "@/components/ui/skeleton";
 import MonthFilter from "@/components/month-filter";
-import {Roles} from "@/types/utils";
 
 const PaymentsWrapper = () => {
     const [search, setSearch]           = useState("");
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize, setPageSize]       = useState(10);
-    const {isOrgSwitching, activeOrganization, isOrgLoading, role} = useOrg()
+    const {isOrgSwitching, activeOrganization, isOrgLoading} = useOrg()
     const orgId = activeOrganization?.id
 
     const now = new Date()
@@ -42,7 +41,7 @@ const PaymentsWrapper = () => {
 
     const {data: payments = [], isLoading: loadingPayments, isFetching} = useQuery({
         queryKey: ["payments", orgId, period.year, period.month],
-        queryFn: () => listPayments(period.year, period.month, role as Roles),
+        queryFn: () => listPayments(period.year, period.month),
         enabled: !!orgId,
         staleTime: Infinity,
     })

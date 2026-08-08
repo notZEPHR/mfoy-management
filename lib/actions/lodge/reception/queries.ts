@@ -1,6 +1,5 @@
 'use server'
 
-import {apiAuthentication} from "@/lib/server/api-authentication";
 import {
     getShifts,
     getReceptionists,
@@ -11,27 +10,20 @@ import {
     type RosterEntry,
     type ResolvedReceptionist,
 } from "@/lib/dal/lodge/reception";
-import {Roles} from "@/types/utils";
+import {requirePermission} from "@/lib/permissions/resolve";
 
-const assertManager = (role: Roles) => {
-    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized");
-};
-
-export const listShifts = async (role: Roles): Promise<Shift[]> => {
-    const {organizationId} = await apiAuthentication();
-    assertManager(role);
+export const listShifts = async (): Promise<Shift[]> => {
+    const {organizationId} = await requirePermission("reception", "view");
     return getShifts(organizationId);
 };
 
-export const listReceptionists = async (role: Roles): Promise<Receptionist[]> => {
-    const {organizationId} = await apiAuthentication();
-    assertManager(role);
+export const listReceptionists = async (): Promise<Receptionist[]> => {
+    const {organizationId} = await requirePermission("reception", "view");
     return getReceptionists(organizationId);
 };
 
-export const getRoster = async (role: Roles): Promise<RosterEntry[]> => {
-    const {organizationId} = await apiAuthentication();
-    assertManager(role);
+export const getRoster = async (): Promise<RosterEntry[]> => {
+    const {organizationId} = await requirePermission("reception", "view");
     return getCurrentRoster(organizationId);
 };
 
@@ -39,9 +31,7 @@ export const getRoster = async (role: Roles): Promise<RosterEntry[]> => {
 export const resolveShiftReceptionist = async (
     shiftId: string,
     date: string,
-    role: Roles,
 ): Promise<ResolvedReceptionist | null> => {
-    const {organizationId} = await apiAuthentication();
-    assertManager(role);
+    const {organizationId} = await requirePermission("reception", "view");
     return resolveReceptionist(organizationId, shiftId, date);
 };

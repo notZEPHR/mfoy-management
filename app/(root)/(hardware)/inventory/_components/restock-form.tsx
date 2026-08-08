@@ -20,7 +20,6 @@ import {inventoryItem} from "@/drizzle/schema/inventory-item-schema";
 import {restockInventory} from "@/lib/actions/hardware/inventory/mutations";
 import {listSuppliers} from "@/lib/actions/hardware/suppliers/queries";
 import {Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
-import {Roles} from "@/types/utils";
 
 export type RestockValues = z.input<typeof RestockSchema>
 
@@ -32,7 +31,7 @@ interface RestockFormProps {
 
 const RestockForm = ({ item, onCompleteChange, onClose }: RestockFormProps) => {
     const {isOnline} = useNetwork()
-    const {activeOrganization, role} = useOrg()
+    const {activeOrganization} = useOrg()
     const [isComplete, setIsComplete] = useState(false)
     const orgId = activeOrganization?.id
 
@@ -56,7 +55,7 @@ const RestockForm = ({ item, onCompleteChange, onClose }: RestockFormProps) => {
 
     const {data: supplierList = [], isLoading: loadingSuppliers} = useQuery({
         queryKey: ['suppliers', orgId],
-        queryFn: () => listSuppliers(role as Roles),
+        queryFn: () => listSuppliers(),
         enabled: !!orgId,
         staleTime: 7 * 24 * 60 * 60 * 1000,
     })
@@ -68,7 +67,7 @@ const RestockForm = ({ item, onCompleteChange, onClose }: RestockFormProps) => {
     const queryClient = useQueryClient()
     const {mutate: restockMutation, isPending: restocking} = useMutation({
         mutationKey: ["restock-inventory", orgId, item.id],
-        mutationFn: (values: RestockValues) => restockInventory(values, role as Roles),
+        mutationFn: (values: RestockValues) => restockInventory(values),
         onMutate: () => {
             const toastId = toast.loading(`Restocking ${item.name}...`)
             return { toastId }

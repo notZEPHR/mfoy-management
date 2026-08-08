@@ -19,7 +19,6 @@ import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
 import {addItem, updateItem} from "@/lib/actions/lodge/items/mutations";
 import {Switch} from "@/components/ui/switch";
 import {Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
-import {Roles} from "@/types/utils";
 
 export type LodgeItemValues = z.input<typeof AddLodgeItemSchema>
 
@@ -43,7 +42,7 @@ const toDateInput = (value: Date | string | null | undefined) => {
 
 const LodgeItem = ({ mode, defaultValues, onCompleteChange, onClose }: LodgeItemProps) => {
     const {isOnline} = useNetwork()
-    const {activeOrganization, role} = useOrg()
+    const {activeOrganization} = useOrg()
     const [isComplete, setIsComplete] = useState(false)
     const [lowStockOn, setLowStockOn] = useState(defaultValues?.reorderThreshold != null)
     const [rotationOn, setRotationOn] = useState(defaultValues?.replaceEveryDays != null)
@@ -72,7 +71,7 @@ const LodgeItem = ({ mode, defaultValues, onCompleteChange, onClose }: LodgeItem
     const queryClient = useQueryClient()
     const { mutate: addItemMutation, isPending: addingItem } = useMutation({
         mutationKey: ["add-items", orgId],
-        mutationFn: (values: LodgeItemValues) => addItem(values, role as Roles),
+        mutationFn: (values: LodgeItemValues) => addItem(values),
         onMutate: () => {
             const toastId = toast.loading("Adding item...")
             return { toastId }
@@ -93,7 +92,7 @@ const LodgeItem = ({ mode, defaultValues, onCompleteChange, onClose }: LodgeItem
 
     const {mutate: updateItemMutation, isPending: updatingItem} = useMutation({
         mutationKey: ['update-item', orgId],
-        mutationFn: (values: LodgeItemValues) => updateItem(values, role as Roles),
+        mutationFn: (values: LodgeItemValues) => updateItem(values),
         onMutate: () => {
             const toastId = toast.loading("Updating item...")
             return { toastId }

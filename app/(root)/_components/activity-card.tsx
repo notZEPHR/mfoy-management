@@ -8,14 +8,13 @@ import {listRecentActivities} from "@/lib/actions/dashboard/queries";
 import { useQuery } from "@tanstack/react-query";
 import {Skeleton} from "@/components/ui/skeleton";
 import {useOrg} from "@/lib/context/org-context";
-import {Roles} from "@/types/utils";
 
 const ActivityCard = ({ orgId }: { orgId?: string }) => {
-    const {isOrgLoading, role} = useOrg()
+    const {isOrgLoading} = useOrg()
 
     const {data: activities = [], isLoading: loadingActivities} = useQuery({
         queryKey: ['activities', orgId],
-        queryFn: () => listRecentActivities(role as Roles),
+        queryFn: () => listRecentActivities(),
         enabled: !!orgId,
         staleTime: 24 * 60 * 60 * 1000,
     })

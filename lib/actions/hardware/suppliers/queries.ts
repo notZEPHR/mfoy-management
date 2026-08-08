@@ -1,13 +1,10 @@
 'use server'
 
-import {apiAuthentication} from "@/lib/server/api-authentication";
 import {getSupplierAction} from "@/lib/dal/hardware/suppliers";
-import {Roles} from "@/types/utils";
+import {requirePermission} from "@/lib/permissions/resolve";
 
-export const listSuppliers = async (role: Roles) => {
-    const {organizationId} = await apiAuthentication()
-
-    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
+export const listSuppliers = async () => {
+    const {organizationId} = await requirePermission("suppliers", "view")
 
     try {
         return await getSupplierAction(organizationId)

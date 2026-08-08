@@ -1,12 +1,11 @@
 'use server'
 
-import {apiAuthentication} from "@/lib/server/api-authentication";
+import {requirePermission} from "@/lib/permissions/resolve";
 import {createSupplier, deleteSupplierAction, updateSupplierAction, importSuppliers, type ImportSupplierRow, type SupplierImportResult} from "@/lib/dal/hardware/suppliers";
 import {supplier} from "@/drizzle/schema/supplier-schema";
 import {SupplierImportRowSchema, type SupplierImportRow} from "@/lib/import/supplier-import";
 import {toLocalPhone} from "@/lib/utils";
 import z from "zod";
-import {Roles} from "@/types/utils";
 
 type MutateSupplier = typeof supplier.$inferInsert;
 
@@ -20,12 +19,8 @@ const ImportPayloadSchema = z.array(SupplierImportRowSchema).min(1).max(1000);
 const normalizeSupplierPhone = (phone: string | null | undefined): string | null =>
     phone && phone.trim() !== "" ? toLocalPhone(phone) : null
 
-export const addSupplier = async (data: Omit<MutateSupplier, "id" | "organizationId">, role: Roles) => {
-    const {organizationId, session, userId} = await apiAuthentication()
-
-    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
-
-    const userName = session.user.name
+export const addSupplier = async (data: Omit<MutateSupplier, "id" | "organizationId">) => {
+    const {organizationId, userId, userName} = await requirePermission("suppliers", "create")
 
     const payload = {...data, phone: normalizeSupplierPhone(data.phone)}
 
@@ -37,12 +32,8 @@ export const addSupplier = async (data: Omit<MutateSupplier, "id" | "organizatio
     }
 }
 
-export const updateSupplier = async (data: Omit<MutateSupplier, "organizationId">, role: Roles) => {
-    const {organizationId, session, userId} = await apiAuthentication()
-
-    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
-
-    const userName = session.user.name
+export const updateSupplier = async (data: Omit<MutateSupplier, "organizationId">) => {
+    const {organizationId, userId, userName} = await requirePermission("suppliers", "edit")
 
     if (!data.id) throw new Error("Supplier ID is required")
 
@@ -57,12 +48,8 @@ export const updateSupplier = async (data: Omit<MutateSupplier, "organizationId"
     }
 }
 
-export const removeSupplier = async (supplierId: string, role: Roles) => {
-    const {organizationId, session, userId} = await apiAuthentication()
-
-    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
-
-    const userName = session.user.name
+export const removeSupplier = async (supplierId: string) => {
+    const {organizationId, userId, userName} = await requirePermission("suppliers", "delete")
 
     try {
         return await deleteSupplierAction(supplierId, organizationId, userId, userName)
@@ -72,10 +59,8 @@ export const removeSupplier = async (supplierId: string, role: Roles) => {
     }
 }
 
-export const importSupplierRows = async (rows: SupplierImportRow[], role: Roles): Promise<SupplierImportResult> => {
-    const {organizationId, session, userId} = await apiAuthentication()
-
-    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
+export const importSupplierRows = async (rows: SupplierImportRow[]): Promise<SupplierImportResult> => {
+    const {organizationId, userId, userName} = await requirePermission("suppliers", "create")
 
     const parsed = ImportPayloadSchema.safeParse(rows)
     if (!parsed.success) throw new Error("The uploaded data was not in the expected format.")
@@ -90,5 +75,5 @@ export const importSupplierRows = async (rows: SupplierImportRow[], role: Roles)
         status: row.status,
     }))
 
-    return importSuppliers(payload, organizationId, userId, session.user.name)
+    return importSuppliers(payload, organizationId, userId, userName)
 }

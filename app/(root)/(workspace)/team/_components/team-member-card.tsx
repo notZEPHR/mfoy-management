@@ -45,7 +45,7 @@ const TeamMemberCard = ({ members }: TeamMemberCardProps) => {
     const queryClient = useQueryClient()
     const {mutate: removeMember, isPending: removingMember} = useMutation({
         mutationKey: ['remove-member'],
-        mutationFn: ({ memberId, email }: { memberId: string, email?: string | null }) => deleteMember(memberId, role as Roles, email),
+        mutationFn: ({ memberId, email }: { memberId: string, email?: string | null }) => deleteMember(memberId, email),
         onMutate: () => {
             const toastId = toast.loading('Deleting member...')
             return { toastId }
@@ -65,7 +65,7 @@ const TeamMemberCard = ({ members }: TeamMemberCardProps) => {
 
     const {mutate: resendInvite, isPending: resendingInvite} = useMutation({
         mutationKey: ['resend-invite'],
-        mutationFn: (member: Staff) => resendInvitationMember(role as Roles, member.email, member.role),
+        mutationFn: (member: Staff) => resendInvitationMember(member.email, member.role),
         onMutate: () => {
             const toastId = toast.loading('Resending invitation...')
             return { toastId}

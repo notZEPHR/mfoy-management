@@ -24,10 +24,9 @@ import SearchInput from "@/components/search-input";
 import InfoCard from "@/app/(root)/_components/info-card";
 import Pagination from "@/app/(root)/_components/pagination";
 import DataTable from "@/app/(root)/_components/data-table";
-import {Roles} from "@/types/utils";
 
 const InventoryTypesWrapper = () => {
-    const { activeOrganization, isOrgLoading, role } = useOrg();
+    const { activeOrganization, isOrgLoading } = useOrg();
     const { isOnline } = useNetwork();
     const orgId = activeOrganization?.id;
     const queryClient = useQueryClient();
@@ -43,7 +42,7 @@ const InventoryTypesWrapper = () => {
 
     const { data: types = [], isLoading: loadingTypes } = useQuery({
         queryKey: ["product-types", orgId],
-        queryFn: () => listProductTypes(role as Roles),
+        queryFn: () => listProductTypes(),
         enabled: !!orgId,
         staleTime: 5 * 60 * 1000,
     });
@@ -58,7 +57,7 @@ const InventoryTypesWrapper = () => {
     const paginatedItems = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
     const { mutate: remove, isPending: removing } = useMutation({
-        mutationFn: (id: string) => deleteProductType(id, role as Roles),
+        mutationFn: (id: string) => deleteProductType(id),
         onMutate: () => {
             const toastId = toast.loading("Deleting type...");
             return { toastId };
