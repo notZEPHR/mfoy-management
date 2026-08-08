@@ -6,7 +6,10 @@ import {apiAuthentication} from "@/lib/server/api-authentication";
 import {getAuditActors, getAuditLog} from "@/lib/dal/audit";
 import {typesForCategory} from "@/lib/audit";
 
-const PAGE_SIZE = 25
+// Mirrors the options offered by the shared Pagination component. Any other
+// value from the client is coerced to the default so limit stays bounded.
+const PAGE_SIZES = [10, 20, 30, 40, 50]
+const DEFAULT_PAGE_SIZE = 10
 
 export type AuditRange = "all" | "7d" | "30d" | "90d" | "12m"
 
@@ -16,6 +19,7 @@ export type AuditQuery = {
     category?: string
     range?: AuditRange
     page?: number
+    pageSize?: number
 }
 
 // The audit log is owner-only. Role is read from the active membership on the
@@ -44,6 +48,7 @@ export const listAuditLog = async (query: AuditQuery) => {
     await requireOwner()
 
     const page = Number.isInteger(query.page) && query.page! > 0 ? query.page! : 1
+    const pageSize = PAGE_SIZES.includes(query.pageSize!) ? query.pageSize! : DEFAULT_PAGE_SIZE
     const types = typesForCategory(query.category)
 
     const { rows, total } = await getAuditLog(organizationId, {
@@ -51,11 +56,11 @@ export const listAuditLog = async (query: AuditQuery) => {
         userId: query.userId || undefined,
         types,
         from: rangeStart(query.range),
-        limit: PAGE_SIZE,
-        offset: (page - 1) * PAGE_SIZE,
+        limit: pageSize,
+        offset: (page - 1) * pageSize,
     })
 
-    return { rows, total, page, pageSize: PAGE_SIZE, pageCount: Math.max(1, Math.ceil(total / PAGE_SIZE)) }
+    return { rows, total, page, pageSize, pageCount: Math.max(1, Math.ceil(total / pageSize)) }
 }
 
 export const listAuditActors = async () => {

@@ -1,16 +1,13 @@
 'use server'
 
-import {apiAuthentication} from "@/lib/server/api-authentication";
 import {getPaymentAction} from "@/lib/dal/lodge/payments";
-import {Roles} from "@/types/utils";
+import {requirePermission} from "@/lib/permissions/resolve";
 
-export const listPayments = async (year: number, month: number, role: Roles) => {
-    const {organizationId} = await apiAuthentication()
-
-    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
+export const listPayments = async (year: number, month: number) => {
+    const {organizationId} = await requirePermission("payments", "view")
 
     try {
-        return await getPaymentAction(organizationId,year, month)
+        return await getPaymentAction(organizationId, year, month)
     } catch (error) {
         throw error
     }

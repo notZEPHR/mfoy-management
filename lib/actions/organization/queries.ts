@@ -1,13 +1,10 @@
 'use server'
 
-import {apiAuthentication} from "@/lib/server/api-authentication";
 import {checkOrganizationSlugAction, listOrganizationInvitationsAction} from "@/lib/dal/organization";
-import {Roles} from "@/types/utils";
+import {requireOwner} from "@/lib/permissions/resolve";
 
-export const listOrganizationInvitations = async (role: Roles) => {
-    const {organizationId} = await apiAuthentication()
-
-    if (role !== "owner") throw new Error("Unauthorized")
+export const listOrganizationInvitations = async () => {
+    const {organizationId} = await requireOwner()
     try {
         return await listOrganizationInvitationsAction(organizationId)
     } catch (error) {

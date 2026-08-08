@@ -11,8 +11,6 @@ import {useNetwork} from "@/components/providers/network-provider";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {updateOrganization} from "@/lib/actions/organization/mutations";
-import {Roles} from "@/types/utils";
-import {useOrg} from "@/lib/context/org-context";
 
 type Values = z.input<typeof GeneralSettingsSchema>
 
@@ -22,7 +20,6 @@ interface GeneralSettingFormProps {
 
 const GeneralSettingForm = ({ defaultValues }: GeneralSettingFormProps) => {
     const {isOnline} = useNetwork()
-    const {role} = useOrg()
 
     const { control, formState: {isValid}, handleSubmit, reset } = useForm<Values>({
         resolver: zodResolver(GeneralSettingsSchema),
@@ -39,7 +36,7 @@ const GeneralSettingForm = ({ defaultValues }: GeneralSettingFormProps) => {
 
     const {mutate, isPending} = useMutation({
         mutationKey: ["update-organization-details"],
-        mutationFn: ({ name }: Values)=> updateOrganization(name, role as Roles),
+        mutationFn: ({ name }: Values)=> updateOrganization(name),
         onMutate: () => {
             const toastId = toast.loading("Updating organization details...")
             return { toastId }

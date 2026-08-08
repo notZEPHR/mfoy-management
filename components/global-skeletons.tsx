@@ -673,3 +673,89 @@ export const LineChartSkeleton = () => {
         </div>
     )
 }
+
+const RoleCardSkeleton = () => (
+    <div className="bg-card shadow-md styled-shape rounded-lg p-3.5">
+        <div className="flex items-start gap-3">
+            <Skeleton className="w-8 h-8 styled-shape rounded-lg shrink-0" />
+            <div className="flex-1 space-y-2">
+                <Skeleton className="h-3.5 w-24 styled-shape rounded" />
+                <Skeleton className="h-2.5 w-full styled-shape rounded" />
+                <Skeleton className="h-2.5 w-16 styled-shape rounded mt-1" />
+            </div>
+        </div>
+    </div>
+)
+
+const MatrixGroupSkeleton = ({rows}: {rows: number}) => (
+    <div className="bg-card shadow-md styled-shape rounded-lg overflow-hidden">
+        <div className="px-4 py-2.5 border-b border-border bg-muted/30">
+            <Skeleton className="h-2.5 w-20 styled-shape rounded" />
+        </div>
+        {/* header row */}
+        <div className="flex items-center justify-between px-4 py-2 border-b border-border">
+            <Skeleton className="h-2.5 w-16 styled-shape rounded" />
+            <div className="flex items-center gap-6">
+                {Array.from({length: 5}).map((_, i) => (
+                    <Skeleton key={i} className="h-2.5 w-8 styled-shape rounded" />
+                ))}
+            </div>
+        </div>
+        {/* resource rows */}
+        {Array.from({length: rows}).map((_, i) => (
+            <div key={i} className="flex items-center justify-between px-4 py-2.5 border-b border-border last:border-b-0">
+                <div className="space-y-1.5">
+                    <Skeleton className="h-3 w-28 styled-shape rounded" />
+                    <Skeleton className="h-2 w-40 styled-shape rounded" />
+                </div>
+                <div className="flex items-center gap-6">
+                    {Array.from({length: 5}).map((_, j) => (
+                        <Skeleton key={j} className="w-5 h-5 styled-shape rounded-md" />
+                    ))}
+                </div>
+            </div>
+        ))}
+    </div>
+)
+
+export const RolesSkeleton = () => {
+    return (
+        <div className="space-y-5">
+            {/* Header */}
+            <div className="space-y-1.5">
+                <Skeleton className="h-4 w-40 styled-shape rounded" />
+                <Skeleton className="h-3 w-72 styled-shape rounded" />
+            </div>
+
+            <div className="grid lg:grid-cols-[300px_1fr] gap-5 items-start">
+                {/* Role list */}
+                <div className="space-y-2">
+                    {Array.from({length: 3}).map((_, i) => (
+                        <RoleCardSkeleton key={i} />
+                    ))}
+                </div>
+
+                {/* Detail + matrix */}
+                <div className="space-y-4">
+                    <div className="bg-card shadow-md styled-shape rounded-lg p-4">
+                        <div className="space-y-2">
+                            <Skeleton className="h-4 w-24 styled-shape rounded" />
+                            <Skeleton className="h-3 w-56 styled-shape rounded" />
+                        </div>
+                        <div className="flex items-center justify-between gap-3 mt-3 pt-3 border-t border-border">
+                            <div className="flex -space-x-2">
+                                {Array.from({length: 3}).map((_, i) => (
+                                    <Skeleton key={i} className="w-6 h-6 rounded-full ring-2 ring-card" />
+                                ))}
+                            </div>
+                            <Skeleton className="h-2.5 w-24 styled-shape rounded" />
+                        </div>
+                    </div>
+
+                    <MatrixGroupSkeleton rows={5} />
+                    <MatrixGroupSkeleton rows={4} />
+                </div>
+            </div>
+        </div>
+    )
+}

@@ -14,6 +14,7 @@
     "lint": "eslint",
     "cron:reminders": "pnpm dlx tsx --env-file=.env scripts/trigger-reminders.ts",
     "db:recompute-attrs": "pnpm dlx tsx --env-file=.env scripts/recompute-attributes-keys.ts",
+    "db:seed-roles": "pnpm dlx tsx --env-file=.env scripts/seed-roles.ts",
     "test": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage"

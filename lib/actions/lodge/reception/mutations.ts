@@ -1,6 +1,5 @@
 'use server'
 
-import {apiAuthentication} from "@/lib/server/api-authentication";
 import {
     createShiftAction,
     updateShiftAction,
@@ -8,17 +7,12 @@ import {
     setRosterAssignment,
 } from "@/lib/dal/lodge/reception";
 import {toDateInputValue} from "@/lib/utils";
-import {Roles} from "@/types/utils";
-
-const assertManager = (role: Roles) => {
-    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized");
-};
+import {requirePermission} from "@/lib/permissions/resolve";
 
 type ShiftInput = { name: string; label?: string | null; sortOrder?: number };
 
-export const createShift = async (data: ShiftInput, role: Roles) => {
-    const {organizationId, userId} = await apiAuthentication();
-    assertManager(role);
+export const createShift = async (data: ShiftInput) => {
+    const {organizationId, userId} = await requirePermission("reception", "edit");
     if (!data.name?.trim()) throw new Error("A shift name is required.");
     return createShiftAction(
         { name: data.name.trim(), label: data.label ?? null, sortOrder: data.sortOrder ?? 0 },
@@ -27,9 +21,8 @@ export const createShift = async (data: ShiftInput, role: Roles) => {
     );
 };
 
-export const updateShift = async (shiftId: string, data: ShiftInput, role: Roles) => {
-    const {organizationId} = await apiAuthentication();
-    assertManager(role);
+export const updateShift = async (shiftId: string, data: ShiftInput) => {
+    const {organizationId} = await requirePermission("reception", "edit");
     if (!data.name?.trim()) throw new Error("A shift name is required.");
     return updateShiftAction(
         shiftId,
@@ -38,9 +31,8 @@ export const updateShift = async (shiftId: string, data: ShiftInput, role: Roles
     );
 };
 
-export const removeShift = async (shiftId: string, role: Roles) => {
-    const {organizationId} = await apiAuthentication();
-    assertManager(role);
+export const removeShift = async (shiftId: string) => {
+    const {organizationId} = await requirePermission("reception", "edit");
     return deleteShiftAction(shiftId, organizationId);
 };
 
@@ -51,11 +43,9 @@ export const removeShift = async (shiftId: string, role: Roles) => {
 export const assignReceptionist = async (
     shiftId: string,
     staffId: string,
-    role: Roles,
     effectiveFrom?: string,
 ) => {
-    const {organizationId, userId} = await apiAuthentication();
-    assertManager(role);
+    const {organizationId, userId} = await requirePermission("reception", "edit");
     if (!shiftId || !staffId) throw new Error("A shift and a receptionist are required.");
     const from = effectiveFrom ?? toDateInputValue(new Date());
     return setRosterAssignment(shiftId, staffId, organizationId, userId, from);

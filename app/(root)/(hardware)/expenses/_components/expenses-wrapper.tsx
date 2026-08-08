@@ -1,4 +1,5 @@
 'use client'
+import {Can} from "@/lib/permissions/client"
 
 import SearchInput from "@/components/search-input";
 import {
@@ -23,7 +24,7 @@ import {Textarea} from "@/components/ui/textarea";
 import {useOrg} from "@/lib/context/org-context";
 import {ExpensesSkeleton} from "@/components/global-skeletons";
 import {useNetwork} from "@/components/providers/network-provider";
-import {ExpenseType, Roles} from "@/types/utils";
+import {ExpenseType} from "@/types/utils";
 import {listExpenses} from "@/lib/actions/expenses/queries";
 import {useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {Skeleton} from "@/components/ui/skeleton";
@@ -50,7 +51,7 @@ const ExpensesWrapper = () => {
     const [importOpen, setImportOpen] = useState(false);
     const [editExpenseId, setEditExpenseId] = useState<string | null>(null);
     const [deleteExpenseId, setDeleteExpenseId] = useState<string | undefined>(undefined)
-    const {isOrgSwitching, isOrgLoading, activeOrganization, role} = useOrg()
+    const {isOrgSwitching, isOrgLoading, activeOrganization} = useOrg()
     const {isOnline} = useNetwork()
 
     const now = new Date()
@@ -62,7 +63,7 @@ const ExpensesWrapper = () => {
     const orgId = activeOrganization?.id;
     const {data: expenses = [], isLoading: loadingExpenses} = useQuery({
         queryKey: ["expenses", orgId, period.year, period.month],
-        queryFn: () => listExpenses(period.year, period.month, role as Roles),
+        queryFn: () => listExpenses(period.year, period.month),
         enabled: !!orgId,
         staleTime: Infinity,
     })
@@ -82,7 +83,7 @@ const ExpensesWrapper = () => {
     const queryClient = useQueryClient()
     const {mutate: deleteExpenseMutation, isPending: deletingExpense} = useMutation({
         mutationKey: ["delete-expense"],
-        mutationFn: (expenseId?: string) => deleteExpense(role as Roles, expenseId),
+        mutationFn: (expenseId?: string) => deleteExpense(expenseId),
         onMutate: () => {
             const toastId = toast.loading("Deleting expense...")
             return {toastId}
@@ -152,13 +153,15 @@ const ExpensesWrapper = () => {
                     setDialog(open)
                     if (!open) setIsFormComplete(false)
                 }}>
-                    <DialogTrigger
-                        render={
-                            <Button disabled={!isOnline} className="flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] styled-shape rounded-lg text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
-                                <Plus size={14} /> New Expense
-                            </Button>
-                        }
-                    />
+                    <Can resource="expenses" action="create">
+                        <DialogTrigger
+                            render={
+                                <Button disabled={!isOnline} className="flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] styled-shape rounded-lg text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
+                                    <Plus size={14} /> New Expense
+                                </Button>
+                            }
+                        />
+                    </Can>
                     <DialogContent className="styled-shape rounded-lg">
                         {!isFormComplete && (
                             <DialogHeader className="flex flex-row gap-3 pt-3">

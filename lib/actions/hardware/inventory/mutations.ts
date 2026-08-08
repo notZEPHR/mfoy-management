@@ -1,6 +1,6 @@
 'use server'
 
-import {apiAuthentication} from "@/lib/server/api-authentication";
+import {requirePermission} from "@/lib/permissions/resolve";
 import {
     addInventoryAction,
     removeInventoryAction,
@@ -17,7 +17,6 @@ import {buildAttributesKey} from "@/lib/utils";
 import {InventoryImportRowSchema, type InventoryImportRow} from "@/lib/import/inventory-import";
 import z from "zod";
 import { eq, and } from "drizzle-orm";
-import {Roles} from "@/types/utils";
 
 // The client validates before calling, but a Server Function is a public
 // endpoint: it must not trust that the payload passed through the form.
@@ -25,12 +24,8 @@ const ImportPayloadSchema = z.array(InventoryImportRowSchema).min(1).max(1000);
 
 type MutateInventory = typeof inventoryItem.$inferInsert;
 
-export const addInventory = async (data: Omit<MutateInventory, "id" | "organizationId">, role: Roles) => {
-    const {organizationId, session, userId} = await apiAuthentication()
-
-    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
-
-    const userName = session.user.name
+export const addInventory = async (data: Omit<MutateInventory, "id" | "organizationId">) => {
+    const {organizationId, userId, userName} = await requirePermission("inventory", "create")
 
     if (!data.typeId) {
         throw new Error("Select a product type.");
@@ -58,12 +53,8 @@ export const addInventory = async (data: Omit<MutateInventory, "id" | "organizat
     }
 }
 
-export const updateInventory = async (data: Omit<MutateInventory, "organizationId">, role: Roles) => {
-    const {organizationId, session, userId} = await apiAuthentication()
-
-    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
-
-    const userName = session.user.name
+export const updateInventory = async (data: Omit<MutateInventory, "organizationId">) => {
+    const {organizationId, userId, userName} = await requirePermission("inventory", "edit")
 
     if (!data.id) throw new Error("Inventory ID is required")
 
@@ -93,12 +84,8 @@ export const updateInventory = async (data: Omit<MutateInventory, "organizationI
     }
 }
 
-export const restockInventory = async (data: { inventoryItemId: string, quantity: number; date: string, supplierId?: string | null }, role: Roles) => {
-    const {organizationId, session, userId} = await apiAuthentication()
-
-    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
-
-    const userName = session.user.name
+export const restockInventory = async (data: { inventoryItemId: string, quantity: number; date: string, supplierId?: string | null }) => {
+    const {organizationId, userId, userName} = await requirePermission("inventory", "edit")
 
     try {
         return await restockInventoryAction(data, organizationId, userId, userName)
@@ -107,12 +94,8 @@ export const restockInventory = async (data: { inventoryItemId: string, quantity
     }
 }
 
-export const removeInventory = async (inventoryId: string, role: Roles) => {
-    const {organizationId, session, userId} = await apiAuthentication()
-
-    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
-
-    const userName = session.user.name
+export const removeInventory = async (inventoryId: string) => {
+    const {organizationId, userId, userName} = await requirePermission("inventory", "delete")
 
     try {
         return await removeInventoryAction(inventoryId, organizationId, userId, userName)
@@ -125,11 +108,8 @@ export const importInventoryRows = async (
     rows: InventoryImportRow[],
     typeId: string,
     recordPurchases: boolean,
-    role: Roles,
 ): Promise<InventoryImportResult> => {
-    const {organizationId, session, userId} = await apiAuthentication()
-
-    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
+    const {organizationId, userId, userName} = await requirePermission("inventory", "create")
 
     if (!typeId) throw new Error("Select a product type.")
 
@@ -146,5 +126,5 @@ export const importInventoryRows = async (
         supplierName: row.supplierName,
     }))
 
-    return importInventory(payload, typeId, organizationId, userId, session.user.name, recordPurchases)
+    return importInventory(payload, typeId, organizationId, userId, userName, recordPurchases)
 }

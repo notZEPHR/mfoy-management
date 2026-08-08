@@ -1,15 +1,13 @@
 'use server'
 
 import {dashboardStats, getSalesByCategory, profitStats, recentActivities, weeklyOccupancy} from "@/lib/dal/dashboard";
-import {apiAuthentication} from "@/lib/server/api-authentication";
+import {requirePermission} from "@/lib/permissions/resolve";
 import {getMonthBoundaries} from "@/lib/utils";
 import {SALES_CATEGORY_DATA} from "@/constants/utils";
-import {Categories, Roles} from "@/types/utils";
+import {Categories} from "@/types/utils";
 
-export const getDashboardData = async (orgType: "lodge" | "hardware", role: Roles) => {
-    const {organizationId} = await apiAuthentication()
-
-    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
+export const getDashboardData = async (orgType: "lodge" | "hardware") => {
+    const {organizationId} = await requirePermission("reports", "view")
 
     const {startOfLastMonth, startOfThisMonth, startOfNextMonth} = getMonthBoundaries()
     try {
@@ -19,10 +17,8 @@ export const getDashboardData = async (orgType: "lodge" | "hardware", role: Role
     }
 }
 
-export const salesByCategory = async (role: Roles) => {
-    const {organizationId} = await apiAuthentication()
-
-    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
+export const salesByCategory = async () => {
+    const {organizationId} = await requirePermission("reports", "view")
 
     const {startOfThisMonth, startOfNextMonth} = getMonthBoundaries()
 
@@ -49,10 +45,8 @@ export const salesByCategory = async (role: Roles) => {
     }
 }
 
-export const getRevenueExpenseChart = async (orgType: "lodge" | "hardware", role: Roles) => {
-    const {organizationId} = await apiAuthentication()
-
-    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
+export const getRevenueExpenseChart = async (orgType: "lodge" | "hardware") => {
+    const {organizationId} = await requirePermission("reports", "view")
 
     const now = new Date()
     const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 11, 1) - 3 * 60 * 60 * 1000)
@@ -64,10 +58,8 @@ export const getRevenueExpenseChart = async (orgType: "lodge" | "hardware", role
     }
 }
 
-export const getWeeklyOccupancy = async (role: Roles) => {
-    const {organizationId} = await apiAuthentication()
-
-    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
+export const getWeeklyOccupancy = async () => {
+    const {organizationId} = await requirePermission("reports", "view")
 
     try {
         return await weeklyOccupancy(organizationId)
@@ -77,10 +69,8 @@ export const getWeeklyOccupancy = async (role: Roles) => {
     }
 }
 
-export const listRecentActivities = async (role: Roles) => {
-    const {organizationId, userId} = await apiAuthentication()
-
-    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
+export const listRecentActivities = async () => {
+    const {organizationId, userId} = await requirePermission("reports", "view")
 
     try {
         return await recentActivities(userId, organizationId)

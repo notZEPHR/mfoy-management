@@ -11,7 +11,6 @@ import Uploader from "@/components/uploader"
 import DownloadTemplateButton from "@/components/download-template-button"
 import { useNetwork } from "@/components/providers/network-provider"
 import { useOrg } from "@/lib/context/org-context"
-import { Roles } from "@/types/utils"
 import { MEASUREMENTS } from "@/constants/utils"
 import { listProductTypes } from "@/lib/actions/hardware/product-types/queries"
 import { listSuppliers } from "@/lib/actions/hardware/suppliers/queries"
@@ -39,18 +38,18 @@ interface InventoryImportFormProps {
 
 const InventoryImportForm = ({ onImported }: InventoryImportFormProps) => {
     const { isOnline } = useNetwork()
-    const { role, activeOrganization } = useOrg()
+    const { activeOrganization } = useOrg()
     const queryClient = useQueryClient()
     const orgId = activeOrganization?.id
 
     const { data: types = [], isLoading: loadingTypes } = useQuery({
         queryKey: ["product-types", orgId],
-        queryFn: () => listProductTypes(role as Roles),
+        queryFn: () => listProductTypes(),
         enabled: !!orgId,
     })
     const { data: supplierList = [], isLoading: loadingSuppliers } = useQuery({
         queryKey: ["suppliers", orgId],
-        queryFn: () => listSuppliers(role as Roles),
+        queryFn: () => listSuppliers(),
         enabled: !!orgId,
     })
     const suppliers: SupplierOption[] = supplierList.map((s) => ({ id: s.id, name: s.name }))
@@ -124,7 +123,7 @@ const InventoryImportForm = ({ onImported }: InventoryImportFormProps) => {
     }
 
     const { mutate: importRows, isPending: importing } = useMutation({
-        mutationFn: async (rows: InventoryImportRow[]) => importInventoryRows(rows, typeId, recordPurchases, role as Roles),
+        mutationFn: async (rows: InventoryImportRow[]) => importInventoryRows(rows, typeId, recordPurchases),
         onSuccess: (result) => {
             if (!result.ok) {
                 if (result.reason === "unknown-type") toast.error("That product type no longer exists. Refresh and try again.")

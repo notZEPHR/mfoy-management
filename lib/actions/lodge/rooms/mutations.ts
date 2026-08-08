@@ -1,6 +1,6 @@
 'use server'
 
-import {apiAuthentication} from "@/lib/server/api-authentication";
+import {requirePermission} from "@/lib/permissions/resolve";
 import {
     createRoomAction,
     deleteRoomAction,
@@ -10,17 +10,13 @@ import {
 } from "@/lib/dal/lodge/rooms";
 import {room} from "@/drizzle/schema/room-schema";
 import {maintenanceLog} from "@/drizzle/schema/maintenance-log-schema";
-import {Roles} from "@/types/utils";
 
 type MutateRoom = typeof room.$inferInsert;
 type SetMaintenance = typeof maintenanceLog.$inferInsert;
 
-export const addRoom = async (data: Omit<MutateRoom, "organizationId">, role: Roles) => {
-    const {organizationId, session, userId} = await apiAuthentication()
+export const addRoom = async (data: Omit<MutateRoom, "organizationId">) => {
+    const {organizationId, userId, userName} = await requirePermission("rooms", "create")
 
-    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
-
-    const userName = session.user.name
     try {
         await createRoomAction(data, organizationId, userId, userName)
         return {message: "Room created successfully"}
@@ -32,12 +28,8 @@ export const addRoom = async (data: Omit<MutateRoom, "organizationId">, role: Ro
     }
 }
 
-export const updateRoom = async (data: Omit<MutateRoom, "organizationId">, role: Roles) => {
-    const {organizationId, session, userId} = await apiAuthentication()
-
-    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
-
-    const userName = session.user.name
+export const updateRoom = async (data: Omit<MutateRoom, "organizationId">) => {
+    const {organizationId, userId, userName} = await requirePermission("rooms", "edit")
 
     if (!data.id) throw new Error("Room ID is required")
 
@@ -52,12 +44,8 @@ export const updateRoom = async (data: Omit<MutateRoom, "organizationId">, role:
     }
 }
 
-export const setMaintenance = async (data: Omit<SetMaintenance, "id" | "organizationId">, role: Roles) => {
-    const {organizationId, session, userId} = await apiAuthentication()
-
-    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
-
-    const userName = session.user.name
+export const setMaintenance = async (data: Omit<SetMaintenance, "id" | "organizationId">) => {
+    const {organizationId, userId, userName} = await requirePermission("rooms", "edit")
 
     try {
         await maintenanceAction(organizationId, data, userId, userName)
@@ -67,12 +55,8 @@ export const setMaintenance = async (data: Omit<SetMaintenance, "id" | "organiza
     }
 }
 
-export const resolveMaintenance = async (roomId: string, role: Roles, maintenanceLogId?: string) => {
-    const {organizationId, session, userId} = await apiAuthentication()
-
-    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
-
-    const userName = session.user.name
+export const resolveMaintenance = async (roomId: string, maintenanceLogId?: string) => {
+    const {organizationId, userId, userName} = await requirePermission("rooms", "edit")
 
     if (!maintenanceLogId) throw new Error("Maintenance log ID is required")
 
@@ -84,12 +68,9 @@ export const resolveMaintenance = async (roomId: string, role: Roles, maintenanc
     }
 }
 
-export const deleteRoom = async (roomId: string, role: Roles) => {
-    const {organizationId, session, userId} = await apiAuthentication()
+export const deleteRoom = async (roomId: string) => {
+    const {organizationId, userId, userName} = await requirePermission("rooms", "delete")
 
-    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
-
-    const userName = session.user.name
     try {
         await deleteRoomAction(roomId, organizationId, userId, userName)
         return {message: "Room deleted successfully"}

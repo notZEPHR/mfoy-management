@@ -1,4 +1,5 @@
 'use client'
+import {Can} from "@/lib/permissions/client"
 
 import SearchInput from "@/components/search-input";
 import {
@@ -20,11 +21,10 @@ import {useNetwork} from "@/components/providers/network-provider";
 import {listStaff} from "@/lib/actions/staff/queries";
 import { useQuery } from "@tanstack/react-query";
 import {Skeleton} from "@/components/ui/skeleton";
-import {Roles} from "@/types/utils";
 
 const TeamWrapper = () => {
     const [search, setSearch] = useState("");
-    const {isOrgSwitching, activeOrganization, isOrgLoading, role} = useOrg()
+    const {isOrgSwitching, activeOrganization, isOrgLoading} = useOrg()
     const {isOnline} = useNetwork()
     const [isFormComplete, setIsFormComplete] = useState(false)
 
@@ -32,7 +32,7 @@ const TeamWrapper = () => {
 
     const {data: staff = [], isLoading: loadingStaff} = useQuery({
         queryKey: ["staff", orgId],
-        queryFn: () => listStaff(role as Roles),
+        queryFn: () => listStaff(),
         enabled: !!orgId,
         staleTime: Infinity,
     })
@@ -62,13 +62,15 @@ const TeamWrapper = () => {
                         setIsFormComplete(false);
                     }
                 }}>
-                    <DialogTrigger
-                        render={
-                            <Button disabled={!isOnline} className="flex items-center justify-center gap-2 px-4 py-5 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] styled-shape rounded-lg text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
-                                <UserPlus size={14} /> Add Staff
-                            </Button>
-                        }
-                    />
+                    <Can resource="team" action="create">
+                        <DialogTrigger
+                            render={
+                                <Button disabled={!isOnline} className="flex items-center justify-center gap-2 px-4 py-5 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] styled-shape rounded-lg text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
+                                    <UserPlus size={14} /> Add Staff
+                                </Button>
+                            }
+                        />
+                    </Can>
                     <DialogContent className="styled-shape rounded-lg">
                         {!isFormComplete && (
                             <DialogHeader className="flex flex-row gap-3 pt-3">

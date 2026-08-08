@@ -6,13 +6,12 @@ import {
     markAllNotificationsReadAction,
     markNotificationReadAction
 } from "@/lib/dal/notifications";
-import {Roles} from "@/types/utils";
 
-export const markNotificationAsRead = async (id: string, role: Roles) => {
+// A member's notifications are their own (userId-scoped), so these need only an
+// authenticated session — no resource permission.
+
+export const markNotificationAsRead = async (id: string) => {
     const {userId} = await apiAuthentication()
-
-    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
-
 
     try {
         return await markNotificationReadAction(userId, id)
@@ -21,11 +20,8 @@ export const markNotificationAsRead = async (id: string, role: Roles) => {
     }
 }
 
-export const markAllNotificationsAsRead = async (role: Roles) => {
+export const markAllNotificationsAsRead = async () => {
     const {organizationId, userId} = await apiAuthentication()
-
-    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
-
 
     try {
         return await markAllNotificationsReadAction(userId, organizationId)
@@ -34,11 +30,8 @@ export const markAllNotificationsAsRead = async (role: Roles) => {
     }
 }
 
-export const clearNotifications = async (role: Roles) => {
+export const clearNotifications = async () => {
     const {organizationId, userId} = await apiAuthentication()
-
-    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
-
 
     try {
         return await clearNotificationsAction(userId, organizationId)
@@ -47,11 +40,8 @@ export const clearNotifications = async (role: Roles) => {
     }
 }
 
-export const dismissInvitationNotifications = async (role: Roles) => {
+export const dismissInvitationNotifications = async () => {
     const {userId} = await apiAuthentication()
-
-    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
-
 
     try {
         return await dismissInvitationNotificationsAction(userId)

@@ -1,4 +1,5 @@
 'use client'
+import {Can} from "@/lib/permissions/client"
 
 import SearchInput from "@/components/search-input";
 import { useState } from "react";
@@ -38,11 +39,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import LodgeItem from "@/app/(root)/(lodge)/items/_components/lodge-item-form";
 import LodgeRestockForm from "@/app/(root)/(lodge)/items/_components/lodge-restock-form";
-import {Roles} from "@/types/utils";
 
 const ItemsWrapper = () => {
     const {isOnline} = useNetwork()
-    const {activeOrganization, isOrgLoading, role} = useOrg()
+    const {activeOrganization, isOrgLoading} = useOrg()
     const [search, setSearch] = useState("");
     const [filter, setFilter] = useState("all");
     const [currentPage, setCurrentPage] = useState(1);
@@ -60,7 +60,7 @@ const ItemsWrapper = () => {
 
     const { data: items = [], isLoading: loadingItems, isFetching } = useQuery({
         queryKey: ["items", orgId],
-        queryFn: () => listItems(role as Roles),
+        queryFn: () => listItems(),
         enabled: !!orgId,
         staleTime: Infinity,
     })
@@ -79,7 +79,7 @@ const ItemsWrapper = () => {
     const queryClient = useQueryClient()
     const {mutate: removeItemMutation, isPending: removingItem} = useMutation({
         mutationKey: ["remove-item", orgId],
-        mutationFn: (id: string) => deleteItem(id, role as Roles),
+        mutationFn: (id: string) => deleteItem(id),
         onMutate: () => {
             const toastId = toast.loading("Removing item...")
             return {toastId}
@@ -139,13 +139,15 @@ const ItemsWrapper = () => {
                     setAddItem(open)
                     if (!open) setIsItemFormComplete(false)
                 }}>
-                    <DialogTrigger
-                        render={
-                            <Button disabled={!isOnline} className="flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] styled-shape rounded-lg text-sm font-bold transition-colors shadow-md md:ml-auto cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
-                                <Plus size={14} /> <span className="md:inline">New Item</span>
-                            </Button>
-                        }
-                    />
+                    <Can resource="items" action="create">
+                        <DialogTrigger
+                            render={
+                                <Button disabled={!isOnline} className="flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] styled-shape rounded-lg text-sm font-bold transition-colors shadow-md md:ml-auto cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
+                                    <Plus size={14} /> <span className="md:inline">New Item</span>
+                                </Button>
+                            }
+                        />
+                    </Can>
                     <DialogContent className="styled-shape styled-shape rounded-lg">
                         {!isItemFormComplete && (
                             <DialogHeader className="flex flex-row gap-3 pt-3">

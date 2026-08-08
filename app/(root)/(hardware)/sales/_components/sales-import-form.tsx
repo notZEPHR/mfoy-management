@@ -9,7 +9,6 @@ import Uploader from "@/components/uploader"
 import DownloadTemplateButton from "@/components/download-template-button"
 import { useNetwork } from "@/components/providers/network-provider"
 import { useOrg } from "@/lib/context/org-context"
-import { Roles } from "@/types/utils"
 import { SALE_STATUS } from "@/constants/utils"
 import { listInventory } from "@/lib/actions/hardware/inventory/queries"
 import { parseWorkbook, describeParseFailure } from "@/lib/import/parse-workbook"
@@ -39,13 +38,13 @@ interface SalesImportFormProps {
 
 const SalesImportForm = ({ onImported }: SalesImportFormProps) => {
     const { isOnline } = useNetwork()
-    const { role, activeOrganization } = useOrg()
+    const { activeOrganization } = useOrg()
     const queryClient = useQueryClient()
     const orgId = activeOrganization?.id
 
     const { data: inventory = [], isLoading: loadingInventory } = useQuery({
         queryKey: ["inventory", orgId],
-        queryFn: () => listInventory(role as Roles),
+        queryFn: () => listInventory(),
         enabled: !!orgId,
     })
 
@@ -107,7 +106,7 @@ const SalesImportForm = ({ onImported }: SalesImportFormProps) => {
     }
 
     const { mutate: importRows, isPending: importing } = useMutation({
-        mutationFn: async (rows: SalesImportRow[]) => importSaleRows(rows, role as Roles),
+        mutationFn: async (rows: SalesImportRow[]) => importSaleRows(rows),
         onSuccess: (result) => {
             if (!result.ok) {
                 // Failures the client could not be certain of: inventory can change

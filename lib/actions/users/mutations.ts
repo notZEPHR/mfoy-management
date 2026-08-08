@@ -5,7 +5,7 @@ import { headers } from "next/headers"
 import { s3 } from "@/lib/cloudflare/s3-client"
 import { PutObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3"
 import {keyFromUrl} from "@/lib/utils";
-import {apiAuthentication} from "@/lib/server/api-authentication";
+import {requireOwner} from "@/lib/permissions/resolve";
 import {Roles} from "@/types/utils";
 
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -63,11 +63,9 @@ export const uploadUserImage = async (formData: FormData): Promise<{ url?: strin
     }
 }
 
-export const resendInvitationMember = async (userRole: Roles, email?: string | null, role?: string | null) => {
+export const resendInvitationMember = async (email?: string | null, role?: string | null) => {
     if (!email || !role) throw new Error("Email and role are required")
-    const {organizationId} = await apiAuthentication()
-
-    if (userRole !== "owner") throw new Error("Unauthorized")
+    const {organizationId} = await requireOwner()
 
     await auth.api.createInvitation({
         body: {

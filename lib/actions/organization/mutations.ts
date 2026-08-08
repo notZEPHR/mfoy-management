@@ -1,14 +1,11 @@
 'use server'
 
-import {apiAuthentication} from "@/lib/server/api-authentication";
 import {auth} from "@/lib/auth/auth";
 import { headers } from "next/headers";
-import {Roles} from "@/types/utils";
+import {requireOwner} from "@/lib/permissions/resolve";
 
-export const cancelInvitation = async (invitationId: string, role: Roles) => {
-    await apiAuthentication()
-
-    if (role !== "owner") throw new Error("Unauthorized")
+export const cancelInvitation = async (invitationId: string) => {
+    await requireOwner()
 
     try {
         return await auth.api.cancelInvitation({
@@ -20,10 +17,8 @@ export const cancelInvitation = async (invitationId: string, role: Roles) => {
     }
 }
 
-export const updateOrganization = async (name: string, role: Roles) => {
-    const {organizationId} = await apiAuthentication()
-
-    if (role !== "owner") throw new Error("Unauthorized")
+export const updateOrganization = async (name: string) => {
+    const {organizationId} = await requireOwner()
 
     try {
         return await auth.api.updateOrganization({

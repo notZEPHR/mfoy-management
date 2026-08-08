@@ -5,8 +5,6 @@ import {keepPreviousData, useQuery} from "@tanstack/react-query"
 import {
     Activity,
     ChevronDown,
-    ChevronLeft,
-    ChevronRight,
     ClipboardList,
     Users,
     ArrowRight,
@@ -17,6 +15,7 @@ import {Skeleton} from "@/components/ui/skeleton"
 import SectionHeader from "@/components/section-header"
 import SearchInput from "@/components/search-input"
 import FilterPills from "@/components/filter-pills"
+import Pagination from "@/app/(root)/_components/pagination"
 import {activityColors, activityIcons} from "@/constants/utils"
 import {categoriesForOrgType} from "@/lib/audit"
 import {cn, formatDate, formatTimeAgo} from "@/lib/utils"
@@ -68,6 +67,7 @@ const AuditWrapper = () => {
     const [category, setCategory] = useState("all")
     const [range, setRange] = useState<AuditRange>("all")
     const [page, setPage] = useState(1)
+    const [pageSize, setPageSize] = useState(10)
     const [expanded, setExpanded] = useState<Set<string>>(new Set())
 
     // Debounce the search box so each keystroke doesn't hit the server.
@@ -76,10 +76,10 @@ const AuditWrapper = () => {
         return () => clearTimeout(t)
     }, [search])
 
-    // Any filter change resets to the first page.
+    // Any filter change (or a new page size) resets to the first page.
     useEffect(() => {
         setPage(1)
-    }, [debounced, userId, category, range])
+    }, [debounced, userId, category, range, pageSize])
 
     // Switching to an org where the selected category doesn't apply (e.g. a
     // hardware "Sales" filter carried into a lodge) falls back to "All".
@@ -95,8 +95,8 @@ const AuditWrapper = () => {
     })
 
     const {data, isLoading, isFetching} = useQuery({
-        queryKey: ["audit", orgId, debounced, userId, category, range, page],
-        queryFn: () => listAuditLog({search: debounced, userId, category, range, page}),
+        queryKey: ["audit", orgId, debounced, userId, category, range, page, pageSize],
+        queryFn: () => listAuditLog({search: debounced, userId, category, range, page, pageSize}),
         enabled: !!orgId && role === "owner",
         placeholderData: keepPreviousData,
     })
@@ -181,9 +181,10 @@ const AuditWrapper = () => {
                 </div>
             </div>
 
-            {/* Results */}
+            {/* Results — skeletons show on first load and on every filter/page
+                change while the next page of data is being fetched. */}
             <div className="bg-card shadow-md styled-shape rounded-lg divide-y divide-border">
-                {isLoading ? (
+                {(isLoading || isFetching) ? (
                     Array.from({length: 8}).map((_, i) => (
                         <div key={i} className="flex items-start gap-3 p-4">
                             <Skeleton className="w-8 h-8 styled-shape rounded-lg shrink-0" />
@@ -208,7 +209,7 @@ const AuditWrapper = () => {
                         const hasDetail = !!(meta && (meta.changes?.length || meta.before || meta.after || meta.count))
                         const isOpen = expanded.has(item.id)
                         return (
-                            <div key={item.id} className={cn("p-4 transition-colors", isFetching && "opacity-70")}>
+                            <div key={item.id} className="p-4 transition-colors">
                                 <div className="flex items-start gap-3">
                                     <div className={cn("w-8 h-8 styled-shape rounded-lg flex items-center justify-center shrink-0 mt-0.5", activityColors[item.type])}>
                                         <Icon size={14} />
@@ -272,28 +273,15 @@ const AuditWrapper = () => {
             </div>
 
             {/* Pagination */}
-            {pageCount > 1 && (
-                <div className="flex items-center justify-between">
-                    <p className="text-xs text-muted-foreground">Page {page} of {pageCount}</p>
-                    <div className="flex items-center gap-2">
-                        <Button
-                            onClick={() => setPage((p) => Math.max(1, p - 1))}
-                            disabled={page <= 1 || isFetching}
-                            variant="outline"
-                            className="flex items-center gap-1 px-3 py-2 border border-border bg-background hover:bg-muted text-foreground styled-shape rounded-lg text-sm font-semibold disabled:opacity-40 cursor-pointer"
-                        >
-                            <ChevronLeft size={14} /> Prev
-                        </Button>
-                        <Button
-                            onClick={() => setPage((p) => Math.min(pageCount, p + 1))}
-                            disabled={page >= pageCount || isFetching}
-                            variant="outline"
-                            className="flex items-center gap-1 px-3 py-2 border border-border bg-background hover:bg-muted text-foreground styled-shape rounded-lg text-sm font-semibold disabled:opacity-40 cursor-pointer"
-                        >
-                            Next <ChevronRight size={14} />
-                        </Button>
-                    </div>
-                </div>
+            {!isLoading && total > 0 && (
+                <Pagination
+                    currentPage={page}
+                    totalPages={pageCount}
+                    pageSize={pageSize}
+                    totalItems={total}
+                    onPageChange={setPage}
+                    onPageSizeChange={setPageSize}
+                />
             )}
         </div>
     )

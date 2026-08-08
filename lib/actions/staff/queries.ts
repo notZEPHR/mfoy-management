@@ -1,13 +1,12 @@
 'use server'
 
-import {apiAuthentication} from "@/lib/server/api-authentication";
 import {getStaffAction} from "@/lib/dal/staff";
-import {Roles, Staff} from "@/types/utils";
+import {requirePermission} from "@/lib/permissions/resolve";
+import {Staff} from "@/types/utils";
 
-export const listStaff = async (role: Roles): Promise<Staff[]> => {
-    const {organizationId} = await apiAuthentication()
+export const listStaff = async (): Promise<Staff[]> => {
+    const {organizationId} = await requirePermission("team", "view")
 
-    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
     try {
         return await getStaffAction(organizationId)
     } catch (error) {

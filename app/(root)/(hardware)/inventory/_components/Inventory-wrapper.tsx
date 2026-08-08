@@ -1,4 +1,5 @@
 'use client'
+import {Can} from "@/lib/permissions/client"
 
 import {useState} from 'react'
 import {INVENTORY_FILTERS} from "@/constants/utils";
@@ -38,7 +39,6 @@ import {Spinner} from "@/components/ui/spinner";
 import {removeInventory} from "@/lib/actions/hardware/inventory/mutations";
 import { toast } from "sonner";
 import RestockForm from "@/app/(root)/(hardware)/inventory/_components/restock-form";
-import {Roles} from "@/types/utils";
 
 const InventoryWrapper = () => {
     const [search, setSearch] = useState("");
@@ -53,13 +53,13 @@ const InventoryWrapper = () => {
     const [deleteInventoryItemId, setDeleteInventoryItemId] = useState<string | null>(null);
     const [isRestockFormComplete, setIsRestockFormComplete] = useState<boolean>(false);
     const [restockInventoryId, setRestockInventoryId] = useState<string | null>(null);
-    const {isOrgSwitching, isOrgLoading, activeOrganization, role} = useOrg()
+    const {isOrgSwitching, isOrgLoading, activeOrganization} = useOrg()
     const {isOnline} = useNetwork()
 
     const orgId = activeOrganization?.id
     const {data: inventoryItems = [], isLoading: loadingInventoryItems, isFetching} = useQuery({
         queryKey: ["inventory", orgId],
-        queryFn: () => listInventory(role as Roles),
+        queryFn: () => listInventory(),
         enabled: !!orgId,
         staleTime: 7 * 60 * 60 * 1000,
     })
@@ -78,7 +78,7 @@ const InventoryWrapper = () => {
     const queryClient = useQueryClient()
     const {mutate: removeInventoryMutation, isPending: removingInventory} = useMutation({
         mutationKey: ["remove-inventory", orgId],
-        mutationFn: (id: string) => removeInventory(id, role as Roles),
+        mutationFn: (id: string) => removeInventory(id),
         onMutate: () => {
             const toastId = toast.loading("Removing inventory item...")
             return {toastId}
@@ -133,13 +133,15 @@ const InventoryWrapper = () => {
                         setIsFormComplete(false)
                     }
                 }}>
-                    <DialogTrigger
-                        render={
-                            <Button disabled={!isOnline} className="flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] styled-shape rounded-lg text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
-                                <Plus size={14} /> <span className="md:inline">Add Item</span>
-                            </Button>
-                        }
-                    />
+                    <Can resource="inventory" action="create">
+                        <DialogTrigger
+                            render={
+                                <Button disabled={!isOnline} className="flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] styled-shape rounded-lg text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
+                                    <Plus size={14} /> <span className="md:inline">Add Item</span>
+                                </Button>
+                            }
+                        />
+                    </Can>
                     <DialogContent className="styled-shape rounded-lg">
                         {!isFormComplete && (
                             <DialogHeader className="flex flex-row gap-3 pt-3">

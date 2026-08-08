@@ -1,4 +1,5 @@
 'use client'
+import {Can} from "@/lib/permissions/client"
 
 import {ROOM_FILTERS} from "@/constants/utils";
 import FilterPills from "@/components/filter-pills";
@@ -22,11 +23,10 @@ import {useNetwork} from "@/components/providers/network-provider";
 import {listRooms} from "@/lib/actions/lodge/rooms/queries";
 import { useQuery } from "@tanstack/react-query";
 import {Skeleton} from "@/components/ui/skeleton";
-import {Roles} from "@/types/utils";
 
 const RoomsWrapper = () => {
     const [filter, setFilter] = useState("all");
-    const {isOrgSwitching, activeOrganization, isOrgLoading, role} = useOrg()
+    const {isOrgSwitching, activeOrganization, isOrgLoading} = useOrg()
     const {isOnline} = useNetwork()
     const [isFormComplete, setIsFormComplete] = useState(false);
 
@@ -34,7 +34,7 @@ const RoomsWrapper = () => {
 
     const { data: rooms = [], isLoading: loadingRooms } = useQuery({
         queryKey: ['rooms', orgId],
-        queryFn: () => listRooms(role as Roles),
+        queryFn: () => listRooms(),
         enabled: !!orgId,
         staleTime: 24 * 60 * 60 * 1000,
     })
@@ -59,13 +59,15 @@ const RoomsWrapper = () => {
                         setIsFormComplete(false);
                     }
                 }}>
-                    <DialogTrigger
-                        render={
-                            <Button disabled={!isOnline} className="styled-shape rounded-lg flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
-                                <Plus size={14} /> <span className="md:inline">Add Room</span>
-                            </Button>
-                        }
-                    />
+                    <Can resource="rooms" action="create">
+                        <DialogTrigger
+                            render={
+                                <Button disabled={!isOnline} className="styled-shape rounded-lg flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] text-sm font-bold transition-colors shadow-sm md:ml-auto cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
+                                    <Plus size={14} /> <span className="md:inline">Add Room</span>
+                                </Button>
+                            }
+                        />
+                    </Can>
                     <DialogContent className="styled-shape rounded-lg">
                         {!isFormComplete && (
                             <DialogHeader className="flex flex-row gap-3 pt-3">

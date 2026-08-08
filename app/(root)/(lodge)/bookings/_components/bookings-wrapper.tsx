@@ -28,11 +28,12 @@ import {
     AlertDialogTrigger
 } from "@/components/ui/alert-dialog";
 import BookingForm from "@/app/(root)/(lodge)/bookings/_components/booking-form";
-import {Booking, BookingStatus, PaymentMethod, Roles} from "@/types/utils";
+import {Booking, BookingStatus, PaymentMethod} from "@/types/utils";
 import {useOrg} from "@/lib/context/org-context";
 import {BookingSkeleton} from "@/components/global-skeletons";
 import {useNetwork} from "@/components/providers/network-provider";
 import {listBookings} from "@/lib/actions/lodge/bookings/queries";
+import {Can} from "@/lib/permissions/client";
 import {useQuery} from "@tanstack/react-query";
 import {Skeleton} from "@/components/ui/skeleton";
 import {listRooms} from "@/lib/actions/lodge/rooms/queries";
@@ -52,7 +53,7 @@ const BookingsWrapper = () => {
     const [editBookingId, setEditBookingId] = useState<string | null>(null);
     const [isBookingFormComplete, setIsBookingFormComplete] = useState<boolean>(false);
     const [isEditBookingFormComplete, setIsEditBookingFormComplete] = useState<boolean>(false);
-    const {isOrgSwitching, isOrgLoading, activeOrganization, role} = useOrg()
+    const {isOrgSwitching, isOrgLoading, activeOrganization} = useOrg()
     const {isOnline} = useNetwork()
 
     const orgId = activeOrganization?.id
@@ -64,7 +65,7 @@ const BookingsWrapper = () => {
     })
     const { data: roomData = [], isLoading: loadingRooms } = useQuery({
         queryKey: ['rooms', orgId],
-        queryFn: () => listRooms(role as Roles),
+        queryFn: () => listRooms(),
         enabled: !!orgId,
         staleTime: 24 * 60 * 60 * 1000,
     })
@@ -72,7 +73,7 @@ const BookingsWrapper = () => {
 
     const {data: bookings = [], isLoading: isBookingsLoading, isFetching} = useQuery({
         queryKey: ['bookings', orgId, period.year, period.month],
-        queryFn: () => listBookings(period.year, period.month, role as Roles),
+        queryFn: () => listBookings(period.year, period.month),
         enabled: !!orgId,
         staleTime: 24 * 60 * 60 * 1000,
     })
@@ -80,7 +81,7 @@ const BookingsWrapper = () => {
     const isLoading = isOrgLoading || isBookingsLoading;
 
     const { mutate: checkInGuest, isPending: checkingInGuest } = useBookingStatusMutation(
-        ({ bookingId, roomId, guestName }) => checkIn(role as Roles, bookingId, roomId, guestName),
+        ({ bookingId, roomId, guestName }) => checkIn(bookingId, roomId, guestName),
         "checked-in",
         "Guest checked in",
         // "Failed to check in guest",
@@ -89,7 +90,7 @@ const BookingsWrapper = () => {
     )
 
     const { mutate: checkOutGuest, isPending: checkingOutGuest } = useBookingStatusMutation(
-        ({ bookingId, roomId, guestName }) => checkOut(role as Roles, bookingId, roomId, guestName),
+        ({ bookingId, roomId, guestName }) => checkOut(bookingId, roomId, guestName),
         "checked-out",
         "Guest checked out",
         // "Failed to check out guest",
@@ -98,7 +99,7 @@ const BookingsWrapper = () => {
     )
 
     const { mutate: cancelReservation, isPending: cancellingReservation } = useBookingStatusMutation(
-        ({ bookingId, roomId, guestName }) => cancelBooking(role as Roles, bookingId, roomId, guestName),
+        ({ bookingId, roomId, guestName }) => cancelBooking(bookingId, roomId, guestName),
         "cancelled",
         "Reservation cancelled",
         // "Failed to cancel reservation",
@@ -173,13 +174,15 @@ const BookingsWrapper = () => {
                     setAddBooking(open)
                     if (!open) setIsBookingFormComplete(false)
                 }}>
-                    <DialogTrigger
-                        render={
-                            <Button disabled={!isOnline} className="flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] styled-shape rounded-lg text-sm font-bold transition-colors shadow-md md:ml-auto cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
-                                <Plus size={14} /> <span className="md:inline">New Booking</span>
-                            </Button>
-                        }
-                    />
+                    <Can resource="bookings" action="create">
+                        <DialogTrigger
+                            render={
+                                <Button disabled={!isOnline} className="flex items-center justify-center gap-2 px-4 py-2 bg-[#214079] hover:bg-[#1A3260] text-[#FFFFFF] styled-shape rounded-lg text-sm font-bold transition-colors shadow-md md:ml-auto cursor-pointer active:scale-95 active:translate-y-0.5 active:shadow-sm">
+                                    <Plus size={14} /> <span className="md:inline">New Booking</span>
+                                </Button>
+                            }
+                        />
+                    </Can>
                     <DialogContent className="styled-shape styled-shape rounded-lg">
                         {!isBookingFormComplete && (
                             <DialogHeader className="flex flex-row gap-3 pt-3">

@@ -211,6 +211,13 @@
       "when": 1786102226619,
       "tag": "0029_add_audit_metadata",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1786112158038,
+      "tag": "0030_burly_frightful_four",
+      "breakpoints": true
     }
   ]
 }

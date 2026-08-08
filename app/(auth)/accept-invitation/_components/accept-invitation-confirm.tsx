@@ -11,7 +11,6 @@ import { authClient } from "@/lib/auth/auth-client";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import {dismissInvitationNotifications} from "@/lib/actions/notifications/mutations";
-import {Roles} from "@/types/utils";
 
 type AcceptInvitationConfirmProps = {
     invitationId: string;
@@ -44,7 +43,7 @@ const AcceptInvitationConfirm = ({
         },
         onSuccess: async () => {
             try {
-                await dismissInvitationNotifications(role as Roles);
+                await dismissInvitationNotifications();
             } catch (err) {
                 console.error("Failed to dismiss invitation notification", err);
             }

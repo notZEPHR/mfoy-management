@@ -1,13 +1,10 @@
 'use server'
 
-import {apiAuthentication} from "@/lib/server/api-authentication";
 import {getRoomsAction} from "@/lib/dal/lodge/rooms";
-import {Roles} from "@/types/utils";
+import {requirePermission} from "@/lib/permissions/resolve";
 
-export const listRooms = async (role: Roles) => {
-    const {organizationId} = await apiAuthentication()
-
-    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
+export const listRooms = async () => {
+    const {organizationId} = await requirePermission("rooms", "view")
 
     try {
         return await getRoomsAction(organizationId)

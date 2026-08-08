@@ -126,7 +126,10 @@
       "PowerShell(npx drizzle-kit generate --name add_audit_metadata)",
       "PowerShell(npx tsc --noEmit 2>&1)",
       "PowerShell(npm run build 2>&1)",
-      "PowerShell(npm test 2>&1)"
+      "PowerShell(npm test 2>&1)",
+      "PowerShell(npx drizzle-kit generate 2>&1)",
+      "Bash(node -e \"const p=require\\('./package.json'\\); console.log\\(JSON.stringify\\(p.scripts,null,2\\)\\); console.log\\('--- dev deps ---'\\); console.log\\(Object.keys\\(p.devDependencies||{}\\).filter\\(d=>/tsx|ts-node|esbuild|drizzle/.test\\(d\\)\\).join\\(', '\\)\\)\")",
+      "PowerShell(npm run db:seed-roles 2>&1)"
     ]
   }
 }

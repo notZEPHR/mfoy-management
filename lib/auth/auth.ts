@@ -12,6 +12,7 @@ import {sendOrganizationInviteEmail} from "@/lib/emails/send-organization-invite
 import {sendWelcomeEmail} from "@/lib/emails/welcome-email";
 import {staff} from "@/drizzle/schema/staff-schema";
 import {user as userTable} from "@/drizzle/schema/auth-schema";
+import {seedRolesForOrg} from "@/lib/dal/roles";
 
 export const auth = betterAuth({
     appName: "Archispace Management",
@@ -125,6 +126,16 @@ export const auth = betterAuth({
                 })
             },
             organizationHooks: {
+                // Every new organization gets its three system roles seeded with
+                // the baseline presets, so the Roles page and permission checks
+                // have something to resolve against from day one.
+                afterCreateOrganization: async ({ organization }) => {
+                    try {
+                        await seedRolesForOrg(organization.id)
+                    } catch (error) {
+                        console.error("Failed to seed roles for new organization:", error)
+                    }
+                },
                 afterAcceptInvitation: async ({ invitation, user }) => {
                     const email = invitation.email;
                     const organizationId = invitation.organizationId;

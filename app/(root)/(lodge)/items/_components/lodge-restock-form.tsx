@@ -17,7 +17,7 @@ import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
 import SuccessAnimation from "@/app/(root)/_components/success-animation";
 import {formatCurrency} from "@/lib/utils";
 import {restockItem} from "@/lib/actions/lodge/items/mutations";
-import {LodgeItem, Roles} from "@/types/utils";
+import {LodgeItem} from "@/types/utils";
 
 export type LodgeRestockValues = z.input<typeof LodgeRestockSchema>
 
@@ -29,7 +29,7 @@ interface LodgeRestockFormProps {
 
 const LodgeRestockForm = ({ item, onCompleteChange, onClose }: LodgeRestockFormProps) => {
     const {isOnline} = useNetwork()
-    const {activeOrganization, role} = useOrg()
+    const {activeOrganization} = useOrg()
     const [isComplete, setIsComplete] = useState(false)
     const orgId = activeOrganization?.id
 
@@ -56,7 +56,7 @@ const LodgeRestockForm = ({ item, onCompleteChange, onClose }: LodgeRestockFormP
     const queryClient = useQueryClient()
     const {mutate: restockMutation, isPending: restocking} = useMutation({
         mutationKey: ["restock-item", orgId, item.id],
-        mutationFn: (values: LodgeRestockValues) => restockItem(values, role as Roles),
+        mutationFn: (values: LodgeRestockValues) => restockItem(values),
         onMutate: () => {
             const toastId = toast.loading(`Restocking ${item.name}...`)
             return { toastId }

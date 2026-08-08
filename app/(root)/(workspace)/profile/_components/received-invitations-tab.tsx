@@ -15,7 +15,6 @@ import { authClient } from "@/lib/auth/auth-client";
 // import {listUserInvitations} from "@/lib/actions/users/queries";
 import {useOrg} from "@/lib/context/org-context";
 import {dismissInvitationNotifications} from "@/lib/actions/notifications/mutations";
-import {Roles} from "@/types/utils";
 
 type Invitation = {
     id: string;
@@ -29,7 +28,7 @@ type Invitation = {
 const ReceivedInvitationsTab = ({ invitations, isLoading }: { invitations: Invitation[], isLoading?: boolean }) => {
     const { session } = useAuth();
     const { isOnline } = useNetwork();
-    const { refetchOrganizations, role } = useOrg();
+    const { refetchOrganizations } = useOrg();
     const queryClient = useQueryClient();
     const userId = session?.user?.id;
 
@@ -56,7 +55,7 @@ const ReceivedInvitationsTab = ({ invitations, isLoading }: { invitations: Invit
         },
         onSuccess: async (_data, _values, context) => {
             try {
-                await dismissInvitationNotifications(role as Roles)
+                await dismissInvitationNotifications()
             } catch (err) {
                 console.error("Failed to dismiss invitation notification", err)
             }
@@ -86,7 +85,7 @@ const ReceivedInvitationsTab = ({ invitations, isLoading }: { invitations: Invit
         },
         onSuccess: async (_data, _id, context) => {
             try {
-                await dismissInvitationNotifications(role as Roles)
+                await dismissInvitationNotifications()
             } catch (err) {
                 console.error("Failed to dismiss invitation notification", err)
             }

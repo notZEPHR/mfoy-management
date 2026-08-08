@@ -9,7 +9,6 @@ import Uploader from "@/components/uploader"
 import DownloadTemplateButton from "@/components/download-template-button"
 import { useNetwork } from "@/components/providers/network-provider"
 import { useOrg } from "@/lib/context/org-context"
-import { Roles } from "@/types/utils"
 import { COUNTRIES, SUPPLIER_STATUS } from "@/constants/utils"
 import { parseWorkbook, describeParseFailure } from "@/lib/import/parse-workbook"
 import {
@@ -39,7 +38,7 @@ interface SupplierImportFormProps {
 
 const SupplierImportForm = ({ onImported }: SupplierImportFormProps) => {
     const { isOnline } = useNetwork()
-    const { role, activeOrganization } = useOrg()
+    const { activeOrganization } = useOrg()
     const queryClient = useQueryClient()
     const orgId = activeOrganization?.id
 
@@ -95,7 +94,7 @@ const SupplierImportForm = ({ onImported }: SupplierImportFormProps) => {
     }
 
     const { mutate: importRows, isPending: importing } = useMutation({
-        mutationFn: async (rows: SupplierImportRow[]) => importSupplierRows(rows, role as Roles),
+        mutationFn: async (rows: SupplierImportRow[]) => importSupplierRows(rows),
         onSuccess: (result) => {
             if (!result.ok) {
                 // The only expected server-side failure: an email already held by a

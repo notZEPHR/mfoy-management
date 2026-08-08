@@ -25,7 +25,6 @@ import {useEffect, useState } from "react";
 import SuccessAnimation from "@/app/(root)/_components/success-animation";
 import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
 import {listStaff} from "@/lib/actions/staff/queries";
-import {Roles} from "@/types/utils";
 
 export type ExpensesValues = z.input<typeof ExpenseSchema>
 
@@ -39,7 +38,7 @@ interface ExpenseFormProps {
 
 const ExpenseForm = ({ mode, orgType, defaultValues, onCompleteChange, onClose }: ExpenseFormProps) => {
     const {isOnline} = useNetwork()
-    const {activeOrganization, role} = useOrg()
+    const {activeOrganization} = useOrg()
     const [isComplete, setIsComplete] = useState(false)
     const orgId = activeOrganization?.id
 
@@ -76,7 +75,7 @@ const ExpenseForm = ({ mode, orgType, defaultValues, onCompleteChange, onClose }
 
     const {data: staffList = [], isLoading: loadingStaff} = useQuery({
         queryKey: ["staff", orgId],
-        queryFn: () => listStaff(role as Roles),
+        queryFn: () => listStaff(),
         enabled: !!orgId,
         staleTime: Infinity,
     })
@@ -94,7 +93,7 @@ const ExpenseForm = ({ mode, orgType, defaultValues, onCompleteChange, onClose }
     const queryClient = useQueryClient()
     const {mutate: recordExpenseMutation, isPending: recordingExpense} = useMutation({
         mutationKey: ["record-expense"],
-        mutationFn: ({ values, orgType }: { values: ExpensesValues, orgType: string }) => addExpense(values, orgType, role as Roles),
+        mutationFn: ({ values, orgType }: { values: ExpensesValues, orgType: string }) => addExpense(values, orgType),
         onMutate: (values) => {
             const toastId = toast.loading(`Recording ${values.values.type}...`)
             return {toastId}
@@ -115,7 +114,7 @@ const ExpenseForm = ({ mode, orgType, defaultValues, onCompleteChange, onClose }
 
     const {mutate: updateExpenseMutation, isPending: updatingExpense} = useMutation({
         mutationKey: ["update-expense"],
-        mutationFn: ({ values, orgType }: { values: ExpensesValues, orgType: string }) => updateExpense(values, orgType, role as Roles),
+        mutationFn: ({ values, orgType }: { values: ExpensesValues, orgType: string }) => updateExpense(values, orgType),
         onMutate: (values) => {
             const toastId = toast.loading(`Updating ${values.values.type}...`)
             return {toastId}

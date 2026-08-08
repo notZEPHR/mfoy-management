@@ -20,7 +20,7 @@ import {listShifts, resolveShiftReceptionist} from "@/lib/actions/lodge/receptio
 import { toast } from "sonner";
 import SuccessAnimation from "@/app/(root)/_components/success-animation";
 import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
-import {Roles, Room} from "@/types/utils";
+import {Room} from "@/types/utils";
 
 export type BookingValues = z.input<typeof BookingSchema>
 
@@ -37,7 +37,7 @@ interface BookingFormProps {
 
 const BookingForm = ({ mode, roomData, loadingRooms, roomId, existingBookings = [], defaultValues, onCompleteChange, onClose }: BookingFormProps) => {
     const {isOnline} = useNetwork()
-    const {activeOrganization, role} = useOrg()
+    const {activeOrganization} = useOrg()
     const [isComplete, setIsComplete] = useState(false)
 
     const orgId = activeOrganization?.id;
@@ -86,13 +86,13 @@ const BookingForm = ({ mode, roomData, loadingRooms, roomId, existingBookings = 
 
     const { data: shifts = [] } = useQuery({
         queryKey: ["shifts", orgId],
-        queryFn: () => listShifts(role as Roles),
+        queryFn: () => listShifts(),
         enabled: !!orgId,
     })
 
     const { data: resolvedReceptionist, isFetching: resolvingReceptionist } = useQuery({
         queryKey: ["resolve-receptionist", orgId, shiftId, today],
-        queryFn: () => resolveShiftReceptionist(shiftId as string, today, role as Roles),
+        queryFn: () => resolveShiftReceptionist(shiftId as string, today),
         enabled: !!orgId && !!shiftId,
     })
 
@@ -136,7 +136,7 @@ const BookingForm = ({ mode, roomData, loadingRooms, roomId, existingBookings = 
     const queryClient = useQueryClient()
     const {mutate: createBookingMutation, isPending: creatingBooking} = useMutation({
         mutationKey: ['create-booking', orgId, room],
-        mutationFn: (values: BookingValues) => addBooking(values, role as Roles),
+        mutationFn: (values: BookingValues) => addBooking(values),
         onMutate: () => {
             const toastId = toast.loading("Creating booking...")
             return {toastId}
@@ -158,7 +158,7 @@ const BookingForm = ({ mode, roomData, loadingRooms, roomId, existingBookings = 
 
     const {mutate: updateBookingMutation, isPending: updatingBooking} = useMutation({
         mutationKey: ['update-booking', orgId, room],
-        mutationFn: (values: BookingValues) => updateBooking(values, role as Roles),
+        mutationFn: (values: BookingValues) => updateBooking(values),
         onMutate: () => {
             const toastId = toast.loading("Updating booking...")
             return {toastId}

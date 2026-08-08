@@ -17,7 +17,6 @@ import { toast } from "sonner";
 import SuccessAnimation from "@/app/(root)/_components/success-animation";
 import {AnimatePresence, MotionDiv} from "@/app/(root)/_components/lazy-motion";
 import { useState } from "react";
-import {Roles} from "@/types/utils";
 
 type SupplierValues = z.input<typeof SupplierSchema>
 
@@ -30,7 +29,7 @@ interface SupplierFormProps {
 
 const SupplierForm = ({ mode, defaultValues, onCompleteChange, onClose }: SupplierFormProps) => {
     const {isOnline} = useNetwork()
-    const {activeOrganization, role} = useOrg()
+    const {activeOrganization} = useOrg()
     const [isComplete, setIsComplete] = useState<boolean>(false)
     const orgId = activeOrganization?.id
 
@@ -65,7 +64,7 @@ const SupplierForm = ({ mode, defaultValues, onCompleteChange, onClose }: Suppli
     const queryClient = useQueryClient()
     const {mutate: addSupplierMutation, isPending: addingSupplier} = useMutation({
         mutationKey: ["add-supplier", orgId],
-        mutationFn: async (values: SupplierValues) => addSupplier(values, role as Roles),
+        mutationFn: async (values: SupplierValues) => addSupplier(values),
         onMutate: () => {
             const toastId = toast.loading("Adding supplier...")
             return {toastId}
@@ -86,7 +85,7 @@ const SupplierForm = ({ mode, defaultValues, onCompleteChange, onClose }: Suppli
 
     const {mutate: updateSupplierMutation, isPending: updatingSupplier} = useMutation({
         mutationKey: ["update-supplier", orgId],
-        mutationFn: async (values: SupplierValues) => updateSupplier(values, role as Roles),
+        mutationFn: async (values: SupplierValues) => updateSupplier(values),
         onMutate: () => {
             const toastId = toast.loading("Updating supplier...")
             return {toastId}

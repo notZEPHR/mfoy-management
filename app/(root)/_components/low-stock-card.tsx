@@ -19,17 +19,16 @@ import {
 import RestockForm from "@/app/(root)/(hardware)/inventory/_components/restock-form";
 import {Button} from "@/components/ui/button";
 import { useState } from "react";
-import {Roles} from "@/types/utils";
 
 const LowStockCard = () => {
-    const {activeOrganization, role} = useOrg()
+    const {activeOrganization} = useOrg()
     const [restockId, setRestockId] = useState<string | null>(null)
     const [isRestockFormComplete, setIsRestockFormComplete] = useState<boolean>(false);
 
     const orgId = activeOrganization?.id
     const {data: inventoryItems = [], isLoading: loadingInventoryItems} = useQuery({
         queryKey: ["inventory", orgId],
-        queryFn: () => listInventory(role as Roles),
+        queryFn: () => listInventory(),
         enabled: !!orgId,
         staleTime: 7 * 60 * 60 * 1000,
     })

@@ -1,5 +1,4 @@
 "use server";
-import { apiAuthentication } from "@/lib/server/api-authentication";
 import type { AttributeDef } from "@/drizzle/schema/product-type-schema";
 import { and, eq, isNull, count } from "drizzle-orm";
 import {inventoryItem} from "@/drizzle/schema/inventory-item-schema";
@@ -9,7 +8,7 @@ import {
     updateProductTypeAction
 } from "@/lib/dal/hardware/product-types";
 import {deriveKey} from "@/lib/utils";
-import {Roles} from "@/types/utils";
+import {requirePermission} from "@/lib/permissions/resolve";
 
 const normalizeAttributes = (raw: Array<Omit<AttributeDef, "key">>): AttributeDef[] => {
     const seen = new Set<string>();
@@ -34,17 +33,15 @@ export const createProductType = async (values: {
     name: string;
     category: string;
     attributes: Array<Omit<AttributeDef, "key">>;
-}, role: Roles) => {
-    const {organizationId, session} = await apiAuthentication()
-
-    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
+}) => {
+    const {organizationId, userId} = await requirePermission("inventoryTypes", "create")
 
     return createProductTypeAction({
         organizationId,
         name: values.name.trim(),
         category: values.category,
         attributes: normalizeAttributes(values.attributes),
-        createdBy: session.user.id,
+        createdBy: userId,
     });
 }
 
@@ -53,10 +50,8 @@ export const updateProductType = async (values: {
     name: string;
     category: string;
     attributes: Array<Omit<AttributeDef, "key">>;
-}, role: Roles) => {
-    const {organizationId} = await apiAuthentication()
-
-    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
+}) => {
+    const {organizationId} = await requirePermission("inventoryTypes", "edit")
 
     return updateProductTypeAction({
         id: values.id,
@@ -67,11 +62,8 @@ export const updateProductType = async (values: {
     });
 }
 
-export const deleteProductType = async (id: string, role: Roles) => {
-    const {organizationId} = await apiAuthentication()
-
-    if (role !== "admin" && role !== "owner") throw new Error("Unauthorized")
-
+export const deleteProductType = async (id: string) => {
+    const {organizationId} = await requirePermission("inventoryTypes", "delete")
 
     const data = await db
         .select({ value: count() })

@@ -19,7 +19,6 @@ import { useState } from "react";
 import {useOrg} from "@/lib/context/org-context";
 import SuccessAnimation from "@/app/(root)/_components/success-animation";
 import {room} from "@/drizzle/schema/room-schema";
-import {Roles} from "@/types/utils";
 
 type RoomValues = z.input<typeof RoomSchema>
 type Room = typeof room.$inferInsert
@@ -33,7 +32,7 @@ interface RoomFormProps {
 
 const RoomForm = ({ mode, defaultValues, onCompleteChange, onClose }: RoomFormProps) => {
     const {isOnline} = useNetwork()
-    const {activeOrganization, role} = useOrg()
+    const {activeOrganization} = useOrg()
     const [isComplete, setIsComplete] = useState(false)
 
     const { control, handleSubmit, reset } = useForm<RoomValues>({
@@ -60,7 +59,7 @@ const RoomForm = ({ mode, defaultValues, onCompleteChange, onClose }: RoomFormPr
     const queryClient = useQueryClient()
     const {mutate: createRoomMutation, isPending: creatingRoom} = useMutation({
         mutationKey: ["create-room", orgId],
-        mutationFn: (values: RoomValues) => addRoom(values, role as Roles),
+        mutationFn: (values: RoomValues) => addRoom(values),
         onMutate: () => {
             const toastId = toast.loading("Creating room...")
             return { toastId }
@@ -80,7 +79,7 @@ const RoomForm = ({ mode, defaultValues, onCompleteChange, onClose }: RoomFormPr
 
     const {mutate: updateRoomMutation, isPending: updatingRoom} = useMutation({
         mutationKey: ["update-room", orgId],
-        mutationFn: (values: RoomValues) => updateRoom(values, role as Roles),
+        mutationFn: (values: RoomValues) => updateRoom(values),
         onMutate: () => {
             const toastId = toast.loading("Updating room...")
             return { toastId }

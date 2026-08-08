@@ -5,7 +5,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { Clock, Plus, Trash2 } from "lucide-react"
 import { useOrg } from "@/lib/context/org-context"
-import { Roles } from "@/types/utils"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
@@ -24,18 +23,18 @@ const formatTimeLabel = (value: string) => {
 }
 
 const ReceptionWrapper = () => {
-    const { activeOrganization, role, isOrgLoading } = useOrg()
+    const { activeOrganization, isOrgLoading } = useOrg()
     const orgId = activeOrganization?.id
     const queryClient = useQueryClient()
 
     const { data: roster = [], isLoading: loadingRoster } = useQuery({
         queryKey: ["roster", orgId],
-        queryFn: () => getRoster(role as Roles),
+        queryFn: () => getRoster(),
         enabled: !!orgId,
     })
     const { data: receptionists = [], isLoading: loadingReceptionists } = useQuery({
         queryKey: ["receptionists", orgId],
-        queryFn: () => listReceptionists(role as Roles),
+        queryFn: () => listReceptionists(),
         enabled: !!orgId,
     })
 
@@ -56,13 +55,13 @@ const ReceptionWrapper = () => {
     const refreshRoster = () => queryClient.invalidateQueries({ queryKey: rosterKey })
 
     const { mutate: addShift, isPending: addingShift } = useMutation({
-        mutationFn: () => createShift({ name: shiftName, label: shiftLabel }, role as Roles),
+        mutationFn: () => createShift({ name: shiftName, label: shiftLabel }),
         onSuccess: () => { setShiftName(""); setStartTime(""); setEndTime(""); refreshRoster(); toast.success("Shift added") },
         onError: (error) => toast.error(error.message),
     })
 
     const assignMutation = useMutation({
-        mutationFn: (vars: { shiftId: string; staffId: string }) => assignReceptionist(vars.shiftId, vars.staffId, role as Roles),
+        mutationFn: (vars: { shiftId: string; staffId: string }) => assignReceptionist(vars.shiftId, vars.staffId),
         onMutate: async ({ shiftId, staffId }) => {
             toast.success("Roster updated")
             await queryClient.cancelQueries({ queryKey: rosterKey })
@@ -81,7 +80,7 @@ const ReceptionWrapper = () => {
     })
 
     const deleteMutation = useMutation({
-        mutationFn: (shiftId: string) => removeShift(shiftId, role as Roles),
+        mutationFn: (shiftId: string) => removeShift(shiftId),
         onMutate: async (shiftId) => {
             toast.success("Shift removed")
             await queryClient.cancelQueries({ queryKey: rosterKey })
