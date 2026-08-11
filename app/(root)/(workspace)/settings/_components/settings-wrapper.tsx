@@ -27,6 +27,7 @@ import {getNotificationSettingsAction} from "@/lib/actions/notification-settings
 import {toggleNotificationSetting} from "@/lib/actions/notification-settings/mutations";
 import {NotificationSettings} from "@/types/utils";
 import InvitationTab from "@/app/(root)/(workspace)/settings/_components/invitation-tab";
+import InvoiceSettingsTab from "@/app/(root)/(workspace)/settings/_components/invoice-settings-tab";
 
 
 
@@ -34,9 +35,9 @@ const SettingsWrapper = () => {
     const [tab, setTab] = useState("general");
     const [deletingOrg, setDeletingOrg] = useState(false);
     const [open, setOpen] = useState(false);
-    const tabs = ["general", "notifications", "invitations"];
-    // const tabs = ["general", "billing", "integrations", "notifications", "invitations"];
     const {isOrgSwitching, activeOrganization, organizations, setActiveOrganization, role} = useOrg()
+    // Invoices are hardware-only, so the invoice settings tab only shows there.
+    const tabs = ["general", ...(activeOrganization?.type === "hardware" ? ["invoices"] : []), "notifications", "invitations"];
     const {isPending, session} = useAuth()
     const {isOnline} = useNetwork()
 
@@ -279,6 +280,8 @@ const SettingsWrapper = () => {
             {/*        ))}*/}
             {/*    </div>*/}
             {/*)}*/}
+
+            {tab === "invoices" && <InvoiceSettingsTab />}
 
             {tab === "notifications" && (
                 <div className="bg-card shadow-md styled-shape rounded-lg p-6 divide-y divide-border">

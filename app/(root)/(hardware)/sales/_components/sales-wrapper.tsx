@@ -8,6 +8,7 @@ import {
     Plus,
     Upload,
     Edit2,
+    Lock,
 } from "lucide-react";
 import InfoCard from "@/app/(root)/_components/info-card";
 import {formatCurrency, formatDate, toDateInputValue} from "@/lib/utils";
@@ -26,6 +27,8 @@ import {
 import SalesImportForm from "@/app/(root)/(hardware)/sales/_components/sales-import-form";
 import ExportButton from "@/components/export-button";
 import SalesForm from "@/app/(root)/(hardware)/sales/_components/sales-form";
+import InvoicedSaleForm from "@/app/(root)/(hardware)/sales/_components/invoiced-sale-form";
+import {cn} from "@/lib/utils";
 import SearchInput from "@/components/search-input";
 import {Measurements} from "@/types/utils";
 import {useOrg} from "@/lib/context/org-context";
@@ -52,6 +55,7 @@ const SalesWrapper = () => {
     const [pageSize, setPageSize]       = useState(10);
     const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
     const [open, setOpen]               = useState(false);
+    const [batch, setBatch]             = useState(false);
     const [importOpen, setImportOpen]   = useState(false);
     const [isFormComplete, setIsFormComplete] = useState<boolean>(false);
     const [isEditFormComplete, setIsEditFormComplete] = useState<boolean>(false);
@@ -195,7 +199,7 @@ const SalesWrapper = () => {
 
                 <Dialog open={open} onOpenChange={(open) => {
                     setOpen(open)
-                    if (!open) return setIsFormComplete(false)
+                    if (!open) { setIsFormComplete(false); setBatch(false) }
                 }}>
                     <Can resource="sales" action="create">
                         <DialogTrigger
@@ -213,15 +217,31 @@ const SalesWrapper = () => {
                                     <ShoppingCart size={18} className="text-[#214079]" />
                                 </div>
                                 <div className="leading-2">
-                                    <DialogTitle>Add Sale</DialogTitle>
-                                    <DialogDescription>Add and manage sales</DialogDescription>
+                                    <DialogTitle>{batch ? "New sale & invoice" : "Add Sale"}</DialogTitle>
+                                    <DialogDescription>{batch ? "Record a customer's purchase and generate its invoice" : "Record a single product sale"}</DialogDescription>
                                 </div>
                             </DialogHeader>
                         )}
-                        <SalesForm
-                            mode="add"
-                            onCompleteChange={setIsFormComplete}
-                        />
+                        {/* The invoiced (batch) path needs invoice-create rights. */}
+                        <Can resource="invoices" action="create">
+                            {!isFormComplete && (
+                                <div className="flex gap-1 bg-muted styled-shape rounded-lg p-1 mb-1">
+                                    <button type="button" onClick={() => setBatch(false)} className={cn("flex-1 py-1.5 text-xs font-semibold styled-shape rounded-lg cursor-pointer transition-colors", !batch ? "bg-card shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground")}>Single sale</button>
+                                    <button type="button" onClick={() => setBatch(true)} className={cn("flex-1 py-1.5 text-xs font-semibold styled-shape rounded-lg cursor-pointer transition-colors", batch ? "bg-card shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground")}>Batch / invoice</button>
+                                </div>
+                            )}
+                        </Can>
+                        {batch ? (
+                            <InvoicedSaleForm
+                                onCompleteChange={setIsFormComplete}
+                                onClose={() => setOpen(false)}
+                            />
+                        ) : (
+                            <SalesForm
+                                mode="add"
+                                onCompleteChange={setIsFormComplete}
+                            />
+                        )}
                     </DialogContent>
                 </Dialog>
             </div>
@@ -295,15 +315,21 @@ const SalesWrapper = () => {
                                             setIsEditFormComplete(false)
                                         }
                                     }}>
-                                        <Can resource="sales" action="edit">
-                                            <DialogTrigger
-                                                render={
-                                                    <Button variant="ghost" size="icon-sm" title="Edit" className="dark:hover:bg-foreground/10 cursor-pointer">
-                                                        <Edit2 size={12} />
-                                                    </Button>
-                                                }
-                                            />
-                                        </Can>
+                                        {sale.invoiceId ? (
+                                            <Button variant="ghost" size="icon-sm" title="On an invoice — void it to edit" disabled className="opacity-50 cursor-not-allowed">
+                                                <Lock size={12} />
+                                            </Button>
+                                        ) : (
+                                            <Can resource="sales" action="edit">
+                                                <DialogTrigger
+                                                    render={
+                                                        <Button variant="ghost" size="icon-sm" title="Edit" className="dark:hover:bg-foreground/10 cursor-pointer">
+                                                            <Edit2 size={12} />
+                                                        </Button>
+                                                    }
+                                                />
+                                            </Can>
+                                        )}
                                         <DialogContent>
                                             {!isEditFormComplete && (
                                                 <DialogHeader>

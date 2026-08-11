@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { verifySignatureAppRouter } from "@upstash/qstash/nextjs"
 import { getItemsNeedingReminder, markReminded } from "@/lib/dal/lodge/items"
 import { expireLapsedReservations } from "@/lib/dal/lodge/bookings"
+import { notifyOverdueInvoices } from "@/lib/dal/hardware/invoices"
 import { getOrgOwner } from "@/lib/dal/organization"
 import { startCronRun, finishCronRun } from "@/lib/dal/cron-runs"
 import { recordSubmissions } from "@/lib/dal/sms-deliveries"
@@ -77,14 +78,21 @@ async function runReminders(runId: string) {
         console.log(`[reminders] expired ${reservationsExpired} lapsed reservation(s) to no-show`)
     }
 
+    // Same idea for hardware invoices: flag any that just went overdue while unpaid and
+    // notify the org once. Idempotent (stamped), so a retry never double-notifies.
+    const overdueInvoicesFlagged = await notifyOverdueInvoices()
+    if (overdueInvoicesFlagged > 0) {
+        console.log(`[reminders] flagged ${overdueInvoicesFlagged} overdue invoice(s)`)
+    }
+
     const rows = await getItemsNeedingReminder()
 
     // Recorded explicitly rather than returning early untracked: "found 0" and
     // "never ran" look identical otherwise, which is exactly the ambiguity this
     // table exists to remove.
     if (rows.length === 0) {
-        await finishCronRun(runId, { itemsFound: 0 })
-        return NextResponse.json({ ok: true, orgsNotified: 0, reservationsExpired, message: "nothing due" })
+        await finishCronRun(runId, { itemsFound: 0, detail: { reservationsExpired, overdueInvoicesFlagged } })
+        return NextResponse.json({ ok: true, orgsNotified: 0, reservationsExpired, overdueInvoicesFlagged, message: "nothing due" })
     }
 
     // Group by org.
@@ -165,6 +173,7 @@ async function runReminders(runId: string) {
         orgsNotified,
         itemsReminded: remindedIds.length,
         reservationsExpired,
+        overdueInvoicesFlagged,
         failures,
     }
 
@@ -173,6 +182,7 @@ async function runReminders(runId: string) {
         orgsNotified,
         itemsReminded: remindedIds.length,
         failures,
+        detail: { reservationsExpired, overdueInvoicesFlagged },
     })
 
     // A delivery failure means the owner never got the digest, so the run did not do its

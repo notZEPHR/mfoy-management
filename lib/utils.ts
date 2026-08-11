@@ -88,6 +88,15 @@ export const resolveLastReplaced = (
   return lastReplacedAt ? new Date(lastReplacedAt) : new Date()
 }
 
+// A Tanzanian TIN is 9 digits, shown as XXX-XXX-XXX but stored raw (digits only)
+// so the hyphens live only in the presentation layer.
+export const rawTin = (v: string | null | undefined) => (v ?? "").replace(/\D/g, "").slice(0, 9)
+
+export const formatTin = (v: string | null | undefined) => {
+    const d = rawTin(v)
+    return [d.slice(0, 3), d.slice(3, 6), d.slice(6, 9)].filter(Boolean).join("-")
+}
+
 export const formatCurrency = (value: { amount: string }[] | string | number) => {
   const total = Array.isArray(value)
       ? value.reduce((sum, item) => sum + Number(item.amount), 0)

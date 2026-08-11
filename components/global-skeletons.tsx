@@ -424,7 +424,7 @@ export const InvoicesSkeleton = () => {
                         disabled
                         noRing
                         noBorder
-                        placeholder="Search invoices..."
+                        placeholder="Search by customer or number..."
                         className="bg-transparent text-sm text-foreground placeholder:text-muted-foreground flex-1 outline-none"
                         aria-label="Search all invoices"
                     />

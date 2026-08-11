@@ -269,12 +269,15 @@ export const updateSalesAction = async (salesId: string, organizationId: string,
                 measurement: sale.measurement,
                 total: sale.total,
                 status: sale.status,
+                invoiceId: sale.invoiceId,
             })
             .from(sale)
             .where(and(eq(sale.id, salesId), eq(sale.organizationId, organizationId)))
 
         if (!existing) throw new Error("Sale not found")
         if (!existing.inventoryItemId) throw new Error("Product ID not found")
+        // A sale on an invoice is locked — its figures are snapshotted on a document.
+        if (existing.invoiceId) throw new Error("This sale is on an invoice. Void the invoice before editing it.")
 
         // 2. decide before writing anything. Returning after the restore below
         //    would commit it without the matching deduction, inflating stock.

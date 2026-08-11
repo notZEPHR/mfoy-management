@@ -1,13 +1,9 @@
-import ComingSoon from "@/components/coming-soon";
+import InvoicesWrapper from "@/app/(root)/(hardware)/invoices/_components/invoices-wrapper";
 
 const InvoicesPage = () => {
     return (
         <div>
-            {/*<InvoicesWrapper/>*/}
-            <ComingSoon
-                title="Invoice Manager coming soon"
-                description="Invoices for all sales across your organization will be available here."
-            />
+            <InvoicesWrapper/>
         </div>
     )
 }

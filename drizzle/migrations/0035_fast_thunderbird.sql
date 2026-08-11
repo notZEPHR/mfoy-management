@@ -1,0 +1,1 @@
+ALTER TABLE "invoice" ADD COLUMN "overdue_notified_at" timestamp;
