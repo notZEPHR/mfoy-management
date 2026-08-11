@@ -253,3 +253,37 @@ export const OrganizationSchema = z.object({
     name: z.string().min(2, "Name must have at least 2 characters"),
     type: z.string().min(2, "Type must have at least 2 characters")
 })
+
+export const InvoiceSettingsSchema = z.object({
+    businessAddress: z.string().optional(),
+    businessTin: z.string().optional(),
+    businessEmail: z.union([z.email("Invalid email address"), z.literal("")]).optional(),
+    // 0 is allowed for non-VAT businesses.
+    defaultTaxRate: z.number().min(0, "VAT can't be negative").max(100, "VAT can't exceed 100%"),
+    defaultNotes: z.string().optional(),
+    invoicePrefix: z.string().min(1, "Prefix is required").max(10, "Prefix is too long"),
+})
+
+export const PaymentAccountSchema = z.object({
+    id: z.string().optional(),
+    type: z.enum(["bank", "mobile"]),
+    label: z.string().min(1, "A label is required"),
+    accountName: z.string().optional(),
+    number: z.string().min(1, "An account number is required"),
+    showByDefault: z.boolean(),
+})
+
+export const InvoicedSaleSchema = z.object({
+    customerName: z.string().min(1, "Customer name is required"),
+    customerPhone: z.string().optional(),
+    customerTin: z.string().optional(),
+    date: z.string().min(1, "A date is required"),
+    dueDate: z.string().min(1, "A due date is required"),
+    status: z.enum(["completed", "pending"]),
+    notes: z.string().optional(),
+    lines: z.array(z.object({
+        inventoryItemId: z.string().min(1, "Select a product"),
+        quantity: z.number().min(1, "Quantity must be at least 1"),
+    })).min(1, "Add at least one product"),
+    paymentAccountIds: z.array(z.string()),
+})

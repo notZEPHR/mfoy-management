@@ -225,6 +225,34 @@
       "when": 1786184325689,
       "tag": "0031_pale_ironclad",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1786360873458,
+      "tag": "0032_wide_tarot",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1786364555240,
+      "tag": "0033_slimy_shinko_yamashiro",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1786369254783,
+      "tag": "0034_lethal_tombstone",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1786440363246,
+      "tag": "0035_fast_thunderbird",
+      "breakpoints": true
     }
   ]
 }

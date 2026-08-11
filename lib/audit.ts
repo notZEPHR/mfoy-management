@@ -93,6 +93,12 @@ export const AUDIT_CATEGORIES: { label: string; value: string; orgType: AuditOrg
         types: ["saleCreated", "saleUpdated", "saleImported"],
     },
     {
+        label: "Invoices",
+        value: "invoices",
+        orgType: "hardware",
+        types: ["invoiceCreated", "invoicePaid", "invoiceVoided"],
+    },
+    {
         label: "Inventory",
         value: "inventory",
         orgType: "hardware",

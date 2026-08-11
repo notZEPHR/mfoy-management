@@ -1,0 +1,1 @@
+ALTER TABLE "invoice_settings" DROP COLUMN "business_name";

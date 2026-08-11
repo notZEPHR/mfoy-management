@@ -15,7 +15,10 @@ import {
     ShoppingBasket,
     Upload,
     Shield,
-    UserX
+    UserX,
+    FileText,
+    CircleCheck,
+    Ban
 } from "lucide-react";
 import {
     RevenueExpenseData,
@@ -183,6 +186,9 @@ export const activityIcons: Record<string, React.ElementType> = {
     bookingUpdated: Calendar,
     bookingCancelled: X,
     bookingNoShow: UserX,
+    invoiceCreated: FileText,
+    invoicePaid: CircleCheck,
+    invoiceVoided: Ban,
     expenseCreated: Receipt,
     expenseUpdated: Receipt,
     expenseDeleted: Receipt,
@@ -225,6 +231,9 @@ export const activityColors: Record<string, string> = {
     bookingUpdated: "bg-[#214079]/15 text-[#214079]",
     bookingCancelled: "bg-red-500/10 text-red-500",
     bookingNoShow: "bg-orange-500/10 text-orange-500",
+    invoiceCreated: "bg-[#214079]/15 text-[#214079]",
+    invoicePaid: "bg-emerald-500/10 text-emerald-500",
+    invoiceVoided: "bg-red-500/10 text-red-500",
     expenseCreated: "bg-emerald-500/10 text-emerald-500",
     expenseUpdated: "bg-[#214079]/15 text-[#214079]",
     expenseDeleted: "bg-red-500/10 text-red-500",
