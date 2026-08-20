@@ -2,6 +2,7 @@
 
 import { createContext, useContext, ReactNode, useEffect, useState } from "react"
 import { authClient } from "@/lib/auth/auth-client"
+import { clearSupabaseToken } from "@/lib/supabase/client"
 
 type Organization = typeof authClient.$Infer.Organization
 
@@ -28,6 +29,9 @@ export const OrgProvider = ({ children }: { children: ReactNode }) => {
 
     useEffect(() => {
         setOrgSwitching(false)
+        // Active org changed (switch, login, invitation-accept): invalidate the
+        // cached Supabase token so any consumer refetches an org-correct JWT.
+        clearSupabaseToken()
     }, [activeOrganization?.id])
 
     return (
