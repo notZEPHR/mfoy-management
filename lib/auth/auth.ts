@@ -1,7 +1,7 @@
 import {betterAuth, User} from "better-auth";
 import {drizzleAdapter} from "better-auth/adapters/drizzle";
 import {db} from "@/drizzle";
-import {admin, organization, twoFactor} from "better-auth/plugins"
+import {admin, jwt, organization, twoFactor} from "better-auth/plugins"
 import {passkey} from "@better-auth/passkey"
 import {sendEmailVerification} from "@/lib/emails/send-email-verification";
 import {sendPasswordResetEmail} from "@/lib/emails/send-password-reset";
@@ -186,5 +186,6 @@ export const auth = betterAuth({
         admin(),
         passkey(),
         twoFactor(),
+        jwt(),
     ],
 });
