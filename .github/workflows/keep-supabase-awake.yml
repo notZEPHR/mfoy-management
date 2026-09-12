@@ -1,13 +1,14 @@
 name: Keep Supabase Awake
 
-# The free-tier Supabase dev project pauses after 7 days of inactivity.
-# This runs a trivial database query twice a week to reset that timer.
-# Cadence (Mon & Thu) leaves several days of margin under the 7-day window.
+# The free-tier Supabase dev project pauses after 7 days of insufficient
+# activity. Per Supabase docs, "a few user requests to the database each day"
+# is what keeps a project active — so this runs twice a day and issues a few
+# queries per run, rather than a token ping once or twice a week.
 
 on:
   schedule:
-    - cron: '0 6 * * 1,4'   # Mondays & Thursdays at 06:00 UTC
-  workflow_dispatch: {}       # allow manual runs (also re-arms the schedule)
+    - cron: '0 6,18 * * *'    # 06:00 and 18:00 UTC, every day
+  workflow_dispatch: {}        # allow manual runs (also re-arms the schedule)
 
 jobs:
   ping:
@@ -18,4 +19,8 @@ jobs:
           # Direct connection string (port 5432) for the dev project.
           DATABASE_URL: ${{ secrets.SUPABASE_KEEPALIVE_URL }}
           PGSSLMODE: require
-        run: psql "$DATABASE_URL" -c "select 1;"
+        # A few separate queries so the day clears Supabase's activity bar.
+        run: |
+          for i in 1 2 3; do
+            psql "$DATABASE_URL" -c "select 1;"
+          done
